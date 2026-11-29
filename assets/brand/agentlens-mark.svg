@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><title>AgentLens evidence aperture</title>
+  <path d="M 20.164 7.733 A 27 27 0 0 1 43.836 7.733 L 29.569 18.213 Z" fill="currentColor" fill-opacity="1"/>
+  <path d="M 47.098 9.616 A 27 27 0 0 1 58.934 30.117 L 42.725 23.001 Z" fill="currentColor" fill-opacity="0.65"/>
+  <path d="M 58.934 33.883 A 27 27 0 0 1 47.098 54.384 L 45.156 36.788 Z" fill="currentColor" fill-opacity="1"/>
+  <path d="M 43.836 56.267 A 27 27 0 0 1 20.164 56.267 L 34.431 45.787 Z" fill="currentColor" fill-opacity="0.65"/>
+  <path d="M 16.902 54.384 A 27 27 0 0 1 5.066 33.883 L 21.275 40.999 Z" fill="currentColor" fill-opacity="1"/>
+  <path d="M 5.066 30.117 A 27 27 0 0 1 16.902 9.616 L 18.844 27.212 Z" fill="currentColor" fill-opacity="0.65"/>
+<circle cx="25" cy="32" r="2.2" fill="currentColor"/><circle cx="32" cy="32" r="2.2" fill="currentColor"/><circle cx="39" cy="32" r="2.2" fill="currentColor"/>
+</svg>

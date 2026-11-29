@@ -1,0 +1,38 @@
+name: Website checks
+
+on:
+  push:
+    branches: [dev, main]
+    paths:
+      - 'website/**'
+      - 'scripts/package-website.py'
+      - 'scripts/test_package_website.py'
+      - '.github/workflows/website.yml'
+  pull_request:
+    branches: [dev, main]
+    paths:
+      - 'website/**'
+      - 'scripts/package-website.py'
+      - 'scripts/test_package_website.py'
+      - '.github/workflows/website.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test website validation helpers
+        run: python3 -B -m unittest discover -s scripts -p 'test_package_website.py'
+      - name: Validate static pages and local references
+        run: python3 -B scripts/package-website.py --check

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 1024 1024">
+  <title>AgentLens</title><desc>Six optical blades surrounding three evidence nodes; not a security or success badge.</desc>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2D4540"/><stop offset=".6" stop-color="#172B26"/><stop offset="1" stop-color="#10211D"/></linearGradient>
+    <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F8FAF6"/><stop offset=".48" stop-color="#DCE5DE"/><stop offset="1" stop-color="#ADBFB2"/></linearGradient>
+    <linearGradient id="mint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#C0E6D5"/><stop offset="1" stop-color="#72A98F"/></linearGradient>
+  </defs>
+  <rect x="64" y="64" width="896" height="896" rx="208" fill="url(#tile)"/>
+  <rect x="66" y="66" width="892" height="892" rx="206" fill="none" stroke="#92B5A4" stroke-opacity=".25" stroke-width="3"/>
+  <g transform="translate(192 192) scale(10)">
+    <path d="M 20.164 7.733 A 27 27 0 0 1 43.836 7.733 L 29.569 18.213 Z" fill="url(#silver)"/>
+    <path d="M 47.098 9.616 A 27 27 0 0 1 58.934 30.117 L 42.725 23.001 Z" fill="url(#mint)"/>
+    <path d="M 58.934 33.883 A 27 27 0 0 1 47.098 54.384 L 45.156 36.788 Z" fill="url(#silver)"/>
+    <path d="M 43.836 56.267 A 27 27 0 0 1 20.164 56.267 L 34.431 45.787 Z" fill="url(#mint)"/>
+    <path d="M 16.902 54.384 A 27 27 0 0 1 5.066 33.883 L 21.275 40.999 Z" fill="url(#silver)"/>
+    <path d="M 5.066 30.117 A 27 27 0 0 1 16.902 9.616 L 18.844 27.212 Z" fill="url(#mint)"/><circle cx="25" cy="32" r="2.2" fill="url(#mint)"/><circle cx="32" cy="32" r="2.2" fill="url(#mint)"/><circle cx="39" cy="32" r="2.2" fill="url(#mint)"/>
+  </g>
+</svg>

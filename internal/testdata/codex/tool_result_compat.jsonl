@@ -1,0 +1,13 @@
+{"type":"session_meta","payload":{"session_id":"tool-result-compat","cwd":"/repo","cli_version":"observed-compat"}}
+{"type":"response_item","payload":{"type":"custom_tool_call","name":"exec","call_id":"build","input":"text(await tools.exec_command({cmd:\"mvn -q test\",sandbox_permissions:\"require_escalated\",yield_time_ms:1000})); text(await tools.exec_command({cmd:\"git status --short\"}));"}}
+{"type":"response_item","payload":{"type":"custom_tool_call_output","call_id":"build","output":"Script running with cell ID 12\nWall time 31.0 seconds\nOutput:\n"}}
+{"type":"response_item","payload":{"type":"function_call","name":"wait","call_id":"wait-build","arguments":"{\"cell_id\":\"12\",\"yield_time_ms\":1000}"}}
+{"type":"response_item","payload":{"type":"function_call_output","call_id":"wait-build","output":[{"type":"input_text","text":"Script completed\nWall time 0.0 seconds\nOutput:\n"},{"type":"input_text","text":"{\"chunk_id\":\"pending\",\"session_id\":65984,\"wall_time_seconds\":1.0,\"original_token_count\":0,\"output\":\"\"}"},{"type":"input_text","text":"{\"chunk_id\":\"finished\",\"exit_code\":0,\"output\":\"working tree clean\"}"}]}}
+{"type":"response_item","payload":{"type":"custom_tool_call","name":"exec","call_id":"patch","input":"text(await tools.apply_patch(\"*** Begin Patch\\n*** Add File: example.txt\\n+example\\n*** End Patch\"))"}}
+{"type":"response_item","payload":{"type":"custom_tool_call_output","call_id":"patch","output":"Script completed\nWall time 0.1 seconds\nOutput:\n\n{}"}}
+{"type":"response_item","payload":{"type":"custom_tool_call","name":"exec","call_id":"silent","input":"await tools.apply_patch(\"example patch\")"}}
+{"type":"response_item","payload":{"type":"custom_tool_call_output","call_id":"silent","output":"Script completed\nWall time 0.1 seconds\nOutput:\n"}}
+{"type":"response_item","payload":{"type":"custom_tool_call","name":"exec","call_id":"tool-result","input":"text(await tools.update_document({title:\"example\"}))"}}
+{"type":"response_item","payload":{"type":"custom_tool_call_output","call_id":"tool-result","output":"Script completed\n{\"ok\":true,\"result\":\"success\",\"revision\":1}"}}
+{"type":"response_item","payload":{"type":"function_call","name":"request_user_input_async","call_id":"question","arguments":"{\"questions\":[{\"title\":\"Scope?\",\"options\":[\"Current\"]}]}"}}
+{"type":"response_item","payload":{"type":"function_call_output","call_id":"question","output":"{\"accepted\":true}"}}

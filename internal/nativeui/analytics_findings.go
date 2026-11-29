@@ -1,0 +1,134 @@
+package nativeui
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+
+	"github.com/amlun/agentlens/internal/store"
+	"github.com/egoist/mygo/ui"
+)
+
+type analyticsFindingGroup struct {
+	ruleID, severity, title string
+	occurrences, sessions   int
+	rows                    []store.AuditFindingRow
+}
+
+func analyticsGroupFindings(rows []store.AuditFindingRow, severity, query string) []analyticsFindingGroup {
+	groups := map[string]*analyticsFindingGroup{}
+	needle := strings.ToLower(strings.TrimSpace(query))
+	for _, row := range rows {
+		level := strings.ToLower(row.Severity)
+		if severity != "all" && severity != "" && level != severity {
+			continue
+		}
+		if needle != "" && !strings.Contains(strings.ToLower(strings.Join([]string{row.RuleID, row.Title, row.Message, row.Project, row.Objective}, " ")), needle) {
+			continue
+		}
+		key := row.RuleID + ":" + level
+		group := groups[key]
+		if group == nil {
+			group = &analyticsFindingGroup{ruleID: row.RuleID, severity: level, title: row.Title}
+			groups[key] = group
+		}
+		group.occurrences += row.Count
+		group.rows = append(group.rows, row)
+	}
+	result := make([]analyticsFindingGroup, 0, len(groups))
+	for _, group := range groups {
+		sessions := map[string]bool{}
+		for _, row := range group.rows {
+			sessions[row.SessionPath] = true
+		}
+		group.sessions = len(sessions)
+		result = append(result, *group)
+	}
+	rank := func(level string) int {
+		switch level {
+		case "p0":
+			return 0
+		case "p1":
+			return 1
+		default:
+			return 2
+		}
+	}
+	sort.Slice(result, func(i, j int) bool {
+		if rank(result[i].severity) != rank(result[j].severity) {
+			return rank(result[i].severity) < rank(result[j].severity)
+		}
+		if result[i].occurrences != result[j].occurrences {
+			return result[i].occurrences > result[j].occurrences
+		}
+		return result[i].ruleID < result[j].ruleID
+	})
+	return result
+}
+
+func (a *App) renderAnalyticsFindings(c *ui.Context, dash *store.AnalyticsDashboard, severity string) {
+	t := c.Theme()
+	root := designPanel(c, ui.Column(c.Key("analytics-findings-section")).FillWidth().Gap(16).Padding(18))
+	query := ui.Local(root, "finding-query", func() string { return "" })
+	root.Children(func() {
+		ui.Text(c, "规则命中").Bold().FontSize(14).Tooltip("日志匹配线索；未命中不代表安全。")
+		ui.Row(c).Wrap().Gap(8).Children(func() {
+			for _, item := range []struct{ id, label string }{{"all", "全部"}, {"p0", "P0 高危"}, {"p1", "P1 关注"}, {"p2", "P2 提示"}} {
+				button := auditTextButton(c, "finding-level-"+item.id, item.label).OnClick(func() { a.mu.Lock(); a.analyticsLevel = item.id; a.mu.Unlock() })
+				if severity == item.id || severity == "" && item.id == "all" {
+					button.Background(t.Selection).TextColor(t.Accent)
+				}
+			}
+		})
+		ui.SearchField(c.Key("analytics-finding-query"), query).Label("查找规则命中").Placeholder("查找规则、项目或审查线索").FillWidth()
+		groups := analyticsGroupFindings(dash.Findings, severity, *query)
+		if len(groups) == 0 {
+			ui.Column(c).Gap(6).Padding(28, 8).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, "暂无匹配命中").FontSize(12).TextColor(t.TextMuted).Tooltip("可切换级别或检查索引；未命中不代表安全。")
+			})
+			return
+		}
+		for _, group := range groups {
+			color := t.TextMuted
+			if group.severity == "p0" {
+				color = t.Danger
+			} else if group.severity == "p1" {
+				color = t.Warning
+			}
+			ui.Column(c.Key("finding-group-" + group.ruleID + "-" + group.severity)).Gap(12).Children(func() {
+				ui.Row(c).Wrap().Gap(8).Children(func() {
+					ui.Text(c, strings.ToUpper(group.severity)).Bold().FontSize(12).TextColor(color)
+					ui.Text(c, group.title).Bold().FontSize(14)
+					ui.Spacer(c)
+					ui.Textf(c, "%d 次命中 · %d 个会话", group.occurrences, group.sessions).FontSize(12).TextColor(t.TextMuted)
+				})
+				for _, finding := range group.rows {
+					ui.Column(c.Key("finding-row-"+finding.RuleID+finding.SessionID+fmt.Sprint(finding.FirstLine))).FillWidth().Gap(10).Padding(14).Background(t.Background).Border(1, t.Border).Radius(12).Children(func() {
+						ui.Text(c, finding.Project+" · "+shortSessionTitleFrom(finding.SessionID, finding.Objective)).SingleLine().FontSize(13).Bold()
+						ui.Text(c, finding.Message).Wrap().FontSize(13)
+						if finding.ActionCmd != "" {
+							ui.Column(c).Gap(6).Children(func() {
+								ui.Text(c, "核查建议 · 只复制，不执行").FontSize(12).TextColor(t.TextMuted)
+								ui.Row(c).Gap(8).Children(func() {
+									ui.Text(c, finding.ActionCmd).Grow(1).SingleLine().FontSize(12)
+									a.analyticsCopy(c, "copy-finding-"+finding.RuleID+finding.SessionID, "复制", finding.ActionCmd, "建议已复制，不会执行")
+								})
+							})
+						}
+						ui.Row(c).Wrap().Gap(8).Children(func() {
+							if finding.Count > 1 {
+								ui.Textf(c, "命中 ×%d", finding.Count).FontSize(12).TextColor(t.TextMuted)
+							}
+							ui.Spacer(c)
+							if len(finding.EvidenceIDs) > 0 {
+								auditTextButton(c, "locate-finding-"+finding.RuleID+finding.SessionID, fmt.Sprintf("查看会话证据 · 第 %d 行 →", finding.FirstLine)).TextColor(t.Accent).OnClick(func() { a.openSessionAt(finding.SessionPath, finding.EvidenceIDs[0]); a.setView(viewMonitor) })
+							} else {
+								auditTextButton(c, "open-finding-session-"+finding.RuleID+finding.SessionID, "打开会话 →").TextColor(t.Accent).OnClick(func() { a.openSessionAt(finding.SessionPath, ""); a.setView(viewMonitor) })
+							}
+						})
+					})
+				}
+			})
+		}
+	})
+}

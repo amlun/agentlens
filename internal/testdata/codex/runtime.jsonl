@@ -1,0 +1,15 @@
+{"type":"session_meta","payload":{"session_id":"runtime","cli_version":"0.164.0","cwd":"/tmp/fixture"}}
+{"type":"token_usage_record","payload":{"usage":{"input_tokens":5,"output_tokens":1},"thread_token_usage":{"input_tokens":20,"output_tokens":4,"cached_input_tokens":3,"reasoning_output_tokens":1}}}
+{"type":"token_usage_record","payload":{"usage":{"input_tokens":100,"output_tokens":50},"thread_token_usage":{"input_tokens":20,"output_tokens":4,"cached_input_tokens":3,"reasoning_output_tokens":1}}}
+{"type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"input_tokens":999}}}}
+{"type":"response_item","payload":{"type":"message","id":"dev1","role":"developer","content":"policy"}}
+{"type":"response_item","payload":{"type":"message","id":"u1","role":"user","content":"read the notes"}}
+{"type":"event_msg","payload":{"type":"item_completed","item":{"type":"UserMessage","id":"u-item","content":"read the notes"}}}
+{"type":"event_msg","payload":{"type":"item_completed","item":{"type":"AgentMessage","id":"a1","content":[{"type":"text","text":"early"}]}}}
+{"type":"response_item","payload":{"type":"message","id":"a1","role":"assistant","phase":"final_answer","content":[{"type":"text","text":"done"}]}}
+{"type":"event_msg","payload":{"type":"item_completed","item":{"type":"Reasoning","id":"r1","summary_text":["hidden summary"],"raw_content":"do not show"}}}
+{"type":"response_item","payload":{"type":"reasoning","id":"r1","summary":[{"type":"summary_text","text":"look"}]}}
+{"type":"event_msg","payload":{"type":"item_completed","item":{"type":"CommandExecution","id":"cmd1","command":["/bin/zsh","-lc","rm -rf /tmp/fixture"],"parsed_cmd":[{"type":"unknown"}],"status":"failed","exit_code":1,"aggregated_output":"denied"}}}
+{"type":"event_msg","payload":{"type":"item_completed","item":{"type":"CommandExecution","id":"cmd2","command":["/bin/zsh","-lc","ls"],"parsed_cmd":[{"type":"list_files","path":"/tmp/fixture"}],"status":"completed","exit_code":0,"aggregated_output":"ok"}}}
+{"type":"event_msg","payload":{"type":"item_completed","item":{"type":"FileChange","id":"fc1","status":"completed","changes":{"/tmp/fixture/.env":{"type":"update","unified_diff":"secret diff","content":"secret"}}}}}
+{"type":"event_msg","payload":{"type":"item_completed","item":{"type":"AgentMessage","id":"q1","content":"which file?","questions":[{"q":"which"}]}}}

@@ -1,0 +1,142 @@
+name: Release AgentLens
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Require stable tag and signing configuration
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate tag and required Apple secrets (no unsigned fallback)
+        env:
+          APPLE_CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+          MYGO_UPDATER_PUBLIC_KEY: ${{ secrets.MYGO_UPDATER_PUBLIC_KEY }}
+          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
+        run: python3 scripts/validate-release.py --require-apple
+
+  package-app:
+    name: Check, sign, notarize and verify both architectures
+    needs: validate
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      CGO_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check, test and build before importing credentials
+        run: |
+          make check
+          make test
+          make build
+      - name: Build with temporary Developer ID keychain and notary profile
+        env:
+          APPLE_CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+          APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+          MYGO_UPDATER_PUBLIC_KEY: ${{ secrets.MYGO_UPDATER_PUBLIC_KEY }}
+          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
+        run: bash scripts/build-signed-macos.sh
+      # Only verified/staged assets, not the raw MyGo directory, reach publish.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AgentLens-darwin-${{ github.ref_name }}
+          path: build/release-assets/*
+          if-no-files-found: error
+          retention-days: 14
+
+  package-website:
+    name: Validate and package static website
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Offline website packaging tests
+        run: python3 -B -m unittest discover -s scripts -p 'test_package_website.py'
+      - name: Validate static website and exact ZIP contents
+        run: python3 scripts/package-website.py --output build/website-assets/AgentLens-website.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AgentLens-website-${{ github.ref_name }}
+          path: build/website-assets/AgentLens-website.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish verified release assets
+    needs: [validate, package-app, package-website]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: AgentLens-darwin-${{ github.ref_name }}
+          path: release-assets
+      - name: Verify downloaded app asset checksums
+        working-directory: release-assets
+        run: sha256sum --strict --check SHA256SUMS
+      - uses: actions/download-artifact@v4
+        with:
+          name: AgentLens-website-${{ github.ref_name }}
+          path: release-assets
+      - name: Recheck website ZIP against this tag's static source
+        run: python3 scripts/package-website.py --verify-archive release-assets/AgentLens-website.zip
+      - name: Include website in final SHA256SUMS
+        working-directory: release-assets
+        run: |
+          set -euo pipefail
+          sha256sum AgentLens-website.zip >> SHA256SUMS
+          LC_ALL=C sort -k2 SHA256SUMS -o SHA256SUMS
+          sha256sum --strict --check SHA256SUMS
+      - name: Create draft, upload all verified assets, then publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # Never overwrite a published release or silently accept stale assets.
+            test "$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
+          else
+            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+              --draft --title "AgentLens $RELEASE_TAG" --generate-notes
+          fi
+          gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" release-assets/*
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease=false --latest

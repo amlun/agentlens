@@ -1,0 +1,60 @@
+# AgentLens / Go binaries at the repo root.
+# A bare name would also ignore the cmd/agentlens source directory.
+/agentlens
+/agentlens.exe
+bin/
+dist/
+build/
+
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Code coverage profiles and other test artifacts
+*.out
+coverage.*
+!coverage.go
+*.coverprofile
+profile.cov
+
+# Go build and local tooling
+.cache/
+.tmp/
+*.prof
+*.trace
+
+# Dependency directories (remove the comment below to include it)
+# vendor/
+node_modules/
+
+# Go workspace file
+go.work
+go.work.sum
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# macOS
+.DS_Store
+
+# Editor/IDE
+.idea/
+.vscode/
+
+# Brainstorm mockups and local session state
+.superpowers/
+# Task-local tools, fixtures, and visual QA screenshots
+.work/
+.cursor/
+/.manus/
+
+# Local design and verification notes
+/docs/

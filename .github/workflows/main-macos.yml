@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: Check, test, build and package (ad-hoc)
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      CGO_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      # MyGo 0.10 needs a TS-capable runtime for mygo.config.ts; no npm install.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check format, vet and offline packaging tests
+        run: make check
+      - name: Test Go packages
+        run: make test
+      - name: Build production executable
+        run: make build
+      - name: Build and strictly verify two local ZIPs (ad-hoc, not notarized)
+        run: make release PLATFORM=darwin/arm64,darwin/amd64 VERSION="0.0.${GITHUB_RUN_NUMBER}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AgentLens-darwin-unsigned-${{ github.sha }}
+          path: build/AgentLens-darwin-*.zip
+          if-no-files-found: error
+          retention-days: 14
