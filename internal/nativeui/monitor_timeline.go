@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/amlun/agentlens/internal/bindings"
 	"github.com/egoist/mygo/ui"
@@ -170,13 +171,13 @@ func (a *App) renderTimeline(c *ui.Context) {
 				if clusterExplore {
 					button.Background(p.Tint).TextColor(p.Accent)
 				}
-				monitorIconButton(c.Key("expand-all-turns"), "展开全部回合", monitorChevronDown).OnClick(func() {
+				monitorIconButton(c.Key("expand-all-turns"), "展开全部任务", monitorChevronDown).OnClick(func() {
 					a.pauseTimelineFollow()
 					for _, group := range groups {
 						state.collapsed[group.key] = false
 					}
 				})
-				monitorIconButton(c.Key("collapse-all-turns"), "收起全部回合", monitorChevronRight).Tooltip("收起全部回合；筛选中的匹配事件仍保持可见").OnClick(func() {
+				monitorIconButton(c.Key("collapse-all-turns"), "收起全部任务", monitorChevronRight).Tooltip("收起全部任务；筛选中的匹配事件仍保持可见").OnClick(func() {
 					a.pauseTimelineFollow()
 					for _, group := range groups {
 						state.collapsed[group.key] = true
@@ -311,9 +312,9 @@ func (a *App) monitorTurnHeader(c *ui.Context, group monitorTurnGroup, objective
 	p := designPalette(c)
 	label := "初始化记录"
 	if group.number > 0 {
-		label = fmt.Sprintf("回合 %d", group.number)
+		label = fmt.Sprintf("任务 %d", group.number)
 	} else if group.key != "initial" {
-		label = "回合记录"
+		label = "任务记录"
 	}
 	tip := label
 	if group.turn != nil {
@@ -618,9 +619,14 @@ func monitorClusterSafe(event bindings.Event, selectedID string, session *bindin
 func (a *App) exploreCluster(c *ui.Context, key string, events []bindings.Event, expanded bool, connected ...bool) {
 	p := designPalette(c)
 	first, last := events[0], events[len(events)-1]
-	stamp := monitorListEventTime(first)
-	if endStamp := monitorListEventTime(last); endStamp != stamp {
+	now := time.Now()
+	stamp := readableTime(first.Time, now)
+	if endStamp := readableTime(last.Time, now); endStamp != stamp {
 		stamp += " → " + endStamp
+	}
+	fullStamp := monitorListEventTime(first)
+	if endStamp := monitorListEventTime(last); endStamp != fullStamp {
+		fullStamp += " → " + endStamp
 	}
 	mark := monitorEventOutcomeMark(first)
 	for _, event := range events[1:] {
@@ -648,7 +654,7 @@ func (a *App) exploreCluster(c *ui.Context, key string, events []bindings.Event,
 				}
 				monitorContentFade(c, ui.Icon(c.Key("cluster-chevron"), icon).Size(12, 12).Shrink(0).TextColor(p.Muted))
 			})
-			ui.Text(c, stamp).FillWidth().MinWidth(0).SingleLine().Padding(0, 20).FontSize(10).TextColor(p.Muted).Tooltip(stamp)
+			ui.Text(c, stamp).FillWidth().MinWidth(0).SingleLine().Padding(0, 20).FontSize(10).TextColor(p.Muted).Tooltip(fullStamp)
 		})
 	})
 	if expanded {

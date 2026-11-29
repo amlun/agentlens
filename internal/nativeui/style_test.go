@@ -50,6 +50,21 @@ func TestWorkbenchToolbarRespectsNativeControls(t *testing.T) {
 	}
 }
 
+func TestWorkbenchToolbarCentersInNativeTitleBarBand(t *testing.T) {
+	for _, height := range []float32{38, 44, 52} {
+		a := screenshotApp()
+		tester := ui.NewTester(a.viewContent, 980, 640)
+		tester.SetTitleBar(ui.TitleBar{Height: height, Left: 80, Bottom: height/2 + 6})
+		for _, label := range []string{"隐藏会话 ⌘B", "监控", "统计与审计", "搜索会话与命令 ⌘K", "隐藏检查器 ⌘I"} {
+			r, ok := tester.Find(label)
+			if !ok || absf(r.Y+r.H/2-height/2) > .5 {
+				t.Fatalf("%s is not aligned with the %.0f-point native title bar: %+v", label, height, r)
+			}
+		}
+		calmSnapshot(t, tester, fmt.Sprintf("toolbar-native-%.0f", height))
+	}
+}
+
 // screenshotApp uses only constructed examples. It never initializes bindings,
 // opens a user's index, reads session logs, or contacts an external service.
 func screenshotApp() *App {

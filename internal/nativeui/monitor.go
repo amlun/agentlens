@@ -63,7 +63,7 @@ func (a *App) jumpToPathEvent(path, eventID string) {
 	}
 	a.mu.Lock()
 	a.loadingSession = true
-	a.timelinePaused = true
+	a.pauseTimelineFollowLocked()
 	a.timelinePointerID = ""
 	a.eventDetailTicket++
 	a.eventDetailLoading, a.eventDetailError = false, ""
@@ -165,7 +165,7 @@ func (a *App) selectLoadedTimelineEvent(event bindings.Event) {
 	a.loadingLatest, a.latestQueued, a.timelineResumeRequested = false, nil, false
 	a.timelinePointerID = ""
 	a.selectedID = event.ID
-	a.timelinePaused = true
+	a.pauseTimelineFollowLocked()
 	snapshot := event
 	a.detail = &snapshot // Show the chosen record immediately, not stale detail.
 	a.eventDetailTicket++

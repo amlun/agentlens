@@ -175,7 +175,7 @@ func TestMonitorResizePreservesPreferencesAndHiddenPanes(t *testing.T) {
 func TestMonitorTurnCollapseFilteringAndExploreExpansion(t *testing.T) {
 	app := monitorFixture()
 	tester := ui.NewTester(app.renderMonitor, 980, 800)
-	monitorWorkbenchCompactClick(t, tester, "回合 1，展开或折叠")
+	monitorWorkbenchCompactClick(t, tester, "任务 1，展开或折叠")
 	for _, event := range app.events[:4] {
 		if _, ok := tester.Find("查看事件 " + event.ID); ok {
 			t.Fatalf("collapsed turn left event %q rendered", event.ID)
@@ -193,7 +193,7 @@ func TestMonitorTurnCollapseFilteringAndExploreExpansion(t *testing.T) {
 	if app.timelineFilter != "all" {
 		t.Fatal("clear did not restore all filter")
 	}
-	monitorWorkbenchCompactClick(t, tester, "回合 1，展开或折叠")
+	monitorWorkbenchCompactClick(t, tester, "任务 1，展开或折叠")
 	monitorWorkbenchCompactClick(t, tester, "聚合探索")
 	if !tester.HasText("2 次连续只读探索") {
 		t.Fatal("continuous read-only exploration did not cluster")
@@ -232,7 +232,7 @@ func TestMonitorInspectorRawEvidenceAndPathFocus(t *testing.T) {
 	for _, label := range []string{"消息详情内容", "go test ./example", "输出", "sanitized test failure", "exit_code=1", "复制命令", "复制输出"} {
 		monitorWorkbenchCompactReach(t, tester, "检查器阅读区", label)
 	}
-	for _, hidden := range []string{"会话总览", "验证通过率", "Token 总量", "查看消息详情", "收起消息详情", "同一回合 · T1", original[3].RawLine, original[3].ResultRawLine} {
+	for _, hidden := range []string{"会话总览", "验证通过率", "Token 总量", "查看消息详情", "收起消息详情", "同一任务 · T1", original[3].RawLine, original[3].ResultRawLine} {
 		if tester.HasText(hidden) {
 			t.Errorf("immediate message details repeated overview, kept removed controls or prematurely disclosed auxiliary evidence %q", hidden)
 		}
@@ -248,7 +248,7 @@ func TestMonitorInspectorRawEvidenceAndPathFocus(t *testing.T) {
 		t.Fatal("message tab round trip lost immediate body/copy or disclosed source")
 	}
 	monitorWorkbenchCompactInspectorClick(t, tester, "关联与诊断")
-	for _, label := range []string{"同一回合 · T1 · 3 次工具调用", "调用 #L4 → 配对结果 #L5 · 原文见来源", "go test ./example", "输出", "sanitized test failure", "exit_code=1"} {
+	for _, label := range []string{"同一任务 · T1 · 3 次工具调用", "调用 #L4 → 配对结果 #L5 · 原文见来源", "go test ./example", "输出", "sanitized test failure", "exit_code=1"} {
 		monitorWorkbenchCompactReach(t, tester, "检查器阅读区", label)
 	}
 	monitorWorkbenchCompactInspectorClick(t, tester, "复制命令")
@@ -288,10 +288,10 @@ func TestMonitorInspectorRawEvidenceAndPathFocus(t *testing.T) {
 	if app.focusedPath != "" {
 		t.Fatal("clear path focus did not work")
 	}
-	monitorWorkbenchCompactInspectorClick(t, tester, "定位到回合")
+	monitorWorkbenchCompactInspectorClick(t, tester, "定位到任务")
 	monitorWorkbenchCompactReach(t, tester, "时间线阅读区", "查看事件 request")
 	monitorWorkbenchCompactReach(t, tester, "检查器阅读区", original[0].Text)
-	if app.selectedID != "request" || app.inspectorTab != inspectorMessage || !tester.HasText("正文") || !tester.HasText("复制正文") || tester.HasText("sanitized test failure") || tester.HasText(original[3].ResultRawLine) || tester.HasText("同一回合 · T1") || tester.HasText("会话总览") {
+	if app.selectedID != "request" || app.inspectorTab != inspectorMessage || !tester.HasText("正文") || !tester.HasText("复制正文") || tester.HasText("sanitized test failure") || tester.HasText(original[3].ResultRawLine) || tester.HasText("同一任务 · T1") || tester.HasText("会话总览") {
 		t.Fatal("turn link did not immediately present the first related body and reset source/associations")
 	}
 	monitorWorkbenchCompactClick(t, tester, "提示")
@@ -308,9 +308,9 @@ func TestMonitorInspectorRawEvidenceAndPathFocus(t *testing.T) {
 	monitorWorkbenchCompactReach(t, tester, "检查器阅读区", "按命令与工具名分类，不代表执行结果")
 	monitorWorkbenchCompactInspectorClick(t, tester, "文件影响")
 	monitorWorkbenchCompactReach(t, tester, "检查器阅读区", "读 2 · 写 0 · 删 0")
-	monitorWorkbenchCompactInspectorClick(t, tester, "回合记录")
+	monitorWorkbenchCompactInspectorClick(t, tester, "任务记录")
 	monitorWorkbenchCompactReach(t, tester, "检查器阅读区", "T1 · 已结束 · 3 工具")
-	if !tester.HasText("src/other.go") || !tester.HasText("本回合失败记录 1 · 恢复状态见会话诊断") {
+	if !tester.HasText("src/other.go") || !tester.HasText("本任务失败记录 1 · 恢复状态见会话诊断") {
 		t.Fatal("on-demand overview process details lost original file/turn evidence")
 	}
 	if !reflect.DeepEqual(original, app.events) {
@@ -439,7 +439,7 @@ func TestMonitorOpticalVariantsPreserveEvidenceAndBounds(t *testing.T) {
 							t.Fatal("dialogue pointer lost immediate original body/copy or repeated overview")
 						}
 					}
-					for _, text := range []string{"Review a sanitized example", "探索", "验证", "结果标记 read-a 成功", "结果标记 test-run 失败", "同回合关联", monitorListEventTime(app.events[3]), "消息详情内容"} {
+					for _, text := range []string{"Review a sanitized example", "探索", "验证", "结果标记 read-a 成功", "结果标记 test-run 失败", "同任务关联", monitorListEventTime(app.events[3]), "消息详情内容"} {
 						if !tester.HasText(text) {
 							t.Errorf("variant lost evidence or classification %q", text)
 						}
@@ -492,14 +492,14 @@ func TestMonitorOpticalInteractionMotionIsFinite(t *testing.T) {
 	if tester.FramePending() {
 		t.Fatal("initial monitor did not settle")
 	}
-	for _, label := range []string{"用量与口径", "执行分布", "文件影响", "回合记录"} {
+	for _, label := range []string{"用量与口径", "执行分布", "文件影响", "任务记录"} {
 		monitorWorkbenchCompactInspectorClick(t, tester, label)
 		monitorWorkbenchCompactInspectorClick(t, tester, label)
 		if tester.FramePending() {
 			t.Fatalf("overview disclosure %q kept repainting after its finite transition", label)
 		}
 	}
-	for _, label := range []string{"回合 1，展开或折叠", "回合 1，展开或折叠", "消息详情", "提示", "总览"} {
+	for _, label := range []string{"任务 1，展开或折叠", "任务 1，展开或折叠", "消息详情", "提示", "总览"} {
 		if err := tester.Click(label); err != nil {
 			t.Fatal(err)
 		}
@@ -559,12 +559,12 @@ func TestMonitorOpticalEmptyStateDoesNotClaimExecution(t *testing.T) {
 	app := monitorFixture()
 	app.sessions, app.session, app.events, app.selected = nil, nil, nil, ""
 	tester := ui.NewTester(app.renderMonitor, 980, 800)
-	for _, text := range []string{"尚未发现会话", "打开一个会话", "选择会话查看总览", "Codex"} {
+	for _, text := range []string{"尚未发现会话", "打开一个会话", "选择会话查看总览", "本地"} {
 		if !tester.HasText(text) {
 			t.Errorf("empty workbench lost guidance %q", text)
 		}
 	}
-	if !monitorReadingHasTooltip(tester, "Codex", "来源：本机 Codex 会话日志，只读接入。") {
+	if !monitorReadingHasTooltip(tester, "本地", "来源：本机 Codex 和 Claude Code 会话日志，只读接入。") {
 		t.Fatal("empty workbench lost its read-only local source tooltip")
 	}
 	tester.Advance(time.Second)

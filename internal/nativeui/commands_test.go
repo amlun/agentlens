@@ -62,7 +62,7 @@ func TestAuditCommandPaletteArrowSelectionAndEscape(t *testing.T) {
 func TestAuditCommandItemsContainLocalNavigationGroups(t *testing.T) {
 	app := &App{}
 	session := &bindings.SessionView{
-		Turns:   []bindings.Turn{{ID: "demo-turn", Objective: "虚构回合", Model: "demo-model", FirstEventID: "demo-event"}},
+		Turns:   []bindings.Turn{{ID: "demo-turn", Objective: "虚构任务", Model: "demo-model", FirstEventID: "demo-event"}},
 		Signals: []bindings.Signal{{ID: "demo-signal", Level: "p1", Rule: "demo-rule", Message: "虚构风险", Evidence: []string{"demo-event"}}},
 	}
 	items := app.commandItems(viewMonitor, "/tmp/demo.jsonl", []bindings.SessionSummary{{ID: "demo-session", Path: "/tmp/demo.jsonl", CWD: "/tmp/demo", Objective: "虚构会话"}}, session)
@@ -70,7 +70,7 @@ func TestAuditCommandItemsContainLocalNavigationGroups(t *testing.T) {
 	for _, item := range items {
 		groups[item.group] = true
 	}
-	for _, group := range []string{"快捷操作", "外观与应用", "审查报告", "当前会话回合", "风险信号定位", "切换本地会话"} {
+	for _, group := range []string{"快捷操作", "外观与应用", "审查报告", "当前会话任务", "风险信号定位", "切换本地会话"} {
 		if !groups[group] {
 			t.Errorf("missing local command group %q", group)
 		}

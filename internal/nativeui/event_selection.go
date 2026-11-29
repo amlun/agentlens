@@ -24,7 +24,8 @@ func (a *App) openEvent(id string) {
 			break
 		}
 	}
-	a.inspectorTab, a.timelinePaused = inspectorEvent, true
+	a.inspectorTab = inspectorEvent
+	a.pauseTimelineFollowLocked()
 	if !a.focusMode {
 		a.showInspector = true
 	}

@@ -49,7 +49,7 @@ func compatSelectionAssertMessageTab(t *testing.T, app *App, tt *ui.Tester) {
 	if inspectorOverview != 0 || inspectorMessage != 1 || inspectorEvent != inspectorMessage || inspectorRisk != 2 || app.inspectorTab != inspectorMessage {
 		t.Fatalf("message selection must use second tab: overview=%d message=%d event=%d risk=%d selected=%d", inspectorOverview, inspectorMessage, inspectorEvent, inspectorRisk, app.inspectorTab)
 	}
-	// A timeline row may legitimately say "查看消息详情 · 同一回合…" in
+	// A timeline row may legitimately say "查看消息详情 · 同一任务…" in
 	// its tooltip. Match the removed inspector buttons exactly, not that hint.
 	for _, obsolete := range []string{"查看消息详情", "收起消息详情"} {
 		if _, found := tt.Find(obsolete); found {

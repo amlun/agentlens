@@ -88,13 +88,13 @@ func monitorReadingAssertVisible(t *testing.T, tester *ui.Tester, id string) ui.
 func TestMonitorReadingExpandCollapseAllKeepsFilteredEvidence(t *testing.T) {
 	app := monitorFixture()
 	tester := ui.NewTester(app.renderTimeline, 340, 640)
-	monitorReadingClick(t, tester, "收起全部回合")
+	monitorReadingClick(t, tester, "收起全部任务")
 	for _, event := range app.events {
 		if _, ok := tester.Find("查看事件 " + event.ID); ok {
 			t.Fatalf("collapse all retained event %q", event.ID)
 		}
 	}
-	for _, text := range []string{"回合 1", "回合 2", "1 失败", "P1"} {
+	for _, text := range []string{"任务 1", "任务 2", "1 失败", "P1"} {
 		if !tester.HasText(text) {
 			t.Errorf("collapsed headers lost status %q", text)
 		}
@@ -104,13 +104,13 @@ func TestMonitorReadingExpandCollapseAllKeepsFilteredEvidence(t *testing.T) {
 	if !tester.HasText("匹配 1 / 5") {
 		t.Fatal("filtered loaded-range count missing")
 	}
-	monitorReadingClick(t, tester, "收起全部回合")
+	monitorReadingClick(t, tester, "收起全部任务")
 	monitorReadingAssertVisible(t, tester, "test-run")
 	monitorReadingClick(t, tester, "清除所有筛选")
 	if _, ok := tester.Find("查看事件 test-run"); ok {
 		t.Fatal("filtering erased the manually collapsed state")
 	}
-	monitorReadingClick(t, tester, "展开全部回合")
+	monitorReadingClick(t, tester, "展开全部任务")
 	for _, event := range app.events {
 		if _, ok := tester.Find("查看事件 " + event.ID); !ok {
 			t.Errorf("expand all lost evidence %q", event.ID)
@@ -312,7 +312,7 @@ func TestMonitorReadingCompactHeaderPreservesDetailsAndSingleBody(t *testing.T) 
 			if viewport.Y > 245 {
 				t.Fatalf("compact closed header consumed excessive reading height: %+v", viewport)
 			}
-			for _, label := range []string{"审查报告", "搜索事件", "展开全部回合", "收起全部回合"} {
+			for _, label := range []string{"审查报告", "搜索事件", "展开全部任务", "收起全部任务"} {
 				monitorAssertRect(t, tester, label, float32(width))
 			}
 			monitorReadingCompatInspectorClick(t, inspector, "用量与口径")
@@ -344,7 +344,7 @@ func TestMonitorReadingCompactHeaderPreservesDetailsAndSingleBody(t *testing.T) 
 				t.Fatal("selection must immediately show complete prompt in the second tab without a repeated overview or raw source")
 			}
 			monitorReadingCompatInspectorClick(t, inspector, "关联与诊断")
-			if !inspector.HasText(app.events[0].Text) || !inspector.HasText("同一回合 · T1") || inspector.HasText(app.events[0].RawLine) {
+			if !inspector.HasText(app.events[0].Text) || !inspector.HasText("同一任务 · T1") || inspector.HasText(app.events[0].RawLine) {
 				t.Fatal("on-demand associations lost complete prompt or disclosed source early")
 			}
 			monitorReadingCompatInspectorClick(t, inspector, "复制正文")
@@ -359,7 +359,7 @@ func TestMonitorReadingCompactHeaderPreservesDetailsAndSingleBody(t *testing.T) 
 			tester.ClickAt(row.X+row.W/2, row.Y+row.H/2)
 			tester.Advance(time.Second)
 			inspector.Frame()
-			if app.selectedID != "read-a" || app.inspectorTab != inspectorMessage || !inspector.HasText("未知") || !inspector.HasText(app.events[1].Tool.Input) || inspector.HasText(app.events[0].Text) || inspector.HasText(app.events[0].RawLine) || inspector.HasText("会话总览") || inspector.HasText("同一回合 · T1") {
+			if app.selectedID != "read-a" || app.inspectorTab != inspectorMessage || !inspector.HasText("未知") || !inspector.HasText(app.events[1].Tool.Input) || inspector.HasText(app.events[0].Text) || inspector.HasText(app.events[0].RawLine) || inspector.HasText("会话总览") || inspector.HasText("同一任务 · T1") {
 				t.Fatal("new selection lost immediate input/unknown state or retained previous body/source/associations")
 			}
 			if !inspector.HasText("#L2") || inspector.HasText(app.events[1].RawLine) {
@@ -390,7 +390,7 @@ func TestMonitorReadingPreferenceChangesAndRevealsSettle(t *testing.T) {
 	for _, prefs := range []ui.Preferences{{}, {ReduceMotion: true}, {HighContrast: true, ReduceTransparency: true}, {}} {
 		tester.SetPreferences(prefs)
 		inspector.SetPreferences(prefs)
-		monitorReadingClick(t, tester, "收起全部回合")
+		monitorReadingClick(t, tester, "收起全部任务")
 		app.jumpSelectionEdge(true)
 		tester.Frame()
 		tester.Advance(time.Second)
@@ -399,9 +399,9 @@ func TestMonitorReadingPreferenceChangesAndRevealsSettle(t *testing.T) {
 		if app.inspectorTab != 1 || app.detail == nil || !inspector.HasText(app.detail.Text) || inspector.HasText("会话总览") {
 			t.Fatalf("preference reveal lost immediate selected body: %+v", prefs)
 		}
-		monitorReadingClick(t, tester, "展开全部回合")
+		monitorReadingClick(t, tester, "展开全部任务")
 		monitorReadingClick(t, inspector, "总览")
-		for _, label := range []string{"用量与口径", "执行分布", "文件影响", "回合记录"} {
+		for _, label := range []string{"用量与口径", "执行分布", "文件影响", "任务记录"} {
 			monitorReadingCompatInspectorClick(t, inspector, label)
 			monitorReadingCompatInspectorClick(t, inspector, label)
 		}
@@ -419,7 +419,7 @@ func TestMonitorReadingCollapsedUnmappedTurnKeepsWarnings(t *testing.T) {
 	app := monitorFixture()
 	app.events = []bindings.Event{{ID: "synthetic-parse-warning", Type: "parse_warning", Text: "Synthetic unreadable record", Line: 1, Sequence: 1}}
 	tester := ui.NewTester(app.renderTimeline, 340, 640)
-	monitorReadingClick(t, tester, "收起全部回合")
+	monitorReadingClick(t, tester, "收起全部任务")
 	if !tester.HasText("初始化记录") || !tester.HasText("1 失败") {
 		t.Fatal("collapsing an unmapped turn hid its parse warning")
 	}
@@ -442,7 +442,7 @@ func TestMonitorReadingEdgeSelectionKeepsFocusAndPairedEvidence(t *testing.T) {
 		t.Fatal("edge selection must immediately show the complete loaded call/result in the second tab with source still closed")
 	}
 	monitorReadingCompatInspectorClick(t, tester, "关联与诊断")
-	if !tester.HasText("同一回合 · T1") || !tester.HasText("调用 #L4 → 配对结果 #L5") || tester.HasText(app.events[3].RawLine) || tester.HasText(app.events[3].ResultRawLine) {
+	if !tester.HasText("同一任务 · T1") || !tester.HasText("调用 #L4 → 配对结果 #L5") || tester.HasText(app.events[3].RawLine) || tester.HasText(app.events[3].ResultRawLine) {
 		t.Fatal("on-demand associations lost turn/result relation or disclosed raw source early")
 	}
 	monitorReadingCompatInspectorClick(t, tester, "复制命令")
@@ -474,7 +474,7 @@ func TestMonitorReadingEdgeSelectionKeepsFocusAndPairedEvidence(t *testing.T) {
 		t.Fatal("expanded detail path focus lost the all-event scope")
 	}
 	app.timelineFilter = "issue"
-	monitorReadingCompatInspectorClick(t, tester, "定位到回合")
+	monitorReadingCompatInspectorClick(t, tester, "定位到任务")
 	if app.selectedID != "test-run" || app.timelineFilter != "issue" || app.focusedPath != "src/example.go" || app.showInspector {
 		t.Fatal("turn relation navigation changed filtered selection or focus layout")
 	}

@@ -34,11 +34,11 @@ func monitorMessagePresentation(event bindings.Event) messagePresentation {
 		label := "生命周期"
 		switch event.Text {
 		case "task_started":
-			label = "回合开始"
+			label = "任务开始"
 		case "task_complete":
-			label = "回合结束"
+			label = "任务结束"
 		case "turn_aborted":
-			label = "回合中止"
+			label = "任务中止"
 		case "compacted":
 			label = "上下文压缩"
 		case "subagent activity":

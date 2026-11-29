@@ -73,7 +73,7 @@ func monitorOutcomeMarkColor(c *ui.Context, mark monitorOutcomeMark) ui.Color {
 func monitorEventRelationHint(event bindings.Event) string {
 	parts := []string{}
 	if event.TurnID != "" {
-		parts = append(parts, "同一回合："+event.TurnID)
+		parts = append(parts, "同一任务："+event.TurnID)
 	}
 	if event.Tool != nil {
 		if event.Tool.CallID != "" {

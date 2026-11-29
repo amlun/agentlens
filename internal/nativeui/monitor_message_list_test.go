@@ -51,7 +51,7 @@ func TestCompactListRecordedTimeOnly(t *testing.T) {
 		{"", "—"}, {"not recorded", "—"},
 	} {
 		event := bindings.Event{Time: test.value, Line: 999, Sequence: 999}
-		if got := monitorListEventTime(event); got != test.want || monitorListStamp(test.value) != got {
+		if got := monitorListEventTime(event); got != test.want {
 			t.Errorf("recorded time %q = %q want %q", test.value, got, test.want)
 		}
 		date, clock := monitorListEventTimeParts(event)
@@ -59,8 +59,8 @@ func TestCompactListRecordedTimeOnly(t *testing.T) {
 		if clock != "" {
 			joined += " " + clock
 		}
-		if joined != test.want || test.want == "—" && clock != "" {
-			t.Errorf("UI time split changed recorded time %q: %q / %q", test.value, date, clock)
+		if joined != readableTime(test.value, time.Now()) || joined != monitorListStamp(test.value) || test.want == "—" && clock != "" {
+			t.Errorf("list and message readable times differ for %q: %q / %q", test.value, date, clock)
 		}
 		tip := monitorListTimeTooltip(test.value, "事件")
 		if test.want == "—" && !strings.Contains(tip, "未记录") || test.want != "—" && !strings.Contains(tip, test.value) {
@@ -91,12 +91,12 @@ func TestCompactListTimestampUsesSystemLocalTimezone(t *testing.T) {
 			if got := monitorListEventTime(event); got != test.want {
 				t.Fatalf("message time = %q, want %q", got, test.want)
 			}
-			if got := monitorListStamp(test.value); got != test.want {
-				t.Fatalf("session time = %q, want %q", got, test.want)
+			if got := monitorListTimestamp(test.value); got != test.want {
+				t.Fatalf("full local time = %q, want %q", got, test.want)
 			}
 			date, clock := monitorListEventTimeParts(event)
-			if date+" "+clock != test.want {
-				t.Fatalf("message time parts = %q / %q, want %q", date, clock, test.want)
+			if strings.TrimSpace(date+" "+clock) != monitorListStamp(test.value) {
+				t.Fatalf("message and session times differ: %q / %q", date, clock)
 			}
 			if !strings.Contains(monitorListTimeTooltip(event.Time, "事件"), test.value) {
 				t.Fatal("local display lost the original timestamp in its tooltip")
@@ -326,7 +326,7 @@ func TestCompactListLongSummaryRecoveryAndConnections(t *testing.T) {
 				app := messagePresentationFixture()
 				failed := bindings.Event{ID: "synthetic-failed", Type: "tool", TurnID: "synthetic-turn", Time: "2026-11-28T14:22:33Z", Tool: &bindings.Tool{Name: "apply_patch", Paths: []bindings.PathTouch{{Path: "/synthetic/private/" + strings.Repeat("example", 20) + ".go", Direction: "write"}}, Input: "synthetic private patch", State: "failed"}}
 				retry := bindings.Event{ID: "synthetic-retry", Type: "tool", TurnID: failed.TurnID, Tool: &bindings.Tool{Name: "exec", Input: "go test ./synthetic", State: "succeeded"}}
-				app.events = []bindings.Event{failed, retry, {ID: "synthetic-unrelated", Type: "assistant", TurnID: "next-turn", Text: "合成下一回合"}}
+				app.events = []bindings.Event{failed, retry, {ID: "synthetic-unrelated", Type: "assistant", TurnID: "next-turn", Text: "合成下一任务"}}
 				app.session.Digest.Failures = []bindings.FailureDiagnostic{{EventID: failed.ID, Resolved: true, ResolvedByEventID: retry.ID}}
 				before, _ := json.Marshal(app.events)
 				tester := ui.NewTesterWith(func(c *ui.Context) {
@@ -338,7 +338,7 @@ func TestCompactListLongSummaryRecoveryAndConnections(t *testing.T) {
 				mark := monitorAssertRect(t, tester, "结果标记 "+failed.ID+" 失败", float32(width))
 				recovery := monitorAssertRect(t, tester, "查看恢复 "+failed.ID, float32(width))
 				stamp := monitorAssertRect(t, tester, monitorListEventTime(failed), float32(width))
-				line := monitorAssertRect(t, tester, "同回合关联", float32(width))
+				line := monitorAssertRect(t, tester, "同任务关联", float32(width))
 				if row.H > 60 || summary.W < 40 || summary.X+summary.W > stamp.X-4 || recovery.X+recovery.W > mark.X+.5 || recovery.Y < summary.Y+summary.H || mark.X+mark.W > row.X+row.W+.5 || line.W > 2 || line.H < 6 {
 					t.Fatalf("long summary must shrink without hiding recovery/time or thickening the turn line: row=%+v summary=%+v mark=%+v recovery=%+v time=%+v line=%+v", row, summary, mark, recovery, stamp, line)
 				}
@@ -375,7 +375,7 @@ func TestCompactListLongSummaryRecoveryAndConnections(t *testing.T) {
 		event := bindings.Event{ID: "synthetic-link", Type: "assistant", TurnID: tc.turn, Text: "合成关联摘要"}
 		app := &App{events: []bindings.Event{event, {ID: "synthetic-end", TurnID: tc.turn}}}
 		tester := ui.NewTester(func(c *ui.Context) { app.monitorSummaryEventRow(c, event, false, tc.visible) }, 340, 150)
-		if tester.HasText("同回合关联") != tc.want {
+		if tester.HasText("同任务关联") != tc.want {
 			t.Fatal("association crossed hidden or unrecorded turn endpoints")
 		}
 	}

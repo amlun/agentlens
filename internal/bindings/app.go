@@ -706,7 +706,9 @@ func positionChanged(a, b *model.SourcePosition) bool {
 
 func readAndFeed(reader *tail.Reader, parser *adapter.StreamParser) (tail.Result, error) {
 	result, err := reader.ReadEach(func(record tail.Record) error {
-		if record.Reset || *parser == nil {
+		if record.Reset || record.Number == 1 || *parser == nil {
+			// The file may have been empty or its first record incomplete
+			// when opened. Select from the complete bytes the tailer read.
 			next, e := adapter.ParserFor(reader.Path, record.Raw)
 			if e != nil {
 				return e

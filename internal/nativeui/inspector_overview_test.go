@@ -19,8 +19,8 @@ func inspectorOverviewFixture() *App {
 		Summary: bindings.SessionSummary{ID: "overview-synthetic", Activity: "ended", Evidence: "task_complete", Freshness: "fresh"},
 		Usage:   bindings.Usage{Input: 120, Output: 30, CachedInput: 100, CacheWrite: 6, Reasoning: 8, Basis: "synthetic_snapshot"},
 		Turns: []bindings.Turn{
-			{ID: "turn-old", FirstEventID: "first-old", Objective: "合成早期回合目标", Tools: 700, Status: "completed", Model: "synthetic-model", StartedAt: "2026-01-01T00:00:00Z", EndedAt: "2026-01-01T00:01:00Z"},
-			{ID: "turn-new", FirstEventID: "first-new", Objective: "合成后续回合目标", Tools: 41, Status: "aborted", Failed: 4},
+			{ID: "turn-old", FirstEventID: "first-old", Objective: "合成早期任务目标", Tools: 700, Status: "completed", Model: "synthetic-model", StartedAt: "2026-01-01T00:00:00Z", EndedAt: "2026-01-01T00:01:00Z"},
+			{ID: "turn-new", FirstEventID: "first-new", Objective: "合成后续任务目标", Tools: 41, Status: "aborted", Failed: 4},
 		},
 		Digest: bindings.SessionDigest{
 			Objective: "核对合成会话的验证与用量", TotalTools: 741, VerifyRuns: 8, VerifyPassed: 6,
@@ -95,8 +95,8 @@ func TestInspectorOverviewFullSessionFactsAndDisclosure(t *testing.T) {
 	app.events = app.events[:1] // Loaded window is not a full-session denominator.
 	before, _ := json.Marshal(app.session)
 	tt := inspectorOverviewTester(app, 360, 800, ui.Preferences{ReduceMotion: true})
-	inspectorOverviewRequireText(t, tt, "核对合成会话的验证与用量", "生命周期 · 已结束", "验证通过率", "75%", "6 / 8 次通过", "Token 总量", "150", "输入 + 输出", "回合 2", "工具 741", "读文件 19", "改文件 7", "变更后未验证", "未恢复失败 4 · 已恢复失败 11")
-	for _, hidden := range []string{"synthetic_snapshot", "缓存 / 输入", "合成参考费率", "synthetic/deep/path/config.go", "synthetic test --check", "合成早期回合目标", "700 次", "工具成功率"} {
+	inspectorOverviewRequireText(t, tt, "核对合成会话的验证与用量", "生命周期 · 已结束", "验证通过率", "75%", "6 / 8 次通过", "Token 总量", "150", "输入 + 输出", "任务 2", "工具 741", "读文件 19", "改文件 7", "变更后未验证", "未恢复失败 4 · 已恢复失败 11")
+	for _, hidden := range []string{"synthetic_snapshot", "缓存 / 输入", "合成参考费率", "synthetic/deep/path/config.go", "synthetic test --check", "合成早期任务目标", "700 次", "工具成功率"} {
 		if tt.HasText(hidden) {
 			t.Errorf("default overview disclosed/invented %q", hidden)
 		}
@@ -107,8 +107,8 @@ func TestInspectorOverviewFullSessionFactsAndDisclosure(t *testing.T) {
 	inspectorOverviewRequireText(t, tt, "700 次", "24 次", "8 次", "3 次", "6 次", "按命令与工具名分类，不代表执行结果")
 	inspectorOverviewClick(t, tt, "文件影响")
 	inspectorOverviewRequireText(t, tt, "synthetic/deep/path/config.go", "读 5 · 写 2 · 删 1", "文件明细已截断；读 / 改文件计数仍来自完整会话")
-	inspectorOverviewClick(t, tt, "回合记录")
-	inspectorOverviewRequireText(t, tt, "合成早期回合目标", "合成后续回合目标", "T2 · 已中止 · 41 工具", "开始 · 2026-01-01T00:00:00Z", "结束 · 2026-01-01T00:01:00Z")
+	inspectorOverviewClick(t, tt, "任务记录")
+	inspectorOverviewRequireText(t, tt, "合成早期任务目标", "合成后续任务目标", "T2 · 已中止 · 41 工具", "开始 · 2026-01-01T00:00:00Z", "结束 · 2026-01-01T00:01:00Z")
 	inspectorOverviewClick(t, tt, "未恢复失败 4 · 已恢复失败 11")
 	inspectorOverviewRequireText(t, tt, "未恢复 · 未观察到后续通过", "已恢复 · 后续有通过证据", "失败明细已截断；未恢复 / 已恢复计数仍来自完整会话")
 	after, _ := json.Marshal(app.session)
@@ -214,7 +214,7 @@ func TestInspectorOverviewEvidenceAndTurnJumps(t *testing.T) {
 		section, label, want string
 	}{
 		{"文件影响", "定位文件证据 · synthetic/deep/path/config.go", "file-event"},
-		{"回合记录", "定位回合 T1", "first-old"},
+		{"任务记录", "定位任务 T1", "first-old"},
 		{"未恢复失败 4 · 已恢复失败 11", "定位失败证据 · 第 81 行", "failed-event"},
 		{"未恢复失败 4 · 已恢复失败 11", "定位恢复证据 · 第 85 行", "recovery-event"},
 	} {
@@ -238,7 +238,7 @@ func TestInspectorOverviewThemesWidthsPreferencesAndFiniteFrames(t *testing.T) {
 					app := inspectorOverviewFixture()
 					app.theme = theme
 					tt := inspectorOverviewTester(app, width, 1040, prefs)
-					for _, label := range []string{"任务目标", "验证通过率", "Token 总量", "75%", "150", "工具 741", "变更后未验证 · 通过验证后仍有改动", "用量与口径", "执行分布", "文件影响", "回合记录"} {
+					for _, label := range []string{"任务目标", "验证通过率", "Token 总量", "75%", "150", "工具 741", "变更后未验证 · 通过验证后仍有改动", "用量与口径", "执行分布", "文件影响", "任务记录"} {
 						r, ok := tt.Find(label)
 						if !ok || r.W <= 0 || r.X < -.5 || r.X+r.W > float32(width)+.5 {
 							t.Fatalf("%q overflows width %d: %+v", label, width, r)

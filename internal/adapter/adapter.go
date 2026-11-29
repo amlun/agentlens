@@ -32,7 +32,7 @@ func ParseFile(path string) (model.Session, error) {
 func Parse(r io.Reader, path string) (model.Session, error) {
 	br := bufio.NewReaderSize(r, 64*1024)
 	line, readErr := readRecord(br)
-	p, err := selectParser(path, line, Adapters())
+	p, err := ParserFor(path, line)
 	if err != nil {
 		return model.Session{}, err
 	}

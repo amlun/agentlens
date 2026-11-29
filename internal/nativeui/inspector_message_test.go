@@ -132,7 +132,7 @@ func TestMessageInspectorSourceResultAndRecoveryAssociations(t *testing.T) {
 		}
 	}
 	messageInspectorClick(t, tt, "关联与诊断", 340, 620)
-	for _, want := range []string{"同一回合 · T1 · 2 次工具调用", "关联调用 / 结果 · 第 5 行", "调用 #L4 → 配对结果 #L5", event.Tool.CallID, "已恢复 · 后续有通过证据", "synthetic failure evidence", "推断 · synthetic association, not a fact"} {
+	for _, want := range []string{"同一任务 · T1 · 2 次工具调用", "关联调用 / 结果 · 第 5 行", "调用 #L4 → 配对结果 #L5", event.Tool.CallID, "已恢复 · 后续有通过证据", "synthetic failure evidence", "推断 · synthetic association, not a fact"} {
 		if !tt.HasText(want) {
 			t.Errorf("association disclosure lost %q", want)
 		}

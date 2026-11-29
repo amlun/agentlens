@@ -88,7 +88,7 @@ func (a *App) renderTurnInspector(c *ui.Context, session *bindings.SessionView) 
 			ui.Text(c, "仅展示前 80 个文件；完整触碰已纳入统计索引。").FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 		}
 		ui.Divider(c)
-		ui.Textf(c, "回合记录 · %d", len(session.Turns)).Bold().FontSize(12)
+		ui.Textf(c, "任务记录 · %d", len(session.Turns)).Bold().FontSize(12)
 		a.mu.RLock()
 		selected := a.selectedID
 		detail := a.detail
@@ -120,7 +120,7 @@ func (a *App) renderTurnInspector(c *ui.Context, session *bindings.SessionView) 
 				if turn.Failed > 0 {
 					ui.Textf(c, "这一轮 %d 次失败", turn.Failed).FontSize(11).TextColor(t.Danger)
 				}
-				monitorQuietButton(c.Key("turn-first-"+turn.ID), "定位到回合").TextColor(p.Accent).OnClick(func() { a.jumpToTurn(turn.ID) })
+				monitorQuietButton(c.Key("turn-first-"+turn.ID), "定位到任务").TextColor(p.Accent).OnClick(func() { a.jumpToTurn(turn.ID) })
 				for index, touch := range turn.Touches {
 					monitorQuietButton(c.Key(fmt.Sprintf("turn-touch-%s-%d", turn.ID, index)), monitorDirection(touch.Direction)+" · "+touch.Path).FillWidth().Font("Menlo").FontSize(11).OnClick(func() { a.mu.Lock(); a.focusedPath, a.timelineFilter = touch.Path, "file"; a.mu.Unlock() })
 				}

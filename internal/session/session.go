@@ -148,19 +148,23 @@ func storeCachedSummary(sum Summary, info os.FileInfo) {
 }
 
 func pruneSummaryCache(root string, seen map[string]struct{}) {
-	prefix := root
-	if prefix == "" {
-		home, err := os.UserHomeDir()
+	prefixes := []string{root}
+	if root == "" {
+		var err error
+		prefixes, err = discover.DefaultRoots()
 		if err != nil {
 			return
 		}
-		prefix = filepath.Join(home, ".codex", "sessions")
 	}
-	prefix = filepath.Clean(prefix)
 	summaryCache.Lock()
 	defer summaryCache.Unlock()
 	for path := range summaryCache.entries {
-		if path != prefix && !strings.HasPrefix(path, prefix+string(filepath.Separator)) {
+		inScope := false
+		for _, prefix := range prefixes {
+			prefix = filepath.Clean(prefix)
+			inScope = inScope || path == prefix || strings.HasPrefix(path, prefix+string(filepath.Separator))
+		}
+		if !inScope {
 			continue
 		}
 		if _, ok := seen[path]; !ok {
@@ -189,6 +193,25 @@ func readMeta(path string) (id, cwd, version, objective string) {
 	for _, line := range bytes.Split(data, []byte{'\n'}) {
 		line = bytes.TrimSpace(line)
 		if len(line) == 0 {
+			continue
+		}
+		if meta, ok := claudeMetadata(line, path); ok {
+			haveMeta = true
+			if meta.ID != "" {
+				id = meta.ID
+			}
+			if meta.CWD != "" {
+				cwd = meta.CWD
+			}
+			if meta.Version != "" {
+				version = meta.Version
+			}
+			if objective == "" {
+				objective = meta.Objective
+			}
+			if id != "" && cwd != "" && version != "" && objective != "" {
+				break
+			}
 			continue
 		}
 		var row struct {
@@ -298,7 +321,7 @@ func lastLifecyclePrefix(r io.Reader, n int64) (activity, evidence string) {
 		line, err := reader.ReadBytes('\n')
 		if len(line) > 0 {
 			if next, why := lifecycleOf(line); next != "" {
-				activity, evidence = next, why
+				activity, evidence = nextActivity(activity, evidence, next, why)
 			}
 		}
 		if err != nil {
@@ -311,16 +334,37 @@ func lastLifecycle(data []byte) (activity, evidence string) {
 	lines := bytes.Split(data, []byte{'\n'})
 	for i := len(lines) - 1; i >= 0; i-- {
 		if next, why := lifecycleOf(lines[i]); next != "" {
+			if why == "claude/turn_duration" {
+				if activity == "" {
+					activity, evidence = next, why
+				}
+				continue
+			}
+			if activity != "" {
+				return nextActivity(next, why, activity, evidence)
+			}
 			return next, why
 		}
 	}
-	return "", ""
+	return activity, evidence
+}
+
+func nextActivity(previous, previousEvidence, next, evidence string) (string, string) {
+	// Claude also writes duration metadata after interrupted turns. Duration
+	// proves the turn ended, but must not erase an explicit interruption.
+	if previous == "aborted" && evidence == "claude/turn_duration" {
+		return previous, previousEvidence
+	}
+	return next, evidence
 }
 
 func lifecycleOf(line []byte) (activity, evidence string) {
 	line = bytes.TrimSpace(line)
 	if len(line) == 0 {
 		return "", ""
+	}
+	if activity, evidence := claudeActivity(line); activity != "" {
+		return activity, evidence
 	}
 	var row struct {
 		Type    string `json:"type"`
