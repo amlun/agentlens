@@ -17,10 +17,10 @@ func designPalette(c *ui.Context) opticalPalette {
 	t := c.Theme()
 	p := opticalPalette{Canvas: t.Background, Card: t.Surface, Rim: t.Border, Accent: t.Accent, Tint: t.Selection, Text: t.Text, Muted: t.TextMuted, Mint: t.Success, Amber: t.Warning, Rose: t.Danger}
 	if t.Dark {
-		p.Sidebar, p.Blue, p.Violet = ui.Hex("#121F1D"), ui.Hex("#9BBED5"), ui.Hex("#BCB1D1")
+		p.Sidebar, p.Blue, p.Violet = ui.Hex("#10251F"), ui.Hex("#9BBED5"), ui.Hex("#BCB1D1")
 		p.Sand, p.Terra = ui.Hex("#C9B28F"), ui.Hex("#CCA591")
 	} else {
-		p.Sidebar, p.Blue, p.Violet = ui.Hex("#ECEFEB"), ui.Hex("#3B647A"), ui.Hex("#736387")
+		p.Sidebar, p.Blue, p.Violet = ui.Hex("#E3EFEB"), ui.Hex("#3B647A"), ui.Hex("#736387")
 		p.Sand, p.Terra = ui.Hex("#796349"), ui.Hex("#845B4C")
 	}
 	if c.Preferences().HighContrast {

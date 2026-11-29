@@ -18,13 +18,22 @@ func TestWorkbenchThemeTokens(t *testing.T) {
 	for _, tc := range []struct {
 		dark       bool
 		bg, accent string
-	}{{false, "#F5F6F2", "#326C63"}, {true, "#111A19", "#A2D0BC"}} {
+	}{{false, "#EDF4F1", "#326C63"}, {true, "#0E1B18", "#A2D0BC"}} {
 		theme := workbenchTheme(tc.dark, ui.Preferences{})
 		if theme.Background != ui.Hex(tc.bg) || theme.Accent != ui.Hex(tc.accent) {
 			t.Fatalf("theme does not match Optical Workbench tokens: %+v", theme)
 		}
 		if theme.FontSize != 14 || theme.Radius != 10 {
 			t.Fatalf("unexpected native typography/shape: %+v", theme)
+		}
+	}
+}
+
+func TestWorkbenchHoverInkContrast(t *testing.T) {
+	for _, dark := range []bool{false, true} {
+		theme := workbenchTheme(dark, ui.Preferences{})
+		if ratio := designColorContrast(theme.Text, theme.SurfaceHover); ratio < 4.5 {
+			t.Errorf("dark=%v hover text contrast %.2f below 4.5", dark, ratio)
 		}
 	}
 }

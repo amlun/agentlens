@@ -850,6 +850,7 @@ func (a *App) header(c *ui.Context) {
 					color = t.Text
 				} else if button.Hovered() {
 					button.Background(t.SurfaceHover)
+					color = t.Text
 				}
 				designFeedback(c, button).Children(func() { ui.Text(c, label).FontSize(12).TextColor(color) })
 			}
