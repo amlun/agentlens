@@ -100,7 +100,8 @@ type Usage struct {
 	CachedInput int64
 	CacheWrite  int64
 	Reasoning   int64
-	// Basis records which observed Codex counter produced the totals.
+	// Basis records which source counters produced the totals. Claude input
+	// is normalized to include cache reads and cache creation.
 	Basis string
 }
 

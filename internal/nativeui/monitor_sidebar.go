@@ -13,7 +13,7 @@ func (a *App) renderSessionSidebar(c *ui.Context) {
 	t := c.Theme()
 	p := designPalette(c)
 	a.mu.RLock()
-	query, filter := a.query, a.listFilter
+	query, filter, source := a.query, a.listFilter, a.listSource
 	sessions := append([]bindings.SessionSummary(nil), a.sessions...)
 	selected, loading := a.selected, a.loadingList
 	notes := append([]string(nil), a.listNotes...)
@@ -31,7 +31,7 @@ func (a *App) renderSessionSidebar(c *ui.Context) {
 	filtered := make([]bindings.SessionSummary, 0, len(sessions))
 	now := time.Now()
 	for _, session := range sessions {
-		if matchesSessionFilter(session, filter, now) && matchesSession(session, query) {
+		if matchesSessionSource(session, source) && matchesSessionFilter(session, filter, now) && matchesSession(session, query) {
 			filtered = append(filtered, session)
 		}
 	}
@@ -40,9 +40,10 @@ func (a *App) renderSessionSidebar(c *ui.Context) {
 		ui.Column(c).FillWidth().Padding(14, 12, 10).Gap(9).Children(func() {
 			ui.Row(c).FillWidth().Gap(7).AlignItems(ui.Center).Children(func() {
 				ui.Text(c, "会话").Grow(1).Bold().FontSize(14).TextColor(p.Text)
-				ui.Text(c, "Codex").FontSize(11).TextColor(p.Muted).Tooltip("来源：本机 Codex 会话日志，只读接入。")
+				ui.Text(c, "本地").FontSize(11).TextColor(p.Muted).Tooltip("来源：本机 Codex 和 Claude Code 会话日志，只读接入。")
 				monitorIconButton(c.Key("refresh-sessions"), "重新扫描本地会话", monitorRefresh).Disabled(loading).OnClick(a.loadSessions)
 			})
+			a.sessionSourcePicker(c, source)
 			if ui.SearchField(c.Key("session-search"), &queryValue).Placeholder("搜索任务、项目或路径").FillWidth().MinWidth(0).FontSize(12).Height(30).Changed() {
 				a.mu.Lock()
 				a.query = queryValue
@@ -70,7 +71,7 @@ func (a *App) renderSessionSidebar(c *ui.Context) {
 				return
 			}
 			if len(sessions) == 0 {
-				monitorFocusEmpty(c, "尚未发现会话", "确认本机 Codex 已生成本地会话日志。", 100)
+				monitorFocusEmpty(c, "尚未发现会话", "确认本机 Codex 或 Claude Code 已生成会话日志。", 100)
 				monitorQuietButton(c.Key("empty-refresh"), "重新扫描").OnClick(a.loadSessions)
 				if errText != "" {
 					ui.Text(c, errText).Wrap().TextColor(t.Danger).FontSize(11)
@@ -83,7 +84,7 @@ func (a *App) renderSessionSidebar(c *ui.Context) {
 					label = "没有找到匹配的会话"
 				}
 				monitorFocusEmpty(c, label, "尝试清除搜索关键词或切回“全部”。", 100)
-				monitorQuietButton(c.Key("clear-session-filter"), "显示全部会话").OnClick(func() { a.mu.Lock(); a.query, a.listFilter = "", "all"; a.mu.Unlock() })
+				monitorQuietButton(c.Key("clear-session-filter"), "显示全部会话").OnClick(func() { a.mu.Lock(); a.query, a.listFilter, a.listSource = "", "all", ""; a.mu.Unlock() })
 				return
 			}
 			for _, group := range groups {
@@ -219,7 +220,7 @@ func sessionGlance(c *ui.Context, session bindings.SessionSummary, status sessio
 			ui.Text(c, monitorListCompactText(agent, 22)).Shrink(1).MinWidth(0).SingleLine().FontSize(11).TextColor(p.Muted)
 		}
 	})
-	for _, fact := range sessionGlanceFacts(session, time.Now()) {
+	for _, fact := range sessionGlanceFacts(session) {
 		inspectorKeyValue(c, "glance-"+fact.label, fact.label, fact.value, colorWhen(fact.warn, designSemanticColor(c, "warning"), p.Text))
 	}
 }
@@ -229,8 +230,8 @@ type sessionGlanceFact struct {
 	warn         bool
 }
 
-func sessionGlanceFacts(session bindings.SessionSummary, now time.Time) []sessionGlanceFact {
-	facts := []sessionGlanceFact{{label: "最近写入", value: relativeWrite(session.UpdatedAt, now)}}
+func sessionGlanceFacts(session bindings.SessionSummary) []sessionGlanceFact {
+	facts := []sessionGlanceFact{{label: "最近写入", value: monitorListTimestamp(session.UpdatedAt)}}
 	if session.Size > 0 {
 		facts = append(facts, sessionGlanceFact{label: "日志大小", value: formatBytes(session.Size)})
 	}
@@ -288,5 +289,5 @@ func sessionStatusGlyph(c *ui.Context, key string, status sessionStatus, size fl
 }
 
 func monitorListStamp(value string) string {
-	return monitorListTimestamp(value)
+	return readableTime(value, time.Now())
 }

@@ -28,7 +28,7 @@ func inspectorSummaryMetrics(session *bindings.SessionView) []inspectorSummaryMe
 	}
 	return []inspectorSummaryMetric{
 		{"验证通过率", verify, verifyNote}, {"Token 总量", tokens, tokenNote},
-		{"会话回合", fmt.Sprint(len(session.Turns)), "完整会话"}, {"工具调用", fmt.Sprint(digest.TotalTools), "完整会话"},
+		{"会话任务", fmt.Sprint(len(session.Turns)), "完整会话"}, {"工具调用", fmt.Sprint(digest.TotalTools), "完整会话"},
 	}
 }
 
@@ -63,8 +63,8 @@ func (a *App) inspectorMessageRelations(c *ui.Context, session *bindings.Session
 			if turn.ID != event.TurnID {
 				continue
 			}
-			ui.Textf(c, "同一回合 · T%d · %d 次工具调用", index+1, turn.Tools).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
-			monitorQuietButton(c.Key("inspector-turn-"+turn.ID), "定位到回合").OnClick(func() { a.jumpToTurn(turn.ID) })
+			ui.Textf(c, "同一任务 · T%d · %d 次工具调用", index+1, turn.Tools).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+			monitorQuietButton(c.Key("inspector-turn-"+turn.ID), "定位到任务").OnClick(func() { a.jumpToTurn(turn.ID) })
 			break
 		}
 		a.mu.RLock()

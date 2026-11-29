@@ -60,7 +60,7 @@ func TestMonitorSummaryConnectionsRespectVisibleEndpoints(t *testing.T) {
 		event := bindings.Event{ID: "synthetic-first", TurnID: tc.turn, Type: "assistant", Text: "合成摘要"}
 		app := &App{events: []bindings.Event{event, {ID: "synthetic-last", TurnID: tc.turn}}}
 		tt := ui.NewTester(func(c *ui.Context) { app.monitorSummaryEventRow(c, event, false, tc.visible) }, 600, 200)
-		if tt.HasText("同回合关联") != tc.want {
+		if tt.HasText("同任务关联") != tc.want {
 			t.Fatal("connection did not follow visible, recorded turn endpoints")
 		}
 	}

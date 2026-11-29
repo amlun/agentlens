@@ -2,6 +2,7 @@ package adapter
 
 import (
 	"bufio"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -11,7 +12,7 @@ import (
 )
 
 // Bump when canonical decoding or source-to-operation mapping changes.
-const ParserVersion = "11"
+const ParserVersion = "12"
 
 // StreamParser is the common contract used by the watcher. New agents can
 // implement this contract without changing tailing, rendering, or analysis.
@@ -46,12 +47,25 @@ type CodexAdapter struct{}
 func (CodexAdapter) Name() string { return "codex" }
 
 func (CodexAdapter) Match(path string, firstLine []byte) bool {
-	return strings.Contains(string(firstLine), `"type":"session_meta"`) || strings.Contains(string(firstLine), `"type": "session_meta"`) || strings.Contains(path, "/.codex/sessions/")
+	if strings.Contains(path, "/.codex/sessions/") {
+		return true
+	}
+	var row struct {
+		Type string `json:"type"`
+	}
+	if json.Unmarshal(firstLine, &row) != nil {
+		return false
+	}
+	switch row.Type {
+	case "session_meta", "turn_context", "response_item", "event_msg", "token_usage_record", "compacted", "world_state":
+		return true
+	}
+	return false
 }
 
 func (CodexAdapter) NewParser(path string) StreamParser { return NewParser(path) }
 
-func Adapters() []SourceAdapter { return []SourceAdapter{CodexAdapter{}} }
+func Adapters() []SourceAdapter { return []SourceAdapter{ClaudeAdapter{}, CodexAdapter{}} }
 
 func selectParser(path string, firstLine []byte, candidates []SourceAdapter) (StreamParser, error) {
 	for _, candidate := range candidates {
@@ -71,7 +85,14 @@ func selectParser(path string, firstLine []byte, candidates []SourceAdapter) (St
 // ParserFor selects from bytes already read by the tailer. Resetting a log
 // must not open the path again and accidentally select a newer replacement.
 func ParserFor(path string, firstLine []byte) (StreamParser, error) {
-	return selectParser(path, firstLine, Adapters())
+	parser, err := selectParser(path, firstLine, Adapters())
+	if err != nil {
+		// Preserve the pre-registry Codex recovery behavior for empty files,
+		// malformed prefixes and metadata-free logs. Discovery still requires
+		// a positive format match, so unrelated JSONL files aren't listed.
+		return NewParser(path), nil
+	}
+	return parser, nil
 }
 
 // NewStreamParser is the common file-backed entry point for CLI and desktop.
@@ -85,5 +106,5 @@ func NewStreamParser(path string) (StreamParser, error) {
 	if err != nil && err != io.EOF {
 		return nil, err
 	}
-	return selectParser(path, line, Adapters())
+	return ParserFor(path, line)
 }

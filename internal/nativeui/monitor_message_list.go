@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/amlun/agentlens/internal/bindings"
 	"github.com/egoist/mygo/ui"
@@ -52,7 +53,7 @@ func (a *App) monitorSummaryEventRow(c *ui.Context, event bindings.Event, select
 					designGlyphElement(c.Key("summary-icon"), monitorEventIcon(event), 14, ink).Label("事件图标")
 				})
 				if connected {
-					ui.Box(c.Key("turn-connection")).Label("同回合关联").Width(1.5).Grow(1).MinHeight(6).Radius(1).Background(p.Rim)
+					ui.Box(c.Key("turn-connection")).Label("同任务关联").Width(1.5).Grow(1).MinHeight(6).Radius(1).Background(p.Rim)
 				}
 			})
 			// Two aligned lines: what happened and when; then its kind and the
@@ -60,9 +61,9 @@ func (a *App) monitorSummaryEventRow(c *ui.Context, event bindings.Event, select
 			ui.Column(c).Grow(1).MinWidth(0).Gap(4).Justify(ui.Center).Children(func() {
 				ui.Row(c).FillWidth().MinWidth(0).Gap(10).AlignItems(ui.Center).Children(func() {
 					ui.Text(c.Key("summary-text"), monitorListEventHeadline(event)).Grow(1).MinWidth(0).SingleLine().FontSize(13).TextColor(p.Text)
-					ui.Row(c.Key("summary-time")).Label(monitorListEventTime(event)).Shrink(0).Gap(5).AlignItems(ui.Center).Children(func() {
+					ui.Row(c.Key("summary-time")).Label(monitorListEventTime(event)).Tooltip(monitorListTimeTooltip(event.Time, "事件")).Shrink(0).Gap(5).AlignItems(ui.Center).Children(func() {
 						if date != "" && clock != "" {
-							ui.Text(c.Key("summary-date"), monitorListShortDate(date)).Label(date).SingleLine().FontSize(11).TextColor(p.Muted)
+							ui.Text(c.Key("summary-date"), date).SingleLine().FontSize(11).TextColor(p.Muted)
 						}
 						shown := clock
 						if shown == "" {
@@ -96,15 +97,6 @@ func (a *App) monitorSummaryEventRow(c *ui.Context, event bindings.Event, select
 	return button
 }
 
-// monitorListShortDate keeps the list quiet: month-day only, full value stays in
-// the accessible label and tooltip.
-func monitorListShortDate(date string) string {
-	if len(date) == len("2006-01-02") {
-		return date[5:]
-	}
-	return date
-}
-
 // monitorListEventHeadline is the summary without its leading category, which
 // the secondary line already shows. Messages keep their full short summary.
 func monitorListEventHeadline(event bindings.Event) string {
@@ -134,29 +126,14 @@ func monitorListEventTime(event bindings.Event) string {
 	return monitorListTimestamp(event.Time)
 }
 
-// monitorListEventTimeParts is presentation only. Its source remains the same
-// pure recorded-time formatter used by the rest of the UI and accessibility.
+// Visible rows use the shared readable formatter. Accessibility and the
+// tooltip retain the complete recorded time.
 func monitorListEventTimeParts(event bindings.Event) (date, clock string) {
-	parts := strings.SplitN(monitorListEventTime(event), " ", 2)
-	if len(parts) == 1 {
-		return parts[0], ""
+	label := readableTime(event.Time, time.Now())
+	if index := strings.LastIndexByte(label, ' '); index >= 0 && strings.Contains(label[index+1:], ":") {
+		return label[:index], label[index+1:]
 	}
-	return parts[0], parts[1]
-}
-
-func monitorListTimestamp(value string) string {
-	stamp := parseTime(value)
-	if stamp.IsZero() {
-		return "—"
-	}
-	return stamp.Local().Format("2006-01-02 15:04:05")
-}
-
-func monitorListTimeTooltip(value, subject string) string {
-	if parseTime(value).IsZero() {
-		return "未记录" + subject + "时间；不推测时间。"
-	}
-	return "记录的" + subject + "时间：" + value
+	return label, ""
 }
 
 func monitorListCompactText(value string, limit int) string {

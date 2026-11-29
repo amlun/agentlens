@@ -69,7 +69,7 @@ func TestInspectorSummarySelectionDisclosureAndRawCopy(t *testing.T) {
 	app.events[3].ResultRawLine = `{"synthetic":"paired result"}`
 	app.detail = &app.events[3]
 	tt := compactInspectorTester(app, 980, 1000, true)
-	for _, label := range []string{"会话总览", "验证通过率", "Token 总量", "14900", "回合 1", "工具 3", "总览", "消息详情", "提示"} {
+	for _, label := range []string{"会话总览", "验证通过率", "Token 总量", "14900", "任务 1", "工具 3", "总览", "消息详情", "提示"} {
 		if !tt.HasText(label) {
 			t.Errorf("default overview missing %q", label)
 		}
@@ -81,7 +81,7 @@ func TestInspectorSummarySelectionDisclosureAndRawCopy(t *testing.T) {
 	}
 	compactInspectorClick(t, tt, "消息详情", 980, 1000)
 	compactInspectorClick(t, tt, "关联与诊断", 980, 1000)
-	for _, label := range []string{"同一回合 · T1", "定位到回合", "配对结果 #L31", "go test ./synthetic", "synthetic output kept verbatim", "来源原始证据"} {
+	for _, label := range []string{"同一任务 · T1", "定位到任务", "配对结果 #L31", "go test ./synthetic", "synthetic output kept verbatim", "来源原始证据"} {
 		if !tt.HasText(label) {
 			t.Errorf("expanded detail missing %q", label)
 		}

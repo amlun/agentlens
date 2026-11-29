@@ -64,6 +64,7 @@ type App struct {
 	view                    int
 	query                   string
 	listFilter              string
+	listSource              string
 	selected                string
 	collapsedProjects       map[string]bool
 	revealedProjects        map[string]bool
@@ -96,6 +97,8 @@ type App struct {
 	timelineNewEvents       int
 	timelineScroll          ui.ScrollState
 	timelineScrollReady     bool
+	timelineLastScrollY     float32
+	timelineLastScrollMax   float32
 	timelineResumeRequested bool
 	timelinePointerID       string
 	loadingLatest           bool
@@ -397,7 +400,7 @@ func (a *App) loadOlder() {
 		return
 	}
 	a.loadingOlder = true
-	a.timelinePaused = true
+	a.pauseTimelineFollowLocked()
 	a.mu.Unlock()
 	go func() {
 		page, err := a.backend.GetTimeline(path, before, 120)
@@ -825,7 +828,13 @@ func (a *App) header(c *ui.Context) {
 	activeView, showSessions, showInspector, focused := a.view, a.showSessions, a.showInspector, a.focusMode
 	a.mu.RUnlock()
 	bar := c.TitleBar()
-	ui.Row(c.Key("workbench-titlebar")).Height(max(float32(48), bar.Bottom)).Padding(6, max(float32(10), bar.Right+8), 6, max(float32(10), bar.Left+8)).Gap(8).AlignItems(ui.Center).Background(t.Background).DragWindow().Children(func() {
+	// Hidden-inset window buttons sit in the native title-bar band. Center
+	// controls in that same band instead of a separately hardcoded height.
+	height := max(float32(36), bar.Height, bar.Bottom)
+	if bar.Height == 0 {
+		height = max(float32(48), bar.Bottom)
+	}
+	ui.Row(c.Key("workbench-titlebar")).Height(height).Padding(0, max(float32(10), bar.Right+8), 0, max(float32(10), bar.Left+8)).Gap(8).AlignItems(ui.Center).Background(t.Background).DragWindow().Children(func() {
 		ui.Row(c).Width(188).Gap(9).AlignItems(ui.Center).Children(func() {
 			if activeView == viewMonitor {
 				toolbarIconButton(c, "toggle-sessions", "left", map[bool]string{true: "隐藏会话 ⌘B", false: "显示会话 ⌘B"}[showSessions], showSessions, a.toggleSessionsPane)

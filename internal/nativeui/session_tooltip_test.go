@@ -38,6 +38,9 @@ func TestSessionTooltipCompactNativeLayout(t *testing.T) {
 					t.Fatalf("tooltip missing concise metadata %q", shown)
 				}
 			}
+			if !tt.HasText(monitorListTimestamp(session.UpdatedAt)) {
+				t.Fatal("session tooltip lost the complete local timestamp")
+			}
 			tt.Move(float32(width-5), 600)
 			tt.Advance(time.Second)
 			if tt.HasText("会话简览") || tt.FramePending() {

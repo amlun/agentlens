@@ -32,7 +32,7 @@ func (a *App) renderSettings(c *ui.Context) {
 	a.mu.RUnlock()
 	queryValue := query
 	modules := []auditPageModule{
-		{"外观与更新", "主题、更新与隐私", "settings"}, {"审查规则", "提示条件与级别", "rules"}, {"索引维护", "本机存储与重建", "layers"},
+		{"外观与更新", "主题、更新与隐私", "settings"}, {"审查规则", "提示条件与级别", "rules"}, {"索引维护", "日志来源与本机存储", "layers"},
 	}
 	heading := modules[0].label
 	if page >= 0 && page < len(modules) {
@@ -56,6 +56,7 @@ func (a *App) renderSettings(c *ui.Context) {
 		case settingsRules:
 			a.renderRuleSettings(c, rules, queryValue, enabledFilter, ruleBusy, ruleError, editor)
 		case settingsIndex:
+			a.renderAgentSources(c)
 			a.renderIndexSettings(c, status, loading)
 		default:
 			a.renderAppearanceSettings(c, theme, update, updateBusy, updateMessage, updateError)

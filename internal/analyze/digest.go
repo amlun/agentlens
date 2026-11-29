@@ -351,7 +351,7 @@ func ClassifyTool(tool *model.ToolOperation) string {
 		switch normalizeName(tool.Name) {
 		case "read", "grep", "glob", "view", "search", "ls", "listdir", "readfile", "codebasesearch", "filesearch", "listdirectory":
 			return CategoryExplore
-		case "write", "edit", "strreplace", "applypatch", "patch", "delete", "create", "multiedit", "writefile", "editfile", "strreplaceeditor":
+		case "write", "edit", "strreplace", "applypatch", "patch", "delete", "create", "multiedit", "writefile", "editfile", "strreplaceeditor", "notebookedit":
 			return CategoryMutate
 		}
 		return CategoryOther

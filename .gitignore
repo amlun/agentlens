@@ -26,6 +26,7 @@ profile.cov
 # Go build and local tooling
 .cache/
 .tmp/
+/.mygo/
 *.prof
 *.trace
 

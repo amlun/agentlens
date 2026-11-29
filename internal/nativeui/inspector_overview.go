@@ -61,7 +61,7 @@ func (a *App) renderInspectorOverview(c *ui.Context, session *bindings.SessionVi
 				for _, count := range []struct {
 					label string
 					value int
-				}{{"回合", len(session.Turns)}, {"工具", digest.TotalTools}, {"读文件", digest.FilesRead}, {"改文件", digest.FilesModified}} {
+				}{{"任务", len(session.Turns)}, {"工具", digest.TotalTools}, {"读文件", digest.FilesRead}, {"改文件", digest.FilesModified}} {
 					ui.Column(c.Key("overview-count-" + count.label)).Label(fmt.Sprintf("%s %d", count.label, count.value)).Grow(1).MinWidth(0).Gap(2).AlignItems(ui.Center).Children(func() {
 						ui.Textf(c, "%d", count.value).SingleLine().Font("Menlo").FontSize(15).Bold().TextColor(p.Text)
 						ui.Text(c, count.label).SingleLine().FontSize(11).TextColor(p.Muted)
@@ -81,7 +81,7 @@ func (a *App) renderInspectorOverview(c *ui.Context, session *bindings.SessionVi
 			inspectorCardDivider(c)
 			inspectorDisclosureRow(c, "files", "files", "文件影响", fmt.Sprintf("%d 个文件", len(digest.Files)), p.Muted, func() { a.inspectorOverviewFiles(c, session) })
 			inspectorCardDivider(c)
-			inspectorDisclosureRow(c, "turns", "overview", "回合记录", fmt.Sprintf("%d 回合", len(session.Turns)), p.Muted, func() { a.inspectorOverviewTurns(c, session) })
+			inspectorDisclosureRow(c, "turns", "overview", "任务记录", fmt.Sprintf("%d 任务", len(session.Turns)), p.Muted, func() { a.inspectorOverviewTurns(c, session) })
 		})
 	})
 }
@@ -362,7 +362,7 @@ func (a *App) inspectorOverviewTurns(c *ui.Context, session *bindings.SessionVie
 	}
 	a.mu.RUnlock()
 	if len(session.Turns) == 0 {
-		ui.Text(c, "未记录回合").FontSize(11).TextColor(p.Muted)
+		ui.Text(c, "未记录任务").FontSize(11).TextColor(p.Muted)
 	}
 	for index, turn := range session.Turns {
 		ui.Column(c.Key("overview-turn-"+turn.ID)).FillWidth().MinWidth(0).Gap(5).Padding(4, 0).Children(func() {
@@ -375,7 +375,7 @@ func (a *App) inspectorOverviewTurns(c *ui.Context, session *bindings.SessionVie
 				ui.Text(c, turn.Objective).FillWidth().Wrap().PreserveSpaces().FontSize(13).TextColor(p.Text)
 			}
 			if turn.Failed > 0 {
-				ui.Textf(c, "本回合失败记录 %d · 恢复状态见会话诊断", turn.Failed).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+				ui.Textf(c, "本任务失败记录 %d · 恢复状态见会话诊断", turn.Failed).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 			}
 			if turn.Model != "" {
 				ui.Text(c, "模型 · "+turn.Model).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
@@ -387,7 +387,7 @@ func (a *App) inspectorOverviewTurns(c *ui.Context, session *bindings.SessionVie
 				ui.Text(c, "结束 · "+turn.EndedAt).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 			}
 			if turn.ID != "" {
-				monitorQuietButton(c.Key("overview-turn-jump-"+turn.ID), fmt.Sprintf("定位回合 T%d", index+1)).Padding(2, 0).Radius(3).TextColor(p.Accent).OnClick(func() { a.jumpToTurn(turn.ID) })
+				monitorQuietButton(c.Key("overview-turn-jump-"+turn.ID), fmt.Sprintf("定位任务 T%d", index+1)).Padding(2, 0).Radius(3).TextColor(p.Accent).OnClick(func() { a.jumpToTurn(turn.ID) })
 			}
 			if index < len(session.Turns)-1 {
 				inspectorOverviewRule(c)

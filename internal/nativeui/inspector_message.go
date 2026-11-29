@@ -247,14 +247,14 @@ func (a *App) messageInspectorAssociations(c *ui.Context, session *bindings.Sess
 			}
 			a.monitorEventRisk(c, session, event.ID)
 			if event.TurnID == "" && event.Tool == nil && len(session.Signals) == 0 && len(session.Digest.Failures) == 0 {
-				ui.Text(c, "未记录回合或调用关联").FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+				ui.Text(c, "未记录任务或调用关联").FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 			} else if event.TurnID != "" {
 				known := false
 				for _, turn := range session.Turns {
 					known = known || turn.ID == event.TurnID
 				}
 				if !known {
-					ui.Text(c, "回合 · "+strings.TrimSpace(event.TurnID)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+					ui.Text(c, "任务 · "+strings.TrimSpace(event.TurnID)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 				}
 			}
 		})

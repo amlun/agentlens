@@ -52,7 +52,7 @@ func TestTimelineFollowAppendsAtEndAndManualScrollPauses(t *testing.T) {
 		if math.Abs(float64(a.timelineScroll.Y-y)) > 2 || a.timelineNewEvents != 1 {
 			t.Fatalf("paused append stole viewport or lost unread count: y=%.0f now=%.0f unread=%d", y, a.timelineScroll.Y, a.timelineNewEvents)
 		}
-		if err := tt.Click("返回最新"); err != nil {
+		if err := tt.Click("跳到最新"); err != nil {
 			t.Fatal(err)
 		}
 		tt.Advance(time.Second)
@@ -75,6 +75,125 @@ func TestTimelineFollowFiltersPauseAndResumeClearsThem(t *testing.T) {
 	a.resumeTimelineFollow()
 	if a.timelinePaused || a.timelineQuery != "" || a.timelineFilter != "all" || a.focusedPath != "" || !a.timelineResumeRequested {
 		t.Fatal("return latest did not restore an unfiltered tail")
+	}
+}
+
+func TestTimelineScrollingBackToTailResumesFollowing(t *testing.T) {
+	for _, preferences := range []ui.Preferences{{}, {ReduceMotion: true, HighContrast: true}} {
+		a := followFixture()
+		tester := ui.NewTesterWith(a.viewContent, 980, 800, ui.TesterOptions{Preferences: preferences})
+		tester.Advance(time.Second)
+		area, _ := tester.Find("时间线阅读区")
+		tester.Scroll(area.X+area.W/2, area.Y+area.H/2, 0, -220)
+		tester.Advance(time.Second)
+		if !a.timelinePaused {
+			t.Fatal("scrolling up did not pause following")
+		}
+		if tester.HasText("跟随最新") || tester.HasText("跟随已暂停") {
+			t.Fatal("obsolete follow status remains visible")
+		}
+		button, ok := tester.Find("跳到最新")
+		if !ok || button.W < 70 || button.H < 28 {
+			t.Fatalf("missing prominent jump button: %+v", button)
+		}
+		a.applyTimelinePush(bindings.TimelinePush{Path: a.selected, Events: []bindings.Event{{ID: "unread-tail", TurnID: "demo-turn", Sequence: 41, Type: "assistant", Text: "合成的新消息"}}})
+		tester.Frame()
+		tester.Advance(time.Second)
+		if a.timelineNewEvents != 1 {
+			t.Fatal("paused view lost new-message count")
+		}
+		tester.Scroll(area.X+area.W/2, area.Y+area.H/2, 0, 10000)
+		tester.Advance(time.Second)
+		if a.timelinePaused || a.timelineNewEvents != 0 {
+			t.Fatalf("scrolling to the tail did not resume following: %+v", a.timelineScroll)
+		}
+		a.applyTimelinePush(bindings.TimelinePush{Path: a.selected, Events: []bindings.Event{{ID: "following-again", TurnID: "demo-turn", Sequence: 42, Type: "assistant", Text: "恢复跟随后追加的合成消息"}}})
+		tester.Frame()
+		tester.Advance(time.Second)
+		if a.timelinePaused || math.Abs(float64(a.timelineScroll.Y-a.timelineScroll.MaxY)) > 2 {
+			t.Fatal("new messages did not follow after scrolling back to the tail")
+		}
+		if err := tester.Click("暂停跟随"); err != nil {
+			t.Fatal(err)
+		}
+		tester.Advance(time.Second)
+		if !a.timelinePaused {
+			t.Fatal("an explicit pause at the tail was immediately undone")
+		}
+		calmSnapshot(t, tester, "timeline-jump-latest")
+	}
+}
+
+func TestTimelineTailScrollDoesNotResumeFilteredOrDetachedHistory(t *testing.T) {
+	for _, mode := range []string{"filtered", "detached"} {
+		t.Run(mode, func(t *testing.T) {
+			a := followFixture()
+			a.timelinePaused = true
+			if mode == "filtered" {
+				a.timelineQuery = "合成"
+			} else {
+				a.timelineDetached = true
+			}
+			tester := ui.NewTester(a.viewContent, 980, 800)
+			tester.Advance(time.Second)
+			area, _ := tester.Find("时间线阅读区")
+			tester.Scroll(area.X+area.W/2, area.Y+area.H/2, 0, 10000)
+			tester.Advance(time.Second)
+			if !a.timelinePaused {
+				t.Fatal("reaching the end of a partial view enabled live following")
+			}
+		})
+	}
+	// A smaller content extent can clamp a reading viewport to its end.
+	// That layout adjustment is not the user scrolling down to the live tail.
+	a := followFixture()
+	a.timelinePaused, a.timelineScrollReady = true, true
+	a.timelineLastScrollY, a.timelineLastScrollMax = 100, 1000
+	a.timelineScroll.Y, a.timelineScroll.MaxY = 200, 200
+	a.prepareTimelineScroll()
+	a.prepareTimelineScroll()
+	if !a.timelinePaused {
+		t.Fatal("content shrink silently enabled following")
+	}
+}
+
+func TestTimelineMessageSelectionKeepsAnExplicitPause(t *testing.T) {
+	for _, mode := range []string{"loaded", "detail"} {
+		t.Run(mode, func(t *testing.T) {
+			a := followFixture()
+			a.timelineScrollReady = true
+			a.timelineLastScrollY, a.timelineLastScrollMax = 100, 1000
+			a.timelineScroll.Y, a.timelineScroll.MaxY = 1200, 1200
+			event := a.events[len(a.events)-1]
+			if mode == "loaded" {
+				a.selectLoadedTimelineEvent(event)
+			} else {
+				a.openEvent(event.ID)
+			}
+			a.prepareTimelineScroll()
+			if !a.timelinePaused || a.selectedID != event.ID {
+				t.Fatal("a message selection inherited an earlier tail movement")
+			}
+		})
+	}
+}
+
+func TestTimelineEvidenceRevealAtTailDoesNotResumeFollowing(t *testing.T) {
+	a := followFixture()
+	tester := ui.NewTester(a.viewContent, 980, 800)
+	tester.Advance(time.Second)
+	area, _ := tester.Find("时间线阅读区")
+	tester.Scroll(area.X+area.W/2, area.Y+area.H/2, 0, -10000)
+	tester.Advance(time.Second)
+	a.jumpToEvent(a.events[len(a.events)-1].ID)
+	tester.Frame()
+	tester.Advance(time.Second)
+	row, ok := tester.Find("查看事件 " + a.events[len(a.events)-1].ID)
+	if !ok || row.Y < area.Y || row.Y+row.H > area.Y+area.H+1 {
+		t.Fatalf("selected evidence was not revealed: row=%+v area=%+v", row, area)
+	}
+	if !a.timelinePaused {
+		t.Fatal("programmatic evidence navigation resumed following")
 	}
 }
 

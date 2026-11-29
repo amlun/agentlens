@@ -23,7 +23,7 @@ func TestMessagePresentationCanonicalTypes(t *testing.T) {
 		{"reasoning", bindings.Event{Type: string(model.ReasoningSummary)}, messagePresentation{"推理摘要", "reasoning", "reasoning", "reasoning"}},
 		{"system", bindings.Event{Type: string(model.SystemMessage)}, messagePresentation{"系统记录", "system", "unknown", "notice"}},
 		{"warning", bindings.Event{Type: string(model.ParseWarning)}, messagePresentation{"解析警告", "warning", "warning", "warning"}},
-		{"lifecycle", bindings.Event{Type: string(model.Lifecycle), Text: "task_complete"}, messagePresentation{"回合结束", "system", "unknown", "notice"}},
+		{"lifecycle", bindings.Event{Type: string(model.Lifecycle), Text: "task_complete"}, messagePresentation{"任务结束", "system", "unknown", "notice"}},
 		{"empty-tool", bindings.Event{Type: string(model.ToolEvent)}, messagePresentation{"工具记录", "terminal", "unknown", "notice"}},
 		{"tool", bindings.Event{Type: string(model.ToolEvent), Tool: &bindings.Tool{Name: "synthetic_tool"}}, messagePresentation{"工具调用", "terminal", "command", "code"}},
 		{"result", bindings.Event{Type: string(model.ToolEvent), Tool: &bindings.Tool{Output: "synthetic result"}}, messagePresentation{"工具结果", "terminal", "command", "code"}},
