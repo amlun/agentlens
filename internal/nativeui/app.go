@@ -828,12 +828,9 @@ func (a *App) header(c *ui.Context) {
 	activeView, showSessions, showInspector, focused := a.view, a.showSessions, a.showInspector, a.focusMode
 	a.mu.RUnlock()
 	bar := c.TitleBar()
-	// Hidden-inset window buttons sit in the native title-bar band. Center
-	// controls in that same band instead of a separately hardcoded height.
-	height := max(float32(36), bar.Height, bar.Bottom)
-	if bar.Height == 0 {
-		height = max(float32(48), bar.Bottom)
-	}
+	// Leave breathing room around the controls, while respecting a taller
+	// native title bar and keeping its window buttons unobstructed.
+	height := max(float32(workbenchTitleBarHeight), bar.Height, bar.Bottom)
 	ui.Row(c.Key("workbench-titlebar")).Height(height).Padding(0, max(float32(10), bar.Right+8), 0, max(float32(10), bar.Left+8)).Gap(8).AlignItems(ui.Center).Background(t.Background).DragWindow().Children(func() {
 		ui.Row(c).Width(188).Gap(9).AlignItems(ui.Center).Children(func() {
 			if activeView == viewMonitor {
@@ -846,7 +843,7 @@ func (a *App) header(c *ui.Context) {
 				color := t.TextMuted
 				button := ui.Button(c.Key(fmt.Sprintf("view-%d", index)), "").Label(map[int]string{0: "监控", 1: "统计与审计", 2: "设置"}[index]).Height(29).Padding(4, 13).Radius(8).Background(ui.Transparent).Border(0, ui.Transparent).OnClick(func() { a.setView(index) })
 				if index == activeView {
-					button.Background(t.Surface)
+					button.Background(t.Selection)
 					color = t.Text
 				} else if button.Hovered() {
 					button.Background(t.SurfaceHover)
@@ -1013,15 +1010,17 @@ func Run(appVersion string) error {
 	}
 	mygo.App.WhenReady(func() {
 		window := mygo.NewWindow(mygo.WindowOptions{
-			Title:           "AgentLens",
-			TitleBarStyle:   mygo.TitleBarHiddenInset,
-			Width:           1440,
-			Height:          900,
-			MinWidth:        980,
-			MinHeight:       640,
-			StateKey:        "workbench",
-			BackgroundColor: "light-dark(#f7f9fb, #141b23)",
-			Content:         ui.View(state.viewContent),
+			Title:                "AgentLens",
+			TitleBarStyle:        mygo.TitleBarHiddenInset,
+			TitleBarHeight:       workbenchTitleBarHeight,
+			TrafficLightPosition: &mygo.Point{X: 13, Y: 18},
+			Width:                1440,
+			Height:               900,
+			MinWidth:             980,
+			MinHeight:            640,
+			StateKey:             "workbench",
+			BackgroundColor:      "light-dark(#f7f9fb, #141b23)",
+			Content:              ui.View(state.viewContent),
 		})
 		state.start(window)
 		window.Show()

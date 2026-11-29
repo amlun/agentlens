@@ -3,8 +3,9 @@ package nativeui
 import "github.com/egoist/mygo/ui"
 
 const (
-	workbenchFont     = workbenchUIFontFamily
-	workbenchMonoFont = "monospace, SFMono-Regular, Menlo, sans-serif"
+	workbenchTitleBarHeight = 48
+	workbenchFont           = workbenchUIFontFamily
+	workbenchMonoFont       = "monospace, SFMono-Regular, Menlo, sans-serif"
 )
 
 // workbenchTheme is the Optical Workbench identity. Native accessibility
