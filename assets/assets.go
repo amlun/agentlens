@@ -4,5 +4,5 @@ package assets
 
 import "embed"
 
-//go:embed brand/*.svg illustrations
+//go:embed brand/*.svg illustrations fonts
 var Visuals embed.FS

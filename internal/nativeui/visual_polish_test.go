@@ -82,7 +82,7 @@ func TestVisualPolishMonitorPreviews(t *testing.T) {
 			tester.Move(float32(width-1), 899)
 			tester.Advance(time.Second)
 			row, ok := tester.Find("查看事件 " + a.events[1].ID)
-			if !ok || row.H < 64 {
+			if !ok || row.H < 56 {
 				t.Fatalf("message row is too cramped: %+v", row)
 			}
 			headline, ok := tester.Find(monitorListEventHeadline(a.events[1]))

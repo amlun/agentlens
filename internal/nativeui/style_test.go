@@ -29,6 +29,19 @@ func TestWorkbenchThemeTokens(t *testing.T) {
 	}
 }
 
+func TestWorkbenchUIFontIsBundledAndSelected(t *testing.T) {
+	theme := workbenchTheme(false, ui.Preferences{})
+	if theme.Font != workbenchUIFontFamily {
+		t.Fatalf("theme font = %q, want %q", theme.Font, workbenchUIFontFamily)
+	}
+	for _, family := range ui.FontFamilies() {
+		if family.Name == workbenchUIFontFamily && family.Registered {
+			return
+		}
+	}
+	t.Fatalf("bundled UI font %q was not registered", workbenchUIFontFamily)
+}
+
 func TestWorkbenchToolbarRespectsNativeControls(t *testing.T) {
 	app := &App{showSessions: true, showInspector: true, leftWidth: 272, centerWidth: 620, listFilter: "all", timelineFilter: "all"}
 	tester := ui.NewTester(app.viewContent, 980, 640)

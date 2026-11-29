@@ -29,7 +29,7 @@ func (a *App) monitorSummaryEventRow(c *ui.Context, event bindings.Event, select
 	}
 	t := c.Theme()
 	button := monitorQuietButton(c.Key("event-"+event.ID), "").Label("查看事件 "+event.ID).
-		FillWidth().MinWidth(0).MinHeight(64).Padding(10, 12, 10, 10).Radius(9).AlignItems(ui.Start).
+		FillWidth().MinWidth(0).MinHeight(56).Padding(6, 12, 6, 10).Radius(9).AlignItems(ui.Start).
 		Border(1, ui.Transparent).BorderStartWidth(3).
 		Description("在右侧查看详情").OnClick(func() { a.inspectTimelineEvent(event) })
 	button = monitorRowSurface(c, button, selected)
@@ -59,7 +59,7 @@ func (a *App) monitorSummaryEventRow(c *ui.Context, event bindings.Event, select
 			})
 			// Two aligned lines: what happened and when; then its kind and the
 			// recorded result. Time and result share one stable right edge.
-			ui.Column(c).Grow(1).MinWidth(0).Gap(6).Justify(ui.Center).Children(func() {
+			ui.Column(c).Grow(1).MinWidth(0).Gap(4).Justify(ui.Center).Children(func() {
 				ui.Row(c).FillWidth().MinWidth(0).Gap(10).AlignItems(ui.Center).Children(func() {
 					ui.Text(c.Key("summary-text"), monitorListEventHeadline(event)).Grow(1).MinWidth(0).SingleLine().FontSize(15).TextColor(p.Text)
 					ui.Row(c.Key("summary-time")).Label(monitorListEventTime(event)).Tooltip(monitorListTimeTooltip(event.Time, "事件")).Shrink(0).Gap(5).AlignItems(ui.Center).Children(func() {

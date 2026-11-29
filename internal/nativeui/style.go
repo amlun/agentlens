@@ -3,8 +3,8 @@ package nativeui
 import "github.com/egoist/mygo/ui"
 
 const (
-	workbenchFont     = "system-ui, PingFang SC, sans-serif"
-	workbenchMonoFont = "monospace, PingFang SC, sans-serif"
+	workbenchFont     = workbenchUIFontFamily
+	workbenchMonoFont = "monospace, SFMono-Regular, Menlo, sans-serif"
 )
 
 // workbenchTheme is the Optical Workbench identity. Native accessibility
