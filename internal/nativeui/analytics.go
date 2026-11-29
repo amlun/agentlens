@@ -259,12 +259,12 @@ func analyticsTokenCard(c *ui.Context, dash *store.AnalyticsDashboard) {
 				ui.Row(c).FillWidth().MinWidth(0).Gap(8).AlignItems(ui.Center).Children(func() {
 					ui.Box(c).Size(8, 8).Shrink(0).Radius(2).Background(part.color)
 					ui.Text(c, part.label).Grow(1).MinWidth(0).SingleLine().FontSize(12).TextColor(p.Muted)
-					ui.Text(c, analyticsDigits(part.value)).Shrink(0).SingleLine().Font("Menlo").FontSize(12).TextColor(p.Text)
+					ui.Text(c, analyticsDigits(part.value)).Shrink(0).SingleLine().Font(workbenchMonoFont).FontSize(12).TextColor(p.Text)
 					share := "—"
 					if total > 0 {
 						share = fmt.Sprintf("%.0f%%", float64(part.value)/float64(total)*100)
 					}
-					ui.Text(c, share).Width(40).Shrink(0).SingleLine().TextAlign(ui.End).Font("Menlo").FontSize(11).TextColor(p.Muted)
+					ui.Text(c, share).Width(40).Shrink(0).SingleLine().TextAlign(ui.End).Font(workbenchMonoFont).FontSize(11).TextColor(p.Muted)
 				})
 			}
 		})
@@ -285,7 +285,7 @@ func analyticsBasisCard(c *ui.Context, dash *store.AnalyticsDashboard) {
 		} {
 			ui.Row(c).FillWidth().MinWidth(0).Padding(5, 16).Gap(10).AlignItems(ui.Center).Children(func() {
 				ui.Text(c, fact.label).Grow(1).MinWidth(0).SingleLine().FontSize(12).TextColor(p.Muted)
-				ui.Text(c, fact.value).Shrink(0).SingleLine().Font("Menlo").FontSize(12).TextColor(p.Text)
+				ui.Text(c, fact.value).Shrink(0).SingleLine().Font(workbenchMonoFont).FontSize(12).TextColor(p.Text)
 			})
 		}
 		ui.Box(c).FillWidth().Height(1).Margin(8, 0, 0).Background(p.Rim)

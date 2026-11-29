@@ -67,7 +67,7 @@ func monitorOutcomeMarkColor(c *ui.Context, mark monitorOutcomeMark) ui.Color {
 	case "permission":
 		color = designSemanticColor(c, "permission")
 	}
-	return designReadableColor(color, p.Text, p.Canvas, p.Sidebar, p.Card, p.Tint, t.SurfaceHover)
+	return designReadableColor(color, p.Text, p.Canvas, p.Sidebar, p.Card, p.Tint, t.SurfaceHover, t.SurfacePressed)
 }
 
 func monitorEventRelationHint(event bindings.Event) string {

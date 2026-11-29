@@ -29,21 +29,22 @@ func (a *App) monitorSummaryEventRow(c *ui.Context, event bindings.Event, select
 	}
 	t := c.Theme()
 	button := monitorQuietButton(c.Key("event-"+event.ID), "").Label("查看事件 "+event.ID).
-		FillWidth().MinWidth(0).MinHeight(52).Padding(8, 10, 8, 8).Radius(8).AlignItems(ui.Start).
-		BorderStartWidth(3).BorderColor(ui.Transparent).
+		FillWidth().MinWidth(0).MinHeight(64).Padding(10, 12, 10, 10).Radius(9).AlignItems(ui.Start).
+		Border(1, ui.Transparent).BorderStartWidth(3).
 		Description("在右侧查看详情").OnClick(func() { a.inspectTimelineEvent(event) })
+	button = monitorRowSurface(c, button, selected)
 	switch {
 	case selected:
-		button.Background(p.Tint).BorderColor(p.Accent)
-	case mark.State == "failed" && recovery == "" && !c.Preferences().HighContrast:
+		button.BorderColor(p.Accent)
+	case mark.State == "failed" && recovery == "" && !button.Hovered() && !button.Pressed() && !c.Preferences().HighContrast:
 		button.Background(t.Danger.Alpha(.06).Over(p.Canvas))
 	}
 	button.Children(func() {
 		// Do not call Pressed/designFeedback on any child: all row regions
 		// must reach the outer selection button, including icon and timestamp.
 		ui.Row(c).FillWidth().MinWidth(0).Gap(10).AlignItems(ui.Stretch).Children(func() {
-			ui.Column(c).Width(26).Shrink(0).AlignItems(ui.Center).Gap(3).Children(func() {
-				tile := ui.Row(c.Key("summary-tile")).Size(26, 26).Shrink(0).Radius(7).AlignItems(ui.Center).Justify(ui.Center)
+			ui.Column(c).Width(30).Shrink(0).AlignItems(ui.Center).Gap(3).Children(func() {
+				tile := ui.Row(c.Key("summary-tile")).Size(30, 30).Shrink(0).Radius(8).AlignItems(ui.Center).Justify(ui.Center)
 				if !c.Preferences().HighContrast {
 					tile = tile.Background(ink.Alpha(.13).Over(p.Canvas))
 				} else {
@@ -58,25 +59,25 @@ func (a *App) monitorSummaryEventRow(c *ui.Context, event bindings.Event, select
 			})
 			// Two aligned lines: what happened and when; then its kind and the
 			// recorded result. Time and result share one stable right edge.
-			ui.Column(c).Grow(1).MinWidth(0).Gap(4).Justify(ui.Center).Children(func() {
+			ui.Column(c).Grow(1).MinWidth(0).Gap(6).Justify(ui.Center).Children(func() {
 				ui.Row(c).FillWidth().MinWidth(0).Gap(10).AlignItems(ui.Center).Children(func() {
-					ui.Text(c.Key("summary-text"), monitorListEventHeadline(event)).Grow(1).MinWidth(0).SingleLine().FontSize(13).TextColor(p.Text)
+					ui.Text(c.Key("summary-text"), monitorListEventHeadline(event)).Grow(1).MinWidth(0).SingleLine().FontSize(15).TextColor(p.Text)
 					ui.Row(c.Key("summary-time")).Label(monitorListEventTime(event)).Tooltip(monitorListTimeTooltip(event.Time, "事件")).Shrink(0).Gap(5).AlignItems(ui.Center).Children(func() {
 						if date != "" && clock != "" {
-							ui.Text(c.Key("summary-date"), date).SingleLine().FontSize(11).TextColor(p.Muted)
+							ui.Text(c.Key("summary-date"), date).SingleLine().FontSize(12).TextColor(p.Muted)
 						}
 						shown := clock
 						if shown == "" {
 							shown = date
 						}
-						ui.Text(c.Key("summary-clock"), shown).SingleLine().Font("Menlo").FontSize(11).TextColor(p.Muted)
+						ui.Text(c.Key("summary-clock"), shown).SingleLine().FontSize(12).TextColor(p.Muted)
 					})
 				})
 				ui.Row(c).FillWidth().MinWidth(0).Gap(8).AlignItems(ui.Center).Children(func() {
 					ui.Row(c.Key("summary-kind")).Grow(1).MinWidth(0).Gap(6).AlignItems(ui.Center).Children(func() {
-						ui.Text(c.Key("summary-kind-label"), monitorMessagePresentation(event).Label).Shrink(0).SingleLine().FontSize(11).FontWeight(500).TextColor(p.Muted)
+						ui.Text(c.Key("summary-kind-label"), monitorMessagePresentation(event).Label).Shrink(0).SingleLine().FontSize(12).TextColor(p.Muted)
 						if event.Tool != nil && event.Tool.Name != "" && !strings.Contains(monitorMessagePresentation(event).Label, event.Tool.Name) {
-							ui.Text(c.Key("summary-kind-tool"), event.Tool.Name).MinWidth(0).SingleLine().Font("Menlo").FontSize(10.5).TextColor(p.Muted.Alpha(.78))
+							ui.Text(c.Key("summary-kind-tool"), event.Tool.Name).MinWidth(0).SingleLine().Font(workbenchMonoFont).FontSize(12).TextColor(p.Muted)
 						}
 					})
 					if recovery != "" {

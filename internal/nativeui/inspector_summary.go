@@ -45,9 +45,9 @@ func (a *App) inspectorEvidence(c *ui.Context, title, shown, original string, pr
 			ui.Text(c, title).Grow(1).MinWidth(0).Bold().FontSize(11).TextColor(p.Muted)
 			monitorIconButton(c.Key("copy-"+title), "复制"+title, monitorCopy).OnClick(func() { c.WriteClipboard(original); c.Toast("已复制原文到剪贴板") })
 		})
-		content := ui.Text(c.Key("inspector-content-"+title), shown).FillWidth().Wrap().PreserveSpaces().FontSize(12).LineHeight(1.65).TextColor(p.Text)
+		content := ui.Text(c.Key("inspector-content-"+title), shown).FillWidth().Wrap().PreserveSpaces().FontSize(14).LineHeight(1.65).TextColor(p.Text)
 		if presentation.Format == "code" || presentation.Format == "command" {
-			content.Font("Menlo").FontSize(11)
+			content.Font(workbenchMonoFont).FontSize(13)
 		}
 	})
 }

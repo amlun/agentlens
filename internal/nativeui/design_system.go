@@ -27,7 +27,7 @@ func designPalette(c *ui.Context) opticalPalette {
 		p.Sidebar = t.Background
 		p.Blue, p.Violet, p.Sand, p.Terra = t.Text, t.Text, t.Text, t.Text
 	}
-	p.Muted = designReadableColor(p.Muted, p.Text, p.Canvas, p.Card, p.Sidebar, p.Tint.Over(p.Sidebar), t.SurfaceHover)
+	p.Muted = designReadableColor(p.Muted, p.Text, p.Canvas, p.Card, p.Sidebar, p.Tint.Over(p.Sidebar), t.SurfaceHover, t.SurfacePressed)
 	return p
 }
 
@@ -54,7 +54,7 @@ func designSemanticColor(c *ui.Context, semantic string) ui.Color {
 		color = p.Amber
 	}
 	t := c.Theme()
-	return designReadableColor(color, p.Text, p.Canvas, p.Card, p.Sidebar, t.Selection.Over(p.Card), t.SurfaceHover)
+	return designReadableColor(color, p.Text, p.Canvas, p.Card, p.Sidebar, t.Selection.Over(p.Card), t.SurfaceHover, t.SurfacePressed)
 }
 
 // designReadableColor keeps small text at WCAG AA on its actual opaque

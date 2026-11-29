@@ -61,7 +61,7 @@ func (a *App) renderMessageInspector(c *ui.Context, session *bindings.SessionVie
 						if timestamp == "—" {
 							timestamp = "时间未记录"
 						}
-						ui.Text(c.Key("message-time"), timestamp).Label(colorWhenString(detail.Time != "", detail.Time, timestamp)).FillWidth().SingleLine().Font("Menlo").FontSize(11).TextColor(p.Muted).Tooltip(detail.Time)
+						ui.Text(c.Key("message-time"), timestamp).Label(colorWhenString(detail.Time != "", detail.Time, timestamp)).FillWidth().SingleLine().Font(workbenchMonoFont).FontSize(11).TextColor(p.Muted).Tooltip(detail.Time)
 						context := fmt.Sprintf("#L%d · 序号 %d", detail.Line, detail.Sequence)
 						for index, turn := range session.Turns {
 							if turn.ID == detail.TurnID {
@@ -172,9 +172,9 @@ func (a *App) messageInspectorEvidence(c *ui.Context, title, shown, original str
 			body = body.Background(p.Canvas)
 		}
 		body.Children(func() {
-			content := ui.Text(c.Key("message-content-"+title), shown).FillWidth().Wrap().PreserveSpaces().FontSize(13).LineHeight(1.65).TextColor(p.Text)
+			content := ui.Text(c.Key("message-content-"+title), shown).FillWidth().Wrap().PreserveSpaces().FontSize(15).LineHeight(1.65).TextColor(p.Text)
 			if code {
-				content.Font("Menlo").FontSize(12).LineHeight(1.6)
+				content.Font(workbenchMonoFont).FontSize(13).LineHeight(1.6)
 			}
 		})
 	})

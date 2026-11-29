@@ -297,7 +297,7 @@ func (a *App) ruleRow(c *ui.Context, rule guardrails.Rule, busy bool) {
 					meta = target + " ~ " + rule.Pattern
 				}
 				if meta != "" {
-					ui.Text(c, meta).FillWidth().SingleLine().Tooltip(rule.Pattern).Font("Menlo").FontSize(11).TextColor(p.Muted)
+					ui.Text(c, meta).FillWidth().SingleLine().Tooltip(rule.Pattern).Font(workbenchMonoFont).FontSize(11).TextColor(p.Muted)
 				}
 			})
 		})
@@ -459,7 +459,7 @@ func (a *App) renderIndexSettings(c *ui.Context, status *store.Status, busy bool
 		ui.Row(c.Key("index-db-path")).FillWidth().MinWidth(0).Padding(12, 16).Gap(10).AlignItems(ui.Center).Children(func() {
 			ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
 				ui.Text(c, "数据库路径").SingleLine().FontSize(12).TextColor(p.Muted)
-				ui.Text(c, status.DBPath).FillWidth().SingleLine().Tooltip(status.DBPath).Font("Menlo").FontSize(12).TextColor(p.Text)
+				ui.Text(c, status.DBPath).FillWidth().SingleLine().Tooltip(status.DBPath).Font(workbenchMonoFont).FontSize(12).TextColor(p.Text)
 			})
 			monitorIconButton(c.Key("copy-index-path"), "复制", monitorCopy).OnClick(func() { mygo.Clipboard.WriteText(status.DBPath); c.Toast("数据库路径已复制") })
 		})

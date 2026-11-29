@@ -23,7 +23,7 @@ func TestWorkbenchThemeTokens(t *testing.T) {
 		if theme.Background != ui.Hex(tc.bg) || theme.Accent != ui.Hex(tc.accent) {
 			t.Fatalf("theme does not match Optical Workbench tokens: %+v", theme)
 		}
-		if theme.FontSize != 13 || theme.Radius != 10 {
+		if theme.FontSize != 14 || theme.Radius != 10 {
 			t.Fatalf("unexpected native typography/shape: %+v", theme)
 		}
 	}

@@ -191,7 +191,7 @@ func (a *App) renderTimeline(c *ui.Context) {
 				focus := ui.Row(c.Key("timeline-path-focus")).FillWidth().Padding(3, 6).Gap(6).Background(p.Tint).Radius(8).AlignItems(ui.Center)
 				designEntrance(c, focus, "timeline-path-focus").Children(func() {
 					monitorIcon(c, monitorTarget, p.Accent)
-					ui.Text(c, focusedPath).Grow(1).MinWidth(0).SingleLine().Font("Menlo").FontSize(11).Tooltip("路径聚焦：" + focusedPath)
+					ui.Text(c, focusedPath).Grow(1).MinWidth(0).SingleLine().Font(workbenchMonoFont).FontSize(11).Tooltip("路径聚焦：" + focusedPath)
 					monitorQuietButton(c.Key("clear-path-focus"), "清除").OnClick(func() { a.mu.Lock(); a.focusedPath = ""; a.mu.Unlock() })
 				})
 			}
@@ -415,7 +415,7 @@ func (a *App) monitorMessageBody(c *ui.Context, event bindings.Event, presentati
 				label, semantic := monitorPathPresentation(touch.Direction)
 				ui.Row(c).FillWidth().MinWidth(0).Gap(6).AlignItems(ui.Start).Children(func() {
 					ui.Text(c, label).Shrink(0).FontSize(11).TextColor(designSemanticColor(c, semantic))
-					ui.Text(c, touch.Path).Grow(1).MinWidth(0).Wrap().Font("Menlo").FontSize(11).TextColor(p.Text).Tooltip(touch.ResolvedPath)
+					ui.Text(c, touch.Path).Grow(1).MinWidth(0).Wrap().Font(workbenchMonoFont).FontSize(11).TextColor(p.Text).Tooltip(touch.ResolvedPath)
 				})
 			}
 			if len(tool.Paths) == 0 {
@@ -498,7 +498,7 @@ func monitorMessageText(c *ui.Context, text string, code, compact, keepFull, exp
 						background = p.Sidebar.Mix(ink, .045)
 					}
 				}
-				ui.Text(c, line).FillWidth().MinWidth(0).Wrap().Font("Menlo").FontSize(11).TextColor(ink).Padding(1, 2).Background(background)
+				ui.Text(c, line).FillWidth().MinWidth(0).Wrap().Font(workbenchMonoFont).FontSize(11).TextColor(ink).Padding(1, 2).Background(background)
 			}
 		})
 		monitorMessageExcerpts(c, errorLines, code)
@@ -508,7 +508,7 @@ func monitorMessageText(c *ui.Context, text string, code, compact, keepFull, exp
 	// children intercepting the outer row, and never interprets unknown text.
 	body := ui.Text(c, text).FillWidth().MinWidth(0).Wrap().FontSize(13).TextColor(p.Text)
 	if code {
-		body.Font("Menlo").FontSize(11)
+		body.Font(workbenchMonoFont).FontSize(11)
 	} else if compact {
 		body.FontSize(11)
 	}
@@ -520,7 +520,7 @@ func monitorMessageExcerpts(c *ui.Context, errorLines []string, code bool) {
 	for _, line := range errorLines {
 		lineBody := ui.Text(c, line).FillWidth().MinWidth(0).Wrap().FontSize(12).TextColor(p.Text)
 		if code {
-			lineBody.Font("Menlo").FontSize(11)
+			lineBody.Font(workbenchMonoFont).FontSize(11)
 		}
 	}
 }

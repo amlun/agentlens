@@ -38,7 +38,7 @@ func (a *App) renderInspectorOverview(c *ui.Context, session *bindings.SessionVi
 				for index, metric := range metrics[:2] {
 					ui.Column(c.Key("overview-metric-" + metric.Label)).Grow(1).MinWidth(0).Gap(5).Children(func() {
 						ui.Text(c, metric.Label).SingleLine().FontSize(11).TextColor(p.Muted)
-						ui.Text(c, inspectorGroupDigits(metric.Value)).Label(metric.Value).FillWidth().SingleLine().Font("Menlo").FontSize(20).Bold().TextColor(p.Text).Tooltip(metric.Value)
+						ui.Text(c, inspectorGroupDigits(metric.Value)).Label(metric.Value).FillWidth().SingleLine().Font(workbenchMonoFont).FontSize(20).Bold().TextColor(p.Text).Tooltip(metric.Value)
 						if index == 0 {
 							ratio, color := float32(0), p.Muted
 							if digest.VerifyRuns > 0 {
@@ -63,7 +63,7 @@ func (a *App) renderInspectorOverview(c *ui.Context, session *bindings.SessionVi
 					value int
 				}{{"任务", len(session.Turns)}, {"工具", digest.TotalTools}, {"读文件", digest.FilesRead}, {"改文件", digest.FilesModified}} {
 					ui.Column(c.Key("overview-count-" + count.label)).Label(fmt.Sprintf("%s %d", count.label, count.value)).Grow(1).MinWidth(0).Gap(2).AlignItems(ui.Center).Children(func() {
-						ui.Textf(c, "%d", count.value).SingleLine().Font("Menlo").FontSize(15).Bold().TextColor(p.Text)
+						ui.Textf(c, "%d", count.value).SingleLine().Font(workbenchMonoFont).FontSize(15).Bold().TextColor(p.Text)
 						ui.Text(c, count.label).SingleLine().FontSize(11).TextColor(p.Muted)
 					})
 				}
@@ -314,7 +314,7 @@ func inspectorOverviewPhases(c *ui.Context, phases bindings.PhaseCounts, selectP
 		row.Gap(8).AlignItems(ui.Center).Children(func() {
 			ui.Box(c).Size(3, 12).Background(designSemanticColor(c, phase.semantic))
 			ui.Text(c, phase.label).Grow(1).FontSize(11).TextColor(p.Muted)
-			ui.Textf(c, "%d 次", phase.count).Font("Menlo").FontSize(13).TextColor(p.Text)
+			ui.Textf(c, "%d 次", phase.count).Font(workbenchMonoFont).FontSize(13).TextColor(p.Text)
 		})
 	}
 	ui.Text(c, "按命令与工具名分类，不代表执行结果").FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
@@ -330,12 +330,12 @@ func (a *App) inspectorOverviewFiles(c *ui.Context, session *bindings.SessionVie
 			if file.LastEventID != "" {
 				monitorQuietButton(c.Key("overview-file-jump-"+file.LastEventID), "").Label("定位文件证据 · "+file.Path).FillWidth().MinWidth(0).Padding(2, 0).Radius(3).OnClick(func() { a.jumpToEvent(file.LastEventID) }).Children(func() {
 					ui.Row(c).FillWidth().MinWidth(0).Gap(6).AlignItems(ui.Center).Children(func() {
-						ui.Text(c, file.Path).Grow(1).MinWidth(0).Wrap().Font("Menlo").FontSize(11).TextColor(p.Text)
+						ui.Text(c, file.Path).Grow(1).MinWidth(0).Wrap().Font(workbenchMonoFont).FontSize(11).TextColor(p.Text)
 						ui.Icon(c, monitorTarget).Size(12, 12).Shrink(0).TextColor(p.Accent)
 					})
 				})
 			} else {
-				ui.Text(c, file.Path).FillWidth().Wrap().Font("Menlo").FontSize(11).TextColor(p.Text)
+				ui.Text(c, file.Path).FillWidth().Wrap().Font(workbenchMonoFont).FontSize(11).TextColor(p.Text)
 			}
 			counts := fmt.Sprintf("读 %d · 写 %d · 删 %d", file.Reads, file.Writes, file.Deletes)
 			if file.Unknowns > 0 {
@@ -408,7 +408,7 @@ func (a *App) inspectorOverviewFailures(c *ui.Context, session *bindings.Session
 			if failure.Command != "" {
 				ui.Column(c).FillWidth().MinWidth(0).Padding(6).Background(p.Canvas).Radius(3).Children(func() { a.inspectorCodeEvidence(c, "失败命令", failure.Command) })
 			} else if failure.ToolName != "" {
-				ui.Text(c, failure.ToolName).FillWidth().Wrap().Font("Menlo").FontSize(11).TextColor(p.Muted)
+				ui.Text(c, failure.ToolName).FillWidth().Wrap().Font(workbenchMonoFont).FontSize(11).TextColor(p.Muted)
 			}
 			if failure.Evidence != "" {
 				a.inspectorCodeEvidence(c, "失败证据", failure.Evidence)

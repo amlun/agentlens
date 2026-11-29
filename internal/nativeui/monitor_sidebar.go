@@ -167,15 +167,16 @@ func (a *App) renderSessionSidebar(c *ui.Context) {
 func (a *App) sessionRow(c *ui.Context, session bindings.SessionSummary, selected bool) {
 	p := designPalette(c)
 	status := sessionStatusFor(c, session.Activity)
-	row := monitorQuietButton(c.Key("session-"+session.Path), "").Label("打开会话 "+session.ID).FillWidth().MinWidth(0).Padding(8, 9).AlignItems(ui.Start).Background(ui.Transparent).Border(1, ui.Transparent).Radius(9).OnClick(func() { a.openSession(session.Path) })
+	row := monitorQuietButton(c.Key("session-"+session.Path), "").Label("打开会话 "+session.ID).FillWidth().MinWidth(0).Padding(10, 9).AlignItems(ui.Start).Border(1, ui.Transparent).BorderStartWidth(3).Radius(9).OnClick(func() { a.openSession(session.Path) })
+	row = monitorRowSurface(c, row, selected)
 	row.Description("打开会话")
 	if selected {
-		row = row.Background(p.Tint).Border(1, p.Rim).BorderStartWidth(2).BorderColor(p.Accent)
+		row = row.BorderColor(p.Accent)
 	}
 	row.Children(func() {
 		ui.Column(c).FillWidth().MinWidth(0).Gap(5).Children(func() {
 			ui.Row(c).FillWidth().MinWidth(0).Gap(6).AlignItems(ui.Center).Children(func() {
-				text := ui.Text(c, shortSessionTitle(session)).Grow(1).MinWidth(0).SingleLine().FontSize(13).TextColor(p.Text)
+				text := ui.Text(c, shortSessionTitle(session)).Grow(1).MinWidth(0).SingleLine().FontSize(14).TextColor(p.Text)
 				if selected {
 					text.FontWeight(600)
 				}
@@ -184,14 +185,14 @@ func (a *App) sessionRow(c *ui.Context, session bindings.SessionSummary, selecte
 					if level == "p0" {
 						color = c.Theme().Danger
 					}
-					ui.Text(c.Key("session-risk"), strings.ToUpper(level)).Shrink(0).SingleLine().Font("Menlo").FontWeight(600).FontSize(10).TextColor(designReadableColor(color, p.Text, p.Sidebar, p.Tint.Over(p.Canvas)))
+					ui.Text(c.Key("session-risk"), strings.ToUpper(level)).Shrink(0).SingleLine().Font(workbenchMonoFont).FontWeight(600).FontSize(10).TextColor(designReadableColor(color, p.Text, p.Sidebar, p.Tint.Over(p.Canvas)))
 				}
 			})
 			ui.Row(c).FillWidth().MinWidth(0).Gap(5).AlignItems(ui.Center).Children(func() {
 				sessionStatusGlyph(c, "session-status-glyph", status, 11)
-				ui.Text(c.Key("session-status"), status.Label).Shrink(0).SingleLine().FontWeight(status.Weight).FontSize(11).TextColor(status.Ink)
+				ui.Text(c.Key("session-status"), status.Label).Shrink(0).SingleLine().FontWeight(status.Weight).FontSize(12).TextColor(status.Ink)
 				ui.Spacer(c)
-				ui.Text(c, monitorListStamp(session.UpdatedAt)).Shrink(0).SingleLine().Font("Menlo").FontSize(10).TextColor(p.Muted)
+				ui.Text(c, monitorListStamp(session.UpdatedAt)).Shrink(0).SingleLine().FontSize(12).TextColor(p.Muted)
 			})
 		})
 	})

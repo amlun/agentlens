@@ -2,6 +2,11 @@ package nativeui
 
 import "github.com/egoist/mygo/ui"
 
+const (
+	workbenchFont     = "system-ui, PingFang SC, sans-serif"
+	workbenchMonoFont = "monospace, PingFang SC, sans-serif"
+)
+
 // workbenchTheme is the Optical Workbench identity. Native accessibility
 // preferences are applied last; decorative helpers must never bypass them.
 func workbenchTheme(dark bool, preferences ui.Preferences) *ui.Theme {
@@ -10,28 +15,28 @@ func workbenchTheme(dark bool, preferences ui.Preferences) *ui.Theme {
 		t = ui.DarkTheme()
 		t.Background = ui.Hex("#111A19")
 		t.Surface = ui.Hex("#1B2926")
-		t.SurfaceHover = ui.Hex("#263730")
-		t.SurfacePressed = ui.Hex("#30463B")
-		t.Text = ui.Hex("#E7EFEB")
-		t.TextMuted = ui.Hex("#A2B4AA")
+		t.SurfaceHover = ui.Hex("#2B3638")
+		t.SurfacePressed = ui.Hex("#354448")
+		t.Text = ui.Hex("#EDF0F3")
+		t.TextMuted = ui.Hex("#C0CBD2")
 		t.Border = ui.Hex("#2E4038")
 		t.Accent = ui.Hex("#A2D0BC")
 		t.AccentText = ui.Hex("#13271E")
-		t.Selection = ui.Hex("#263E35")
+		t.Selection = ui.Hex("#35584B")
 		t.Danger = ui.Hex("#E6948D")
 		t.Warning = ui.Hex("#DCBC84")
 		t.Success = ui.Hex("#8AC6A4")
 	} else {
 		t.Background = ui.Hex("#F5F6F2")
 		t.Surface = ui.Hex("#FFFFFF")
-		t.SurfaceHover = ui.Hex("#EDF1EA")
-		t.SurfacePressed = ui.Hex("#E4EBE0")
-		t.Text = ui.Hex("#253632")
-		t.TextMuted = ui.Hex("#64736E")
+		t.SurfaceHover = ui.Hex("#E0E5E8")
+		t.SurfacePressed = ui.Hex("#D6DFDC")
+		t.Text = ui.Hex("#22292F")
+		t.TextMuted = ui.Hex("#59636B")
 		t.Border = ui.Hex("#DCE3DC")
 		t.Accent = ui.Hex("#326C63")
 		t.AccentText = ui.Hex("#FFFFFF")
-		t.Selection = ui.Hex("#E2EDE6")
+		t.Selection = ui.Hex("#CFE4DC")
 		t.Danger = ui.Hex("#B7453D")
 		t.Warning = ui.Hex("#896020")
 		t.Success = ui.Hex("#32704A")
@@ -39,7 +44,8 @@ func workbenchTheme(dark bool, preferences ui.Preferences) *ui.Theme {
 	t.AccentHover = t.Accent.Mix(t.Text, .08)
 	t.AccentPressed = t.Accent.Mix(t.Text, .16)
 	t.Focus = t.Accent.Alpha(.7)
-	t.Radius, t.Spacing, t.FontSize = 10, 3.5, 13
+	t.Font = workbenchFont
+	t.Radius, t.Spacing, t.FontSize = 10, 3.5, 14
 	preferences.Accent = ui.Transparent
 	return t.WithPreferences(preferences)
 }

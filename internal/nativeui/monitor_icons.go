@@ -72,6 +72,22 @@ func monitorQuietButton(c *ui.Context, label string) ui.Element {
 	return designFeedback(c, button)
 }
 
+// Apply after row defaults so a transparent background cannot erase hover.
+// Selection stays green while neutral hover only marks the pointed-at row.
+func monitorRowSurface(c *ui.Context, row ui.Element, selected bool) ui.Element {
+	t := c.Theme()
+	fill := ui.Transparent
+	switch {
+	case selected:
+		fill = t.Selection
+	case row.Pressed():
+		fill = t.SurfacePressed
+	case row.Hovered():
+		fill = t.SurfaceHover
+	}
+	return row.Background(fill)
+}
+
 func monitorIconButton(c *ui.Context, label string, icon *ui.SVG) ui.Element {
 	return monitorQuietButton(c, "").Label(label).Tooltip(label).Size(28, 28).Padding(6).Children(func() {
 		monitorIcon(c, icon, c.Theme().TextMuted)
