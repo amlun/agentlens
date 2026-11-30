@@ -208,6 +208,11 @@ func RulesFingerprint(rules []Rule) string {
 func EstimateCost(usage model.Usage, budgetUSD float64) CostEstimate {
 	cached := max(usage.CachedInput, 0)
 	uncached := max(usage.Input-cached, 0)
+	if usage.Basis == "claude_message_usage" {
+		// The adapter normalizes Claude input to include both cache reads and
+		// writes. Price cache creation once, at the existing reference rate.
+		uncached = max(uncached-max(usage.CacheWrite, 0), 0)
+	}
 	output := max(usage.Output, usage.Reasoning, 0)
 	const million = 1_000_000.0
 	total := float64(uncached)/million*rateInputUSD +

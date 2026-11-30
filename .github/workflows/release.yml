@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Validate tag and required Apple secrets (no unsigned fallback)
@@ -40,14 +40,14 @@ jobs:
     env:
       CGO_ENABLED: '0'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
           cache: true
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
       - name: Check, test and build before importing credentials
@@ -67,7 +67,7 @@ jobs:
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
         run: bash scripts/build-signed-macos.sh
       # Only verified/staged assets, not the raw MyGo directory, reach publish.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: AgentLens-darwin-${{ github.ref_name }}
           path: build/release-assets/*
@@ -80,14 +80,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Offline website packaging tests
         run: python3 -B -m unittest discover -s scripts -p 'test_package_website.py'
       - name: Validate static website and exact ZIP contents
         run: python3 scripts/package-website.py --output build/website-assets/AgentLens-website.zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: AgentLens-website-${{ github.ref_name }}
           path: build/website-assets/AgentLens-website.zip
@@ -102,17 +102,17 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: AgentLens-darwin-${{ github.ref_name }}
           path: release-assets
       - name: Verify downloaded app asset checksums
         working-directory: release-assets
         run: sha256sum --strict --check SHA256SUMS
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: AgentLens-website-${{ github.ref_name }}
           path: release-assets

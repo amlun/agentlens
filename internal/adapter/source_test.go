@@ -1,10 +1,20 @@
 package adapter
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/amlun/agentlens/internal/model"
 )
+
+func TestCodexPrefixRecoveryStillWorksWithMultipleAdapters(t *testing.T) {
+	for _, prefix := range []string{"not json", `{"type":"future_metadata"}`, ""} {
+		s, err := Parse(strings.NewReader(prefix+"\n"+`{"type":"session_meta","payload":{"id":"s"}}`+"\n"), "source.jsonl")
+		if err != nil || s.Agent != "codex" || s.ID != "s" {
+			t.Fatalf("prefix %q: %+v %v", prefix, s, err)
+		}
+	}
+}
 
 type testSource struct {
 	name    string

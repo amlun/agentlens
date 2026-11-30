@@ -29,18 +29,32 @@ type Scan struct {
 	Notes []string
 }
 
+// DefaultRoots are the local transcript roots, not global prompt history or
+// per-project configuration directories.
+func DefaultRoots() ([]string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil, err
+	}
+	claude := os.Getenv("CLAUDE_CONFIG_DIR")
+	if claude == "" {
+		claude = filepath.Join(home, ".claude")
+	}
+	return []string{filepath.Join(home, ".codex", "sessions"), filepath.Join(claude, "projects")}, nil
+}
+
 func Sessions(root string) (Scan, error) {
 	var scan Scan
 	roots := []struct{ agent, path string }{}
 	if root != "" {
 		roots = append(roots, struct{ agent, path string }{"", root})
 	} else {
-		home, err := os.UserHomeDir()
+		paths, err := DefaultRoots()
 		if err != nil {
 			scan.Notes = append(scan.Notes, "path unavailable: home directory")
 			return scan, nil
 		}
-		roots = append(roots, struct{ agent, path string }{"codex", filepath.Join(home, ".codex", "sessions")})
+		roots = append(roots, struct{ agent, path string }{"codex", paths[0]}, struct{ agent, path string }{"claude", paths[1]})
 	}
 	for _, r := range roots {
 		info, err := os.Stat(r.path)
@@ -59,6 +73,11 @@ func Sessions(root string) (Scan, error) {
 					return filepath.SkipDir
 				}
 				return nil
+			}
+			// Persisted output is not another conversation. Subagent transcripts,
+			// in contrast, contain their own tool evidence and remain discoverable.
+			if r.agent == "claude" && entry.IsDir() && entry.Name() == "tool-results" {
+				return filepath.SkipDir
 			}
 			if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".jsonl") {
 				return nil
@@ -97,7 +116,7 @@ func guess(path string) string {
 		return ""
 	}
 	defer f.Close()
-	line, err := bufio.NewReader(f).ReadSlice('\n')
+	line, err := bufio.NewReader(f).ReadBytes('\n')
 	if err != nil && len(line) == 0 && err != io.EOF {
 		return ""
 	}

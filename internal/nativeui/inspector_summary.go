@@ -28,7 +28,7 @@ func inspectorSummaryMetrics(session *bindings.SessionView) []inspectorSummaryMe
 	}
 	return []inspectorSummaryMetric{
 		{"验证通过率", verify, verifyNote}, {"Token 总量", tokens, tokenNote},
-		{"会话回合", fmt.Sprint(len(session.Turns)), "完整会话"}, {"工具调用", fmt.Sprint(digest.TotalTools), "完整会话"},
+		{"会话任务", fmt.Sprint(len(session.Turns)), "完整会话"}, {"工具调用", fmt.Sprint(digest.TotalTools), "完整会话"},
 	}
 }
 
@@ -45,9 +45,9 @@ func (a *App) inspectorEvidence(c *ui.Context, title, shown, original string, pr
 			ui.Text(c, title).Grow(1).MinWidth(0).Bold().FontSize(11).TextColor(p.Muted)
 			monitorIconButton(c.Key("copy-"+title), "复制"+title, monitorCopy).OnClick(func() { c.WriteClipboard(original); c.Toast("已复制原文到剪贴板") })
 		})
-		content := ui.Text(c.Key("inspector-content-"+title), shown).FillWidth().Wrap().PreserveSpaces().FontSize(12).LineHeight(1.65).TextColor(p.Text)
+		content := ui.Text(c.Key("inspector-content-"+title), shown).FillWidth().Wrap().PreserveSpaces().FontSize(14).LineHeight(1.65).TextColor(p.Text)
 		if presentation.Format == "code" || presentation.Format == "command" {
-			content.Font("Menlo").FontSize(11)
+			content.Font(workbenchMonoFont).FontSize(13)
 		}
 	})
 }
@@ -63,8 +63,8 @@ func (a *App) inspectorMessageRelations(c *ui.Context, session *bindings.Session
 			if turn.ID != event.TurnID {
 				continue
 			}
-			ui.Textf(c, "同一回合 · T%d · %d 次工具调用", index+1, turn.Tools).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
-			monitorQuietButton(c.Key("inspector-turn-"+turn.ID), "定位到回合").OnClick(func() { a.jumpToTurn(turn.ID) })
+			ui.Textf(c, "同一任务 · T%d · %d 次工具调用", index+1, turn.Tools).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+			monitorQuietButton(c.Key("inspector-turn-"+turn.ID), "定位到任务").OnClick(func() { a.jumpToTurn(turn.ID) })
 			break
 		}
 		a.mu.RLock()

@@ -32,9 +32,9 @@ func (a *App) renderInspector(c *ui.Context) {
 			}
 		})
 		ui.Row(c).FillWidth().Padding(2, 12, 10).Children(func() {
-			ui.Row(c).FillWidth().Gap(2).Padding(2).Radius(9).Background(p.Rim.Alpha(.45).Over(p.Sidebar)).Children(func() {
+			ui.Row(c).Role(ui.RoleTabList).Label("检查器标签").FillWidth().Gap(2).Padding(2).Radius(9).Background(p.Rim.Alpha(.45).Over(p.Sidebar)).Children(func() {
 				for index, label := range labels {
-					monitorSegment(c.Key("inspector-tab-"+label), label, selectedTab == index).Label(label).OnClick(func() { a.mu.Lock(); a.inspectorTab = index; a.mu.Unlock() })
+					monitorSegment(c.Key("inspector-tab-"+label), label, selectedTab == index).Role(ui.RoleTab).Label(label).OnClick(func() { a.mu.Lock(); a.inspectorTab = index; a.mu.Unlock() })
 				}
 			})
 		})
@@ -71,7 +71,7 @@ func (a *App) inspectorSessionDirectory(c *ui.Context, session *bindings.Session
 	monitorQuietButton(c.Key("inspector-copy-directory"), "").Label("复制工作目录").FillWidth().MinWidth(0).Padding(9, inspectorCardPadding).Radius(0).Tooltip(session.Summary.CWD).OnClick(func() { c.WriteClipboard(session.Summary.CWD); c.Toast("已复制工作目录") }).Children(func() {
 		ui.Row(c).FillWidth().MinWidth(0).Gap(8).AlignItems(ui.Center).Children(func() {
 			monitorIcon(c, monitorFolder, p.Muted)
-			ui.Text(c, session.Summary.CWD).Grow(1).MinWidth(0).SingleLine().Font("Menlo").FontSize(11).TextColor(p.Text)
+			ui.Text(c, session.Summary.CWD).Grow(1).MinWidth(0).SingleLine().Font(workbenchMonoFont).FontSize(11).TextColor(p.Text)
 			monitorIcon(c, monitorCopy, p.Muted)
 		})
 	})
@@ -87,7 +87,7 @@ func (a *App) monitorEventSource(c *ui.Context, event bindings.Event) {
 			ui.Row(c).FillWidth().Gap(9).AlignItems(ui.Center).Children(func() {
 				designGlyph(c, "file", 14, p.Muted)
 				ui.Text(c, "来源").Grow(1).MinWidth(0).FontSize(13).TextColor(p.Text)
-				ui.Textf(c, "#L%d", event.Line).Font("Menlo").FontSize(11).TextColor(p.Muted)
+				ui.Textf(c, "#L%d", event.Line).Font(workbenchMonoFont).FontSize(11).TextColor(p.Muted)
 				icon := monitorChevronRight
 				if *open {
 					icon = monitorChevronDown
@@ -190,14 +190,14 @@ func (a *App) presentationEvidenceBlock(c *ui.Context, title, value string, limi
 						if line == "" {
 							line = " "
 						}
-						ui.Text(c, line).FillWidth().Wrap().PreserveSpaces().Font("Menlo").FontSize(11).LineHeight(1.65).TextColor(color)
+						ui.Text(c, line).FillWidth().Wrap().PreserveSpaces().Font(workbenchMonoFont).FontSize(11).LineHeight(1.65).TextColor(color)
 					}
 				})
 				return
 			}
 			content := ui.Text(c.Key("evidence-content"), shown).FillWidth().Wrap().PreserveSpaces().Padding(11, 12).LineHeight(1.65).TextColor(p.Text)
 			if presentation.Format == "code" || presentation.Format == "command" || isJSON {
-				content.Font("Menlo").FontSize(11)
+				content.Font(workbenchMonoFont).FontSize(11)
 			} else {
 				content.FontSize(12)
 			}
@@ -215,7 +215,7 @@ func (a *App) copyRow(c *ui.Context, label, value string) {
 		ui.Column(c).FillWidth().Gap(4).Children(func() {
 			ui.Text(c, label).FontSize(11).TextColor(p.Muted)
 			ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, value).Grow(1).MinWidth(0).SingleLine().Font("Menlo").FontSize(11)
+				ui.Text(c, value).Grow(1).MinWidth(0).SingleLine().Font(workbenchMonoFont).FontSize(11)
 				monitorIcon(c, monitorCopy, p.Muted)
 			})
 		})
@@ -232,7 +232,7 @@ func monitorProperty(c *ui.Context, label, value string) {
 		if strings.Contains(label, "估算") {
 			name.Tooltip("按参考模型费率估算，不是实际账单")
 		}
-		ui.Text(c, value).Grow(1).MinWidth(0).SingleLine().Font("Menlo").FontSize(11).Tooltip(value)
+		ui.Text(c, value).Grow(1).MinWidth(0).SingleLine().Font(workbenchMonoFont).FontSize(11).Tooltip(value)
 	})
 }
 

@@ -18,7 +18,7 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-var requiredDesignGlyphs = strings.Fields("overview monitor chart files file findings rules settings search refresh left right copy terminal user assistant reasoning warning check pending stop layers target back git sun moon system export download local info chevron-right chevron-down loader")
+var requiredDesignGlyphs = strings.Fields("overview monitor chart files file findings rules settings search refresh left right copy terminal user assistant reasoning warning check pending stop layers target back git sun moon system export download local info chevron-right chevron-down loader result-success result-failure")
 
 func TestDesignGlyphSources(t *testing.T) {
 	if len(designGlyphs) != len(requiredDesignGlyphs) {
@@ -194,7 +194,7 @@ func TestDesignGlyphNativeThemes(t *testing.T) {
 		{"light-high-contrast", false, true}, {"dark-high-contrast", true, true},
 	} {
 		t.Run(mode.name, func(t *testing.T) {
-			tester := ui.NewTesterWith(glyphCatalogView, 980, 510, ui.TesterOptions{Dark: mode.dark, Preferences: ui.Preferences{HighContrast: mode.hc, ReduceMotion: mode.hc}})
+			tester := ui.NewTesterWith(glyphCatalogView, 980, 600, ui.TesterOptions{Dark: mode.dark, Preferences: ui.Preferences{HighContrast: mode.hc, ReduceMotion: mode.hc}})
 			tester.Advance(time.Second)
 			img := tester.Image()
 			for _, name := range requiredDesignGlyphs {
@@ -202,7 +202,7 @@ func TestDesignGlyphNativeThemes(t *testing.T) {
 				if !ok || r.W != 24 || r.H != 24 {
 					t.Fatalf("glyph %s footprint = %+v, found %v", name, r, ok)
 				}
-				if r.X < 0 || r.Y < 0 || r.X+r.W > 980 || r.Y+r.H > 510 {
+				if r.X < 0 || r.Y < 0 || r.X+r.W > 980 || r.Y+r.H > 600 {
 					t.Errorf("glyph %s overflows catalog: %+v", name, r)
 				}
 				background := img.RGBAAt(int(r.X)-2, int(r.Y)-2)

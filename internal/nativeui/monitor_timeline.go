@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/amlun/agentlens/internal/bindings"
 	"github.com/egoist/mygo/ui"
@@ -170,13 +171,13 @@ func (a *App) renderTimeline(c *ui.Context) {
 				if clusterExplore {
 					button.Background(p.Tint).TextColor(p.Accent)
 				}
-				monitorIconButton(c.Key("expand-all-turns"), "展开全部回合", monitorChevronDown).OnClick(func() {
+				monitorIconButton(c.Key("expand-all-turns"), "展开全部任务", monitorChevronDown).OnClick(func() {
 					a.pauseTimelineFollow()
 					for _, group := range groups {
 						state.collapsed[group.key] = false
 					}
 				})
-				monitorIconButton(c.Key("collapse-all-turns"), "收起全部回合", monitorChevronRight).Tooltip("收起全部回合；筛选中的匹配事件仍保持可见").OnClick(func() {
+				monitorIconButton(c.Key("collapse-all-turns"), "收起全部任务", monitorChevronRight).Tooltip("收起全部任务；筛选中的匹配事件仍保持可见").OnClick(func() {
 					a.pauseTimelineFollow()
 					for _, group := range groups {
 						state.collapsed[group.key] = true
@@ -190,7 +191,7 @@ func (a *App) renderTimeline(c *ui.Context) {
 				focus := ui.Row(c.Key("timeline-path-focus")).FillWidth().Padding(3, 6).Gap(6).Background(p.Tint).Radius(8).AlignItems(ui.Center)
 				designEntrance(c, focus, "timeline-path-focus").Children(func() {
 					monitorIcon(c, monitorTarget, p.Accent)
-					ui.Text(c, focusedPath).Grow(1).MinWidth(0).SingleLine().Font("Menlo").FontSize(11).Tooltip("路径聚焦：" + focusedPath)
+					ui.Text(c, focusedPath).Grow(1).MinWidth(0).SingleLine().Font(workbenchMonoFont).FontSize(11).Tooltip("路径聚焦：" + focusedPath)
 					monitorQuietButton(c.Key("clear-path-focus"), "清除").OnClick(func() { a.mu.Lock(); a.focusedPath = ""; a.mu.Unlock() })
 				})
 			}
@@ -202,7 +203,7 @@ func (a *App) renderTimeline(c *ui.Context) {
 			}
 		})
 		ui.Divider(c)
-		ui.Scroll(c.Key("monitor-timeline-scroll")).Label("时间线阅读区").Fill().MinWidth(0).TrackScroll(a.prepareTimelineScroll()).Padding(6, 12, 14).Children(func() {
+		ui.Scroll(c.Key("monitor-timeline-scroll")).Role(ui.RoleListBox).Label("时间线阅读区").Fill().MinWidth(0).TrackScroll(a.prepareTimelineScroll()).Padding(6, 12, 14).Children(func() {
 			if len(session.Turns) > 1 {
 				ui.ScrollHorizontal(c).FillWidth().Height(27).Children(func() {
 					for index, turn := range session.Turns {
@@ -311,9 +312,9 @@ func (a *App) monitorTurnHeader(c *ui.Context, group monitorTurnGroup, objective
 	p := designPalette(c)
 	label := "初始化记录"
 	if group.number > 0 {
-		label = fmt.Sprintf("回合 %d", group.number)
+		label = fmt.Sprintf("任务 %d", group.number)
 	} else if group.key != "initial" {
-		label = "回合记录"
+		label = "任务记录"
 	}
 	tip := label
 	if group.turn != nil {
@@ -414,7 +415,7 @@ func (a *App) monitorMessageBody(c *ui.Context, event bindings.Event, presentati
 				label, semantic := monitorPathPresentation(touch.Direction)
 				ui.Row(c).FillWidth().MinWidth(0).Gap(6).AlignItems(ui.Start).Children(func() {
 					ui.Text(c, label).Shrink(0).FontSize(11).TextColor(designSemanticColor(c, semantic))
-					ui.Text(c, touch.Path).Grow(1).MinWidth(0).Wrap().Font("Menlo").FontSize(11).TextColor(p.Text).Tooltip(touch.ResolvedPath)
+					ui.Text(c, touch.Path).Grow(1).MinWidth(0).Wrap().Font(workbenchMonoFont).FontSize(11).TextColor(p.Text).Tooltip(touch.ResolvedPath)
 				})
 			}
 			if len(tool.Paths) == 0 {
@@ -497,7 +498,7 @@ func monitorMessageText(c *ui.Context, text string, code, compact, keepFull, exp
 						background = p.Sidebar.Mix(ink, .045)
 					}
 				}
-				ui.Text(c, line).FillWidth().MinWidth(0).Wrap().Font("Menlo").FontSize(11).TextColor(ink).Padding(1, 2).Background(background)
+				ui.Text(c, line).FillWidth().MinWidth(0).Wrap().Font(workbenchMonoFont).FontSize(11).TextColor(ink).Padding(1, 2).Background(background)
 			}
 		})
 		monitorMessageExcerpts(c, errorLines, code)
@@ -507,7 +508,7 @@ func monitorMessageText(c *ui.Context, text string, code, compact, keepFull, exp
 	// children intercepting the outer row, and never interprets unknown text.
 	body := ui.Text(c, text).FillWidth().MinWidth(0).Wrap().FontSize(13).TextColor(p.Text)
 	if code {
-		body.Font("Menlo").FontSize(11)
+		body.Font(workbenchMonoFont).FontSize(11)
 	} else if compact {
 		body.FontSize(11)
 	}
@@ -519,7 +520,7 @@ func monitorMessageExcerpts(c *ui.Context, errorLines []string, code bool) {
 	for _, line := range errorLines {
 		lineBody := ui.Text(c, line).FillWidth().MinWidth(0).Wrap().FontSize(12).TextColor(p.Text)
 		if code {
-			lineBody.Font("Menlo").FontSize(11)
+			lineBody.Font(workbenchMonoFont).FontSize(11)
 		}
 	}
 }
@@ -618,9 +619,14 @@ func monitorClusterSafe(event bindings.Event, selectedID string, session *bindin
 func (a *App) exploreCluster(c *ui.Context, key string, events []bindings.Event, expanded bool, connected ...bool) {
 	p := designPalette(c)
 	first, last := events[0], events[len(events)-1]
-	stamp := monitorListEventTime(first)
-	if endStamp := monitorListEventTime(last); endStamp != stamp {
+	now := time.Now()
+	stamp := readableTime(first.Time, now)
+	if endStamp := readableTime(last.Time, now); endStamp != stamp {
 		stamp += " → " + endStamp
+	}
+	fullStamp := monitorListEventTime(first)
+	if endStamp := monitorListEventTime(last); endStamp != fullStamp {
+		fullStamp += " → " + endStamp
 	}
 	mark := monitorEventOutcomeMark(first)
 	for _, event := range events[1:] {
@@ -648,7 +654,7 @@ func (a *App) exploreCluster(c *ui.Context, key string, events []bindings.Event,
 				}
 				monitorContentFade(c, ui.Icon(c.Key("cluster-chevron"), icon).Size(12, 12).Shrink(0).TextColor(p.Muted))
 			})
-			ui.Text(c, stamp).FillWidth().MinWidth(0).SingleLine().Padding(0, 20).FontSize(10).TextColor(p.Muted).Tooltip(stamp)
+			ui.Text(c, stamp).FillWidth().MinWidth(0).SingleLine().Padding(0, 20).FontSize(10).TextColor(p.Muted).Tooltip(fullStamp)
 		})
 	})
 	if expanded {

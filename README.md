@@ -10,7 +10,7 @@
   <a href="LICENSE">MIT</a>
 </p>
 
-用 Go 和 [MyGo](https://github.com/egoist/mygo) 写的 Codex 会话查看器。支持 macOS 13+，默认读取 `~/.codex/sessions`。只读本地日志，不上传会话内容。
+用 Go 和 [MyGo](https://github.com/egoist/mygo) 写的 Codex / Claude Code 会话查看器。支持 macOS 13+，默认读取 `~/.codex/sessions` 和 `~/.claude/projects`（支持 `CLAUDE_CONFIG_DIR`）。只读本地日志，不上传会话内容。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="website/assets/monitor-dark.png">
@@ -45,6 +45,7 @@ make release      # 在 build/ 生成 Apple Silicon 和 Intel ZIP
 
 ```sh
 go run ./cmd/agentlens list
+go run ./cmd/agentlens list --source claude
 go run ./cmd/agentlens inspect /path/to/rollout.jsonl
 go run ./cmd/agentlens watch /path/to/rollout.jsonl
 go run ./cmd/agentlens --help

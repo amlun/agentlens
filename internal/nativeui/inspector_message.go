@@ -50,9 +50,9 @@ func (a *App) renderMessageInspector(c *ui.Context, session *bindings.SessionVie
 					tile.Children(func() { designGlyphElement(c, monitorEventIcon(*detail), 16, ink) })
 					ui.Column(c).Grow(1).MinWidth(0).Gap(4).Children(func() {
 						ui.Row(c).FillWidth().MinWidth(0).Gap(8).AlignItems(ui.Center).Children(func() {
-							ui.Text(c, eventTitle(*detail)).Grow(1).MinWidth(0).Wrap().FontWeight(600).FontSize(14).TextColor(p.Text)
+							ui.Text(c, eventTitle(*detail)).Grow(1).MinWidth(0).Wrap().FontWeight(600).FontSize(workbenchTextSize(c, 14)).TextColor(p.Text)
 							if mark := monitorEventOutcomeMark(*detail); mark.Label != "" {
-								inspectorPill(c, "message-outcome", mark.Label, mark.Glyph, inspectorStateColor(c, mark.State))
+								monitorOutcomeBadge(c, "message-outcome", mark)
 							} else {
 								inspectorPill(c, "message-outcome", "已记录", "", p.Muted)
 							}
@@ -61,7 +61,7 @@ func (a *App) renderMessageInspector(c *ui.Context, session *bindings.SessionVie
 						if timestamp == "—" {
 							timestamp = "时间未记录"
 						}
-						ui.Text(c.Key("message-time"), timestamp).Label(colorWhenString(detail.Time != "", detail.Time, timestamp)).FillWidth().SingleLine().Font("Menlo").FontSize(11).TextColor(p.Muted).Tooltip(detail.Time)
+						ui.Text(c.Key("message-time"), timestamp).Label(colorWhenString(detail.Time != "", detail.Time, timestamp)).FillWidth().Wrap().Font(workbenchMonoFont).FontSize(workbenchTextSize(c, 11)).TextColor(p.Muted).Tooltip(detail.Time)
 						context := fmt.Sprintf("#L%d · 序号 %d", detail.Line, detail.Sequence)
 						for index, turn := range session.Turns {
 							if turn.ID == detail.TurnID {
@@ -75,7 +75,7 @@ func (a *App) renderMessageInspector(c *ui.Context, session *bindings.SessionVie
 						if presentation.Label == "未知事件" && detail.Type != "" {
 							context += " · " + detail.Type
 						}
-						ui.Text(c, context).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+						ui.Text(c, context).FillWidth().Wrap().FontSize(workbenchTextSize(c, 11)).TextColor(p.Muted)
 					})
 				})
 			})
@@ -157,9 +157,9 @@ func (a *App) messageInspectorEvidence(c *ui.Context, title, shown, original str
 	p := designPalette(c)
 	ui.Column(c.Key("message-evidence-"+title)).FillWidth().MinWidth(0).Clip().Background(p.Card).Border(1, rim).Radius(inspectorCardRadius).Children(func() {
 		ui.Row(c).FillWidth().MinWidth(0).Padding(4, 6, 4, inspectorCardPadding).Gap(6).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, title).Grow(1).MinWidth(0).SingleLine().FontWeight(600).FontSize(11).TextColor(p.Muted)
+			ui.Text(c, title).Grow(1).MinWidth(0).SingleLine().FontWeight(600).FontSize(workbenchTextSize(c, 11)).TextColor(p.Muted)
 			if count := len([]rune(original)); count > 0 {
-				ui.Textf(c, "%d 字符", count).Shrink(0).SingleLine().FontSize(10).TextColor(p.Muted)
+				ui.Textf(c, "%d 字符", count).Shrink(0).SingleLine().FontSize(workbenchTextSize(c, 10)).TextColor(p.Muted)
 			}
 			monitorIconButton(c.Key("copy-"+title), "复制"+title, monitorCopy).Size(24, 24).Padding(5).Radius(6).OnClick(func() {
 				c.WriteClipboard(original)
@@ -172,9 +172,9 @@ func (a *App) messageInspectorEvidence(c *ui.Context, title, shown, original str
 			body = body.Background(p.Canvas)
 		}
 		body.Children(func() {
-			content := ui.Text(c.Key("message-content-"+title), shown).FillWidth().Wrap().PreserveSpaces().FontSize(13).LineHeight(1.65).TextColor(p.Text)
+			content := ui.Text(c.Key("message-content-"+title), shown).FillWidth().Wrap().PreserveSpaces().FontSize(workbenchTextSize(c, 15)).LineHeight(1.65).TextColor(p.Text)
 			if code {
-				content.Font("Menlo").FontSize(12).LineHeight(1.6)
+				content.Font(workbenchMonoFont).FontSize(workbenchTextSize(c, 13)).LineHeight(1.6)
 			}
 		})
 	})
@@ -247,14 +247,14 @@ func (a *App) messageInspectorAssociations(c *ui.Context, session *bindings.Sess
 			}
 			a.monitorEventRisk(c, session, event.ID)
 			if event.TurnID == "" && event.Tool == nil && len(session.Signals) == 0 && len(session.Digest.Failures) == 0 {
-				ui.Text(c, "未记录回合或调用关联").FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+				ui.Text(c, "未记录任务或调用关联").FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 			} else if event.TurnID != "" {
 				known := false
 				for _, turn := range session.Turns {
 					known = known || turn.ID == event.TurnID
 				}
 				if !known {
-					ui.Text(c, "回合 · "+strings.TrimSpace(event.TurnID)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+					ui.Text(c, "任务 · "+strings.TrimSpace(event.TurnID)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 				}
 			}
 		})

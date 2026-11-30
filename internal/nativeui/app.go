@@ -64,6 +64,7 @@ type App struct {
 	view                    int
 	query                   string
 	listFilter              string
+	listSource              string
 	selected                string
 	collapsedProjects       map[string]bool
 	revealedProjects        map[string]bool
@@ -96,6 +97,8 @@ type App struct {
 	timelineNewEvents       int
 	timelineScroll          ui.ScrollState
 	timelineScrollReady     bool
+	timelineLastScrollY     float32
+	timelineLastScrollMax   float32
 	timelineResumeRequested bool
 	timelinePointerID       string
 	loadingLatest           bool
@@ -397,7 +400,7 @@ func (a *App) loadOlder() {
 		return
 	}
 	a.loadingOlder = true
-	a.timelinePaused = true
+	a.pauseTimelineFollowLocked()
 	a.mu.Unlock()
 	go func() {
 		page, err := a.backend.GetTimeline(path, before, 120)
@@ -775,7 +778,7 @@ func (a *App) viewContent(c *ui.Context) {
 			a.mu.Unlock()
 		}
 	}
-	if !blockingOverlay && !commandOpen && !c.FocusTakesText() {
+	if !blockingOverlay && !commandOpen {
 		switch {
 		case c.Shortcut(ui.Cmd, ui.Key1):
 			a.setView(viewMonitor)
@@ -783,6 +786,10 @@ func (a *App) viewContent(c *ui.Context) {
 			a.setView(viewAnalytics)
 		case c.Shortcut(ui.Cmd, ui.Key3):
 			a.setView(viewSettings)
+		}
+	}
+	if !blockingOverlay && !commandOpen && !c.FocusTakesText() {
+		switch {
 		case view == viewMonitor && c.Shortcut(ui.Cmd, ui.KeyB):
 			a.toggleSessionsPane()
 		case view == viewMonitor && c.Shortcut(ui.Cmd, ui.KeyI):
@@ -825,22 +832,26 @@ func (a *App) header(c *ui.Context) {
 	activeView, showSessions, showInspector, focused := a.view, a.showSessions, a.showInspector, a.focusMode
 	a.mu.RUnlock()
 	bar := c.TitleBar()
-	ui.Row(c.Key("workbench-titlebar")).Height(max(float32(48), bar.Bottom)).Padding(6, max(float32(10), bar.Right+8), 6, max(float32(10), bar.Left+8)).Gap(8).AlignItems(ui.Center).Background(t.Background).DragWindow().Children(func() {
+	// Leave breathing room around the controls, while respecting a taller
+	// native title bar and keeping its window buttons unobstructed.
+	height := max(float32(workbenchTitleBarHeight), bar.Height, bar.Bottom)
+	ui.Row(c.Key("workbench-titlebar")).Height(height).Padding(0, max(float32(10), bar.Right+8), 0, max(float32(10), bar.Left+8)).Gap(8).AlignItems(ui.Center).Background(t.Background).DragWindow().Children(func() {
 		ui.Row(c).Width(188).Gap(9).AlignItems(ui.Center).Children(func() {
 			if activeView == viewMonitor {
 				toolbarIconButton(c, "toggle-sessions", "left", map[bool]string{true: "隐藏会话 ⌘B", false: "显示会话 ⌘B"}[showSessions], showSessions, a.toggleSessionsPane)
 			}
 		})
 		ui.Spacer(c)
-		ui.Row(c).Gap(2).Padding(3).Background(designPalette(c).Sidebar).Radius(10).Children(func() {
+		ui.Row(c).Role(ui.RoleTabList).Label("主导航").Gap(2).Padding(3).Background(designPalette(c).Sidebar).Radius(10).Children(func() {
 			for index, label := range []string{"监控", "统计", "设置"} {
 				color := t.TextMuted
-				button := ui.Button(c.Key(fmt.Sprintf("view-%d", index)), "").Label(map[int]string{0: "监控", 1: "统计与审计", 2: "设置"}[index]).Height(29).Padding(4, 13).Radius(8).Background(ui.Transparent).Border(0, ui.Transparent).OnClick(func() { a.setView(index) })
+				button := ui.Button(c.Key(fmt.Sprintf("view-%d", index)), "").Role(ui.RoleTab).AccessSelected(index == activeView).Label(map[int]string{0: "监控", 1: "统计与审计", 2: "设置"}[index]).Height(29).Padding(4, 13).Radius(8).Background(ui.Transparent).Border(0, ui.Transparent).OnClick(func() { a.setView(index) })
 				if index == activeView {
-					button.Background(t.Surface)
+					button.Background(t.Selection)
 					color = t.Text
 				} else if button.Hovered() {
 					button.Background(t.SurfaceHover)
+					color = t.Text
 				}
 				designFeedback(c, button).Children(func() { ui.Text(c, label).FontSize(12).TextColor(color) })
 			}
@@ -1003,15 +1014,17 @@ func Run(appVersion string) error {
 	}
 	mygo.App.WhenReady(func() {
 		window := mygo.NewWindow(mygo.WindowOptions{
-			Title:           "AgentLens",
-			TitleBarStyle:   mygo.TitleBarHiddenInset,
-			Width:           1440,
-			Height:          900,
-			MinWidth:        980,
-			MinHeight:       640,
-			StateKey:        "workbench",
-			BackgroundColor: "light-dark(#f7f9fb, #141b23)",
-			Content:         ui.View(state.viewContent),
+			Title:                "AgentLens",
+			TitleBarStyle:        mygo.TitleBarHiddenInset,
+			TitleBarHeight:       workbenchTitleBarHeight,
+			TrafficLightPosition: &mygo.Point{X: 13, Y: 18},
+			Width:                1440,
+			Height:               900,
+			MinWidth:             980,
+			MinHeight:            640,
+			StateKey:             "workbench",
+			BackgroundColor:      "light-dark(#f7f9fb, #141b23)",
+			Content:              ui.View(state.viewContent),
 		})
 		state.start(window)
 		window.Show()

@@ -18,15 +18,37 @@ func TestWorkbenchThemeTokens(t *testing.T) {
 	for _, tc := range []struct {
 		dark       bool
 		bg, accent string
-	}{{false, "#F5F6F2", "#326C63"}, {true, "#111A19", "#A2D0BC"}} {
+	}{{false, "#EDF4F1", "#326C63"}, {true, "#0E1B18", "#A2D0BC"}} {
 		theme := workbenchTheme(tc.dark, ui.Preferences{})
 		if theme.Background != ui.Hex(tc.bg) || theme.Accent != ui.Hex(tc.accent) {
 			t.Fatalf("theme does not match Optical Workbench tokens: %+v", theme)
 		}
-		if theme.FontSize != 13 || theme.Radius != 10 {
+		if theme.FontSize != 14 || theme.Radius != 10 {
 			t.Fatalf("unexpected native typography/shape: %+v", theme)
 		}
 	}
+}
+
+func TestWorkbenchHoverInkContrast(t *testing.T) {
+	for _, dark := range []bool{false, true} {
+		theme := workbenchTheme(dark, ui.Preferences{})
+		if ratio := designColorContrast(theme.Text, theme.SurfaceHover); ratio < 4.5 {
+			t.Errorf("dark=%v hover text contrast %.2f below 4.5", dark, ratio)
+		}
+	}
+}
+
+func TestWorkbenchUIFontIsBundledAndSelected(t *testing.T) {
+	theme := workbenchTheme(false, ui.Preferences{})
+	if theme.Font != workbenchUIFontFamily {
+		t.Fatalf("theme font = %q, want %q", theme.Font, workbenchUIFontFamily)
+	}
+	for _, family := range ui.FontFamilies() {
+		if family.Name == workbenchUIFontFamily && family.Registered {
+			return
+		}
+	}
+	t.Fatalf("bundled UI font %q was not registered", workbenchUIFontFamily)
 }
 
 func TestWorkbenchToolbarRespectsNativeControls(t *testing.T) {
@@ -47,6 +69,65 @@ func TestWorkbenchToolbarRespectsNativeControls(t *testing.T) {
 	}
 	if !app.commandOpen {
 		t.Fatal("search icon did not open command palette")
+	}
+}
+
+func TestWorkbenchToolbarCentersInExpandedTitleBarBand(t *testing.T) {
+	for _, height := range []float32{0, 38, 44, 48, 52} {
+		a := screenshotApp()
+		tester := ui.NewTester(a.viewContent, 980, 640)
+		tester.SetTitleBar(ui.TitleBar{Height: height, Left: 80, Bottom: height/2 + 6})
+		wantHeight := max(float32(workbenchTitleBarHeight), height)
+		pane, ok := tester.Find("会话导航")
+		if !ok || absf(pane.Y-wantHeight-1) > .5 {
+			t.Fatalf("session pane must start below the %.0f-point title bar and divider: %+v", wantHeight, pane)
+		}
+		for _, label := range []string{"隐藏会话 ⌘B", "监控", "统计与审计", "搜索会话与命令 ⌘K", "隐藏检查器 ⌘I"} {
+			r, ok := tester.Find(label)
+			if !ok || absf(r.Y+r.H/2-wantHeight/2) > .5 || r.Y < 5 || r.Y+r.H > wantHeight-5 {
+				t.Fatalf("%s is not centered with clearance in the %.0f-point title bar: %+v", label, wantHeight, r)
+			}
+		}
+		calmSnapshot(t, tester, fmt.Sprintf("toolbar-native-%.0f", height))
+	}
+}
+
+func TestWorkbenchNavigationUsesSelectionSurface(t *testing.T) {
+	for _, dark := range []bool{false, true} {
+		a := screenshotApp()
+		var theme *ui.Theme
+		tester := ui.NewTester(func(c *ui.Context) {
+			theme = workbenchTheme(dark, c.Preferences())
+			c.SetTheme(theme)
+			a.header(c)
+		}, 980, 100)
+		tester.Move(979, 99)
+		tester.Advance(time.Second)
+		selected, ok := tester.Find("监控")
+		if !ok {
+			t.Fatal("missing active navigation tab")
+		}
+		pixel := func(r ui.Rect) ui.Color {
+			rr, g, b, aa := tester.Image().At(int(r.X+r.W/2), int(r.Y+r.H-3)).RGBA()
+			return ui.Color{R: uint8(rr >> 8), G: uint8(g >> 8), B: uint8(b >> 8), A: uint8(aa >> 8)}
+		}
+		if got := pixel(selected); got != theme.Selection {
+			t.Fatalf("dark=%v active tab background = %+v, want %+v", dark, got, theme.Selection)
+		}
+		other, ok := tester.Find("统计与审计")
+		if !ok {
+			t.Fatal("missing inactive navigation tab")
+		}
+		tester.Move(other.X+other.W/2, other.Y+other.H-3)
+		tester.Advance(time.Second)
+		if pixel(selected) != theme.Selection || pixel(other) != theme.SurfaceHover {
+			t.Fatalf("dark=%v navigation hover lost distinct selection", dark)
+		}
+		for _, surface := range []ui.Color{pixel(selected), pixel(other)} {
+			if ratio := designColorContrast(theme.Text, surface); ratio < 4.5 {
+				t.Errorf("dark=%v navigation text contrast %.2f below 4.5", dark, ratio)
+			}
+		}
 	}
 }
 

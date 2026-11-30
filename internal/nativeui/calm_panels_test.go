@@ -21,7 +21,7 @@ func calmAssertNoDecorativeCopy(t *testing.T, tester *ui.Tester) {
 	for _, copy := range []string{
 		"ANALYSIS /", "PREFERENCES /", "LOCAL EVIDENCE", "LOCAL WORKBENCH",
 		"本机日志 · 只读接入", "所有偏好与审查规则保存在本机", "从全局概览到文件与规则",
-		"管理界面偏好、审查规则", "搜索本地会话、回合、风险信号或常用操作",
+		"管理界面偏好、审查规则", "搜索本地会话、任务、风险信号或常用操作",
 	} {
 		if tester.HasText(copy) {
 			t.Errorf("decorative or repeated copy still visible: %q", copy)
@@ -197,14 +197,14 @@ func TestCalmInspectorEvidenceAndQuietRisk(t *testing.T) {
 							t.Errorf("session overview repeated selected-message evidence: %q", hidden)
 						}
 					}
-					if tester.HasText("按命令与工具名分类，不代表执行结果") || tester.HasText("定位回合 T1") {
+					if tester.HasText("按命令与工具名分类，不代表执行结果") || tester.HasText("定位任务 T1") {
 						t.Fatal("overview process details were not on-demand")
 					}
 					compatSelectionClick(t, tester, "执行分布")
 					compatSelectionReveal(t, tester, "1 次")
 					compatSelectionReveal(t, tester, "按命令与工具名分类，不代表执行结果")
-					compatSelectionClick(t, tester, "回合记录")
-					compatSelectionReveal(t, tester, "定位回合 T1")
+					compatSelectionClick(t, tester, "任务记录")
+					compatSelectionReveal(t, tester, "定位任务 T1")
 					if err := tester.Click("消息详情"); err != nil {
 						t.Fatal(err)
 					}
@@ -212,11 +212,11 @@ func TestCalmInspectorEvidenceAndQuietRisk(t *testing.T) {
 					for _, text := range []string{"失败", "观察到 exit_code=1", event.Tool.Output, "部分内容过长，已截断展示；复制保留已载入原文，源日志保持不变。"} {
 						compatSelectionReveal(t, tester, text)
 					}
-					if tester.HasText("定位到回合") || tester.HasText("虚构失败原因，需回查输出。") || tester.HasText("聚焦路径 synthetic/demo.go") {
+					if tester.HasText("定位到任务") || tester.HasText("虚构失败原因，需回查输出。") || tester.HasText("聚焦路径 synthetic/demo.go") {
 						t.Fatal("message tab stacked association details ahead of disclosure")
 					}
 					compatSelectionClick(t, tester, "关联与诊断")
-					for _, text := range []string{"同一回合 · T1 · 1 次工具调用", "调用 #L4 → 配对结果 #L5 · 原文见来源", "虚构失败原因，需回查输出。"} {
+					for _, text := range []string{"同一任务 · T1 · 1 次工具调用", "调用 #L4 → 配对结果 #L5 · 原文见来源", "虚构失败原因，需回查输出。"} {
 						compatSelectionReveal(t, tester, text)
 					}
 					if tester.HasText("观察到的状态：") || tester.HasText(app.message) || tester.HasText("只读") {
@@ -256,7 +256,7 @@ func TestCalmInspectorEvidenceAndQuietRisk(t *testing.T) {
 					if tester.HasText(event.RawLine) || tester.HasText(event.ResultRawLine) {
 						t.Fatal("source collapse failed to hide raw evidence")
 					}
-					compatSelectionClick(t, tester, "定位到回合")
+					compatSelectionClick(t, tester, "定位到任务")
 					if app.selectedID != event.ID || app.detail == nil || app.detail.TurnID != event.TurnID || !app.timelinePaused {
 						t.Fatal("turn relation no longer selects its original loaded event")
 					}

@@ -107,7 +107,7 @@ func advanceCachedSummary(file discover.File, now time.Time) (Summary, bool) {
 		if len(line) > 0 && line[len(line)-1] == '\n' {
 			offset = consumed
 			if activity, evidence := lifecycleOf(line); activity != "" {
-				sum.Activity, sum.Evidence = activity, evidence
+				sum.Activity, sum.Evidence = nextActivity(sum.Activity, sum.Evidence, activity, evidence)
 			}
 		}
 		if readErr != nil {

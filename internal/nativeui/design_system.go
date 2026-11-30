@@ -17,17 +17,17 @@ func designPalette(c *ui.Context) opticalPalette {
 	t := c.Theme()
 	p := opticalPalette{Canvas: t.Background, Card: t.Surface, Rim: t.Border, Accent: t.Accent, Tint: t.Selection, Text: t.Text, Muted: t.TextMuted, Mint: t.Success, Amber: t.Warning, Rose: t.Danger}
 	if t.Dark {
-		p.Sidebar, p.Blue, p.Violet = ui.Hex("#121F1D"), ui.Hex("#9BBED5"), ui.Hex("#BCB1D1")
+		p.Sidebar, p.Blue, p.Violet = ui.Hex("#10251F"), ui.Hex("#9BBED5"), ui.Hex("#BCB1D1")
 		p.Sand, p.Terra = ui.Hex("#C9B28F"), ui.Hex("#CCA591")
 	} else {
-		p.Sidebar, p.Blue, p.Violet = ui.Hex("#ECEFEB"), ui.Hex("#3B647A"), ui.Hex("#736387")
+		p.Sidebar, p.Blue, p.Violet = ui.Hex("#E3EFEB"), ui.Hex("#3B647A"), ui.Hex("#736387")
 		p.Sand, p.Terra = ui.Hex("#796349"), ui.Hex("#845B4C")
 	}
 	if c.Preferences().HighContrast {
 		p.Sidebar = t.Background
 		p.Blue, p.Violet, p.Sand, p.Terra = t.Text, t.Text, t.Text, t.Text
 	}
-	p.Muted = designReadableColor(p.Muted, p.Text, p.Canvas, p.Card, p.Sidebar, p.Tint.Over(p.Sidebar), t.SurfaceHover)
+	p.Muted = designReadableColor(p.Muted, p.Text, p.Canvas, p.Card, p.Sidebar, p.Tint.Over(p.Sidebar), t.SurfaceHover, t.SurfacePressed)
 	return p
 }
 
@@ -54,7 +54,7 @@ func designSemanticColor(c *ui.Context, semantic string) ui.Color {
 		color = p.Amber
 	}
 	t := c.Theme()
-	return designReadableColor(color, p.Text, p.Canvas, p.Card, p.Sidebar, t.Selection.Over(p.Card), t.SurfaceHover)
+	return designReadableColor(color, p.Text, p.Canvas, p.Card, p.Sidebar, t.Selection.Over(p.Card), t.SurfaceHover, t.SurfacePressed)
 }
 
 // designReadableColor keeps small text at WCAG AA on its actual opaque

@@ -13,7 +13,7 @@ func (a *App) renderSessionSidebar(c *ui.Context) {
 	t := c.Theme()
 	p := designPalette(c)
 	a.mu.RLock()
-	query, filter := a.query, a.listFilter
+	query, filter, source := a.query, a.listFilter, a.listSource
 	sessions := append([]bindings.SessionSummary(nil), a.sessions...)
 	selected, loading := a.selected, a.loadingList
 	notes := append([]string(nil), a.listNotes...)
@@ -31,7 +31,7 @@ func (a *App) renderSessionSidebar(c *ui.Context) {
 	filtered := make([]bindings.SessionSummary, 0, len(sessions))
 	now := time.Now()
 	for _, session := range sessions {
-		if matchesSessionFilter(session, filter, now) && matchesSession(session, query) {
+		if matchesSessionSource(session, source) && matchesSessionFilter(session, filter, now) && matchesSession(session, query) {
 			filtered = append(filtered, session)
 		}
 	}
@@ -40,9 +40,10 @@ func (a *App) renderSessionSidebar(c *ui.Context) {
 		ui.Column(c).FillWidth().Padding(14, 12, 10).Gap(9).Children(func() {
 			ui.Row(c).FillWidth().Gap(7).AlignItems(ui.Center).Children(func() {
 				ui.Text(c, "会话").Grow(1).Bold().FontSize(14).TextColor(p.Text)
-				ui.Text(c, "Codex").FontSize(11).TextColor(p.Muted).Tooltip("来源：本机 Codex 会话日志，只读接入。")
+				ui.Text(c, "本地").FontSize(11).TextColor(p.Muted).Tooltip("来源：本机 Codex 和 Claude Code 会话日志，只读接入。")
 				monitorIconButton(c.Key("refresh-sessions"), "重新扫描本地会话", monitorRefresh).Disabled(loading).OnClick(a.loadSessions)
 			})
+			a.sessionSourcePicker(c, source)
 			if ui.SearchField(c.Key("session-search"), &queryValue).Placeholder("搜索任务、项目或路径").FillWidth().MinWidth(0).FontSize(12).Height(30).Changed() {
 				a.mu.Lock()
 				a.query = queryValue
@@ -64,13 +65,13 @@ func (a *App) renderSessionSidebar(c *ui.Context) {
 				ui.Text(c, "扫描中…").TextColor(p.Accent).FontSize(11)
 			}
 		})
-		ui.Scroll(c).Fill().MinWidth(0).Padding(2, 8, 10).Children(func() {
+		ui.Scroll(c).Role(ui.RoleListBox).Label("会话列表").Fill().MinWidth(0).Padding(2, 8, 10).Children(func() {
 			if len(sessions) == 0 && loading {
 				monitorFocusEmpty(c, "正在扫描本机会话", "首次读取可能需要一些时间。", 100)
 				return
 			}
 			if len(sessions) == 0 {
-				monitorFocusEmpty(c, "尚未发现会话", "确认本机 Codex 已生成本地会话日志。", 100)
+				monitorFocusEmpty(c, "尚未发现会话", "确认本机 Codex 或 Claude Code 已生成会话日志。", 100)
 				monitorQuietButton(c.Key("empty-refresh"), "重新扫描").OnClick(a.loadSessions)
 				if errText != "" {
 					ui.Text(c, errText).Wrap().TextColor(t.Danger).FontSize(11)
@@ -83,7 +84,7 @@ func (a *App) renderSessionSidebar(c *ui.Context) {
 					label = "没有找到匹配的会话"
 				}
 				monitorFocusEmpty(c, label, "尝试清除搜索关键词或切回“全部”。", 100)
-				monitorQuietButton(c.Key("clear-session-filter"), "显示全部会话").OnClick(func() { a.mu.Lock(); a.query, a.listFilter = "", "all"; a.mu.Unlock() })
+				monitorQuietButton(c.Key("clear-session-filter"), "显示全部会话").OnClick(func() { a.mu.Lock(); a.query, a.listFilter, a.listSource = "", "all", ""; a.mu.Unlock() })
 				return
 			}
 			for _, group := range groups {
@@ -166,15 +167,16 @@ func (a *App) renderSessionSidebar(c *ui.Context) {
 func (a *App) sessionRow(c *ui.Context, session bindings.SessionSummary, selected bool) {
 	p := designPalette(c)
 	status := sessionStatusFor(c, session.Activity)
-	row := monitorQuietButton(c.Key("session-"+session.Path), "").Label("打开会话 "+session.ID).FillWidth().MinWidth(0).Padding(8, 9).AlignItems(ui.Start).Background(ui.Transparent).Border(1, ui.Transparent).Radius(9).OnClick(func() { a.openSession(session.Path) })
+	row := monitorQuietButton(c.Key("session-"+session.Path), "").Role(ui.RoleOption).Label("打开会话 "+session.ID).FillWidth().MinWidth(0).Padding(10, 9).AlignItems(ui.Start).Border(1, ui.Transparent).BorderStartWidth(3).Radius(9).OnClick(func() { a.openSession(session.Path) })
+	row = monitorRowSurface(c, row, selected)
 	row.Description("打开会话")
 	if selected {
-		row = row.Background(p.Tint).Border(1, p.Rim).BorderStartWidth(2).BorderColor(p.Accent)
+		row = row.BorderColor(p.Accent)
 	}
 	row.Children(func() {
 		ui.Column(c).FillWidth().MinWidth(0).Gap(5).Children(func() {
 			ui.Row(c).FillWidth().MinWidth(0).Gap(6).AlignItems(ui.Center).Children(func() {
-				text := ui.Text(c, shortSessionTitle(session)).Grow(1).MinWidth(0).SingleLine().FontSize(13).TextColor(p.Text)
+				text := ui.Text(c, shortSessionTitle(session)).Grow(1).MinWidth(0).SingleLine().FontSize(workbenchTextSize(c, 14)).TextColor(p.Text)
 				if selected {
 					text.FontWeight(600)
 				}
@@ -183,14 +185,14 @@ func (a *App) sessionRow(c *ui.Context, session bindings.SessionSummary, selecte
 					if level == "p0" {
 						color = c.Theme().Danger
 					}
-					ui.Text(c.Key("session-risk"), strings.ToUpper(level)).Shrink(0).SingleLine().Font("Menlo").FontWeight(600).FontSize(10).TextColor(designReadableColor(color, p.Text, p.Sidebar, p.Tint.Over(p.Canvas)))
+					ui.Text(c.Key("session-risk"), strings.ToUpper(level)).Shrink(0).SingleLine().Font(workbenchMonoFont).FontWeight(600).FontSize(workbenchTextSize(c, 10)).TextColor(designReadableColor(color, p.Text, p.Sidebar, p.Tint.Over(p.Canvas)))
 				}
 			})
-			ui.Row(c).FillWidth().MinWidth(0).Gap(5).AlignItems(ui.Center).Children(func() {
+			ui.Row(c).FillWidth().MinWidth(0).Wrap().Gap(5).AlignItems(ui.Center).Children(func() {
 				sessionStatusGlyph(c, "session-status-glyph", status, 11)
-				ui.Text(c.Key("session-status"), status.Label).Shrink(0).SingleLine().FontWeight(status.Weight).FontSize(11).TextColor(status.Ink)
+				ui.Text(c.Key("session-status"), status.Label).Shrink(0).SingleLine().FontWeight(status.Weight).FontSize(workbenchTextSize(c, 12)).TextColor(status.Ink)
 				ui.Spacer(c)
-				ui.Text(c, monitorListStamp(session.UpdatedAt)).Shrink(0).SingleLine().Font("Menlo").FontSize(10).TextColor(p.Muted)
+				ui.Text(c, monitorListStamp(session.UpdatedAt)).Shrink(0).SingleLine().FontSize(workbenchTextSize(c, 12)).TextColor(p.Muted)
 			})
 		})
 	})
@@ -219,7 +221,7 @@ func sessionGlance(c *ui.Context, session bindings.SessionSummary, status sessio
 			ui.Text(c, monitorListCompactText(agent, 22)).Shrink(1).MinWidth(0).SingleLine().FontSize(11).TextColor(p.Muted)
 		}
 	})
-	for _, fact := range sessionGlanceFacts(session, time.Now()) {
+	for _, fact := range sessionGlanceFacts(session) {
 		inspectorKeyValue(c, "glance-"+fact.label, fact.label, fact.value, colorWhen(fact.warn, designSemanticColor(c, "warning"), p.Text))
 	}
 }
@@ -229,8 +231,8 @@ type sessionGlanceFact struct {
 	warn         bool
 }
 
-func sessionGlanceFacts(session bindings.SessionSummary, now time.Time) []sessionGlanceFact {
-	facts := []sessionGlanceFact{{label: "最近写入", value: relativeWrite(session.UpdatedAt, now)}}
+func sessionGlanceFacts(session bindings.SessionSummary) []sessionGlanceFact {
+	facts := []sessionGlanceFact{{label: "最近写入", value: monitorListTimestamp(session.UpdatedAt)}}
 	if session.Size > 0 {
 		facts = append(facts, sessionGlanceFact{label: "日志大小", value: formatBytes(session.Size)})
 	}
@@ -288,5 +290,5 @@ func sessionStatusGlyph(c *ui.Context, key string, status sessionStatus, size fl
 }
 
 func monitorListStamp(value string) string {
-	return monitorListTimestamp(value)
+	return readableTime(value, time.Now())
 }

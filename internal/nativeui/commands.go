@@ -47,7 +47,7 @@ func (a *App) commandItems(view int, selected string, sessions []bindings.Sessio
 			if turn.FirstEventID == "" {
 				continue
 			}
-			items = append(items, commandItem{label: fmt.Sprintf("回合 %d · %s", index+1, turn.Objective), hint: turn.Model, query: turn.ID + " " + turn.Objective, group: "当前会话回合", run: func() { a.openSessionAt(selected, turn.FirstEventID); a.setView(viewMonitor) }})
+			items = append(items, commandItem{label: fmt.Sprintf("任务 %d · %s", index+1, turn.Objective), hint: turn.Model, query: turn.ID + " " + turn.Objective, group: "当前会话任务", run: func() { a.openSessionAt(selected, turn.FirstEventID); a.setView(viewMonitor) }})
 		}
 		for _, signal := range session.Signals {
 			if len(signal.Evidence) == 0 {
@@ -100,14 +100,17 @@ func (a *App) commandPalette(c *ui.Context) {
 			return
 		}
 		cursor := ui.Local(root, "command-cursor", func() int { return 0 })
+		revealCursor := false
 		if len(matches) > 0 {
 			*cursor = min(*cursor, len(matches)-1)
 		}
 		if root.OverlayShortcut(0, ui.KeyDown) && len(matches) > 0 {
 			*cursor = (*cursor + 1) % len(matches)
+			revealCursor = true
 		}
 		if root.OverlayShortcut(0, ui.KeyUp) && len(matches) > 0 {
 			*cursor = (*cursor + len(matches) - 1) % len(matches)
+			revealCursor = true
 		}
 		root.Children(func() {
 			ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Center).Children(func() {
@@ -115,18 +118,19 @@ func (a *App) commandPalette(c *ui.Context) {
 				auditTextButton(c, "close-command-palette", "关闭").Label("Esc 关闭").TextColor(t.TextMuted).OnClick(func() { a.mu.Lock(); a.commandOpen, a.commandQuery = false, ""; a.mu.Unlock() })
 			})
 			search := query
-			field := ui.TextInput(c.Key("command-query"), &search).Label("搜索命令").Placeholder("搜索操作、会话、回合或提示").FillWidth().AutoFocus()
+			field := ui.TextInput(c.Key("command-query"), &search).Label("搜索命令").Placeholder("搜索操作、会话、任务或提示").FillWidth().AutoFocus()
 			if field.Changed() {
 				a.mu.Lock()
 				a.commandQuery = search
 				a.mu.Unlock()
 				*cursor = 0
+				revealCursor = true
 			}
 			if field.Submitted() && len(matches) > 0 {
 				a.runCommand(matches[*cursor])
 			}
 			ui.Divider(c)
-			ui.Scroll(c.Key("command-results")).Grow(1).MinHeight(0).FillWidth().Children(func() {
+			ui.Scroll(c.Key("command-results")).Role(ui.RoleListBox).Label("命令结果").Grow(1).MinHeight(0).FillWidth().Children(func() {
 				ui.Column(c).Gap(3).FillWidth().Children(func() {
 					if len(matches) == 0 {
 						ui.Column(c).Padding(28, 12).Gap(7).AlignItems(ui.Center).Children(func() {
@@ -140,9 +144,12 @@ func (a *App) commandPalette(c *ui.Context) {
 							group = item.group
 							ui.Text(c, group).FontSize(11).TextColor(p.Muted).Padding(12, 8, 6)
 						}
-						button := auditTextButton(c, "command-item-"+item.label, "").Label(item.label).FillWidth().Padding(8, 10).Radius(10).OnClick(func() { a.runCommand(item) })
+						button := auditTextButton(c, "command-item-"+item.label, "").Role(ui.RoleOption).AccessSelected(index == *cursor).Label(item.label).FillWidth().Padding(8, 10).Radius(10).OnClick(func() { a.runCommand(item) })
 						if index == *cursor {
 							button = button.Background(p.Tint)
+							if revealCursor {
+								button.ScrollIntoView()
+							}
 						}
 						button.Children(func() {
 							ui.Row(c).FillWidth().Gap(10).AlignItems(ui.Center).Children(func() {
@@ -201,7 +208,7 @@ func commandGlyph(item commandItem) string {
 	switch item.group {
 	case "审查报告":
 		return "file"
-	case "当前会话回合":
+	case "当前会话任务":
 		return "layers"
 	case "风险信号定位":
 		return "findings"

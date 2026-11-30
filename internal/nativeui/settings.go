@@ -32,7 +32,7 @@ func (a *App) renderSettings(c *ui.Context) {
 	a.mu.RUnlock()
 	queryValue := query
 	modules := []auditPageModule{
-		{"外观与更新", "主题、更新与隐私", "settings"}, {"审查规则", "提示条件与级别", "rules"}, {"索引维护", "本机存储与重建", "layers"},
+		{"外观与更新", "主题、更新与隐私", "settings"}, {"审查规则", "提示条件与级别", "rules"}, {"索引维护", "日志来源与本机存储", "layers"},
 	}
 	heading := modules[0].label
 	if page >= 0 && page < len(modules) {
@@ -56,6 +56,7 @@ func (a *App) renderSettings(c *ui.Context) {
 		case settingsRules:
 			a.renderRuleSettings(c, rules, queryValue, enabledFilter, ruleBusy, ruleError, editor)
 		case settingsIndex:
+			a.renderAgentSources(c)
 			a.renderIndexSettings(c, status, loading)
 		default:
 			a.renderAppearanceSettings(c, theme, update, updateBusy, updateMessage, updateError)
@@ -296,7 +297,7 @@ func (a *App) ruleRow(c *ui.Context, rule guardrails.Rule, busy bool) {
 					meta = target + " ~ " + rule.Pattern
 				}
 				if meta != "" {
-					ui.Text(c, meta).FillWidth().SingleLine().Tooltip(rule.Pattern).Font("Menlo").FontSize(11).TextColor(p.Muted)
+					ui.Text(c, meta).FillWidth().SingleLine().Tooltip(rule.Pattern).Font(workbenchMonoFont).FontSize(11).TextColor(p.Muted)
 				}
 			})
 		})
@@ -458,7 +459,7 @@ func (a *App) renderIndexSettings(c *ui.Context, status *store.Status, busy bool
 		ui.Row(c.Key("index-db-path")).FillWidth().MinWidth(0).Padding(12, 16).Gap(10).AlignItems(ui.Center).Children(func() {
 			ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
 				ui.Text(c, "数据库路径").SingleLine().FontSize(12).TextColor(p.Muted)
-				ui.Text(c, status.DBPath).FillWidth().SingleLine().Tooltip(status.DBPath).Font("Menlo").FontSize(12).TextColor(p.Text)
+				ui.Text(c, status.DBPath).FillWidth().SingleLine().Tooltip(status.DBPath).Font(workbenchMonoFont).FontSize(12).TextColor(p.Text)
 			})
 			monitorIconButton(c.Key("copy-index-path"), "复制", monitorCopy).OnClick(func() { mygo.Clipboard.WriteText(status.DBPath); c.Toast("数据库路径已复制") })
 		})

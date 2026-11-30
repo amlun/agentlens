@@ -26,7 +26,7 @@ func monitorEventOutcomeMark(event bindings.Event) monitorOutcomeMark {
 		case "succeeded":
 			return monitorOutcomeMark{"已批准", "rules", "permission"}
 		case "failed":
-			return monitorOutcomeMark{"已拒绝", "stop", "failed"}
+			return monitorOutcomeMark{"已拒绝", "result-failure", "failed"}
 		default:
 			return monitorOutcomeMark{"待确认", "pending", "unknown"}
 		}
@@ -34,7 +34,7 @@ func monitorEventOutcomeMark(event bindings.Event) monitorOutcomeMark {
 	if state == "succeeded" && tool.Outcome != nil && tool.Outcome.Execution != nil {
 		execution := tool.Outcome.Execution
 		if execution.State == "failed" {
-			return monitorOutcomeMark{"命令失败", "stop", "failed"}
+			return monitorOutcomeMark{"命令失败", "result-failure", "failed"}
 		}
 		if !execution.Complete || execution.State != "succeeded" || execution.Phase == "running" {
 			return monitorOutcomeMark{"命令待结果", "pending", "unknown"}
@@ -42,9 +42,9 @@ func monitorEventOutcomeMark(event bindings.Event) monitorOutcomeMark {
 	}
 	switch state {
 	case "succeeded":
-		return monitorOutcomeMark{"成功", "check", "succeeded"}
+		return monitorOutcomeMark{"成功", "result-success", "succeeded"}
 	case "failed":
-		return monitorOutcomeMark{"失败", "stop", "failed"}
+		return monitorOutcomeMark{"失败", "result-failure", "failed"}
 	case "pending", "running":
 		return monitorOutcomeMark{"待结果", "pending", "pending"}
 	case "completed":
@@ -67,13 +67,41 @@ func monitorOutcomeMarkColor(c *ui.Context, mark monitorOutcomeMark) ui.Color {
 	case "permission":
 		color = designSemanticColor(c, "permission")
 	}
-	return designReadableColor(color, p.Text, p.Canvas, p.Sidebar, p.Card, p.Tint, t.SurfaceHover)
+	return designReadableColor(color, p.Text, p.Canvas, p.Sidebar, p.Card, p.Tint, t.SurfaceHover, t.SurfacePressed)
+}
+
+// Recorded success and failure use a bordered badge and circular result glyphs;
+// session lifecycle states keep their quiet capsules and instrument glyphs.
+func monitorOutcomeBadge(c *ui.Context, key string, mark monitorOutcomeMark) ui.Element {
+	color := monitorOutcomeMarkColor(c, mark)
+	if mark.State != "succeeded" && mark.State != "failed" {
+		return inspectorPill(c, key, mark.Label, mark.Glyph, color)
+	}
+	tone := monitorOutcomeBadgeTone(c, color)
+	border := tone.Ink.Alpha(.55).Over(tone.Fill)
+	if c.Preferences().HighContrast {
+		border = tone.Ink
+	}
+	return ui.Row(c.Key(key)).Shrink(0).Height(20).Padding(0, 7).Gap(4).
+		AlignItems(ui.Center).Radius(5).Border(1, border).Background(tone.Fill).Children(func() {
+		designGlyph(c.Key(key+"-glyph"), mark.Glyph, 13, tone.Ink)
+		ui.Text(c, mark.Label).SingleLine().FontWeight(700).FontSize(workbenchTextSize(c, 11)).TextColor(tone.Ink)
+	})
+}
+
+func monitorOutcomeBadgeTone(c *ui.Context, color ui.Color) inspectorTone {
+	p := designPalette(c)
+	if c.Preferences().HighContrast {
+		return inspectorToneFor(c, color)
+	}
+	fill := color.Alpha(.20).Over(p.Card)
+	return inspectorTone{Ink: designReadableColor(color, p.Text, fill), Fill: fill}
 }
 
 func monitorEventRelationHint(event bindings.Event) string {
 	parts := []string{}
 	if event.TurnID != "" {
-		parts = append(parts, "同一回合："+event.TurnID)
+		parts = append(parts, "同一任务："+event.TurnID)
 	}
 	if event.Tool != nil {
 		if event.Tool.CallID != "" {

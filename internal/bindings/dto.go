@@ -612,7 +612,7 @@ func pageTimeline(s model.Session, before uint64, limit int) TimelinePage {
 	end := len(events)
 	hasNewer := false
 	if before > 0 {
-		// Events stay in source order, and Sequence is the source line.
+		// Events stay in source order; Sequence is a monotonic adapter cursor.
 		end = sort.Search(len(events), func(i int) bool { return events[i].Sequence >= before })
 		hasNewer = end < len(events)
 	}

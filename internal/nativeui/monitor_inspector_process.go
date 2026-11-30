@@ -43,14 +43,14 @@ func (a *App) renderTurnInspector(c *ui.Context, session *bindings.SessionView) 
 					ui.Column(c).FillWidth().Gap(5).Children(func() {
 						ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
 							monitorIcon(c, monitorWarning, colorWhen(failure.Resolved, t.Success, t.Danger))
-							ui.Text(c, label).Grow(1).MinWidth(0).SingleLine().Font("Menlo").FontSize(11).Tooltip(label)
+							ui.Text(c, label).Grow(1).MinWidth(0).SingleLine().Font(workbenchMonoFont).FontSize(11).Tooltip(label)
 							ui.Textf(c, "#L%d", failure.Line).FontSize(11).TextColor(p.Muted)
 						})
 						ui.Text(c, state).FontSize(11).TextColor(colorWhen(failure.Resolved, t.Success, t.Danger))
 					})
 				})
 				if failure.Evidence != "" {
-					ui.Text(c, failure.Evidence).FillWidth().Wrap().Font("Menlo").FontSize(11).TextColor(p.Muted)
+					ui.Text(c, failure.Evidence).FillWidth().Wrap().Font(workbenchMonoFont).FontSize(11).TextColor(p.Muted)
 				}
 				if failure.Resolved && failure.ResolvedByEventID != "" {
 					monitorQuietButton(c.Key("failure-resolved-"+failure.EventID), fmt.Sprintf("后来通过 · 第 %d 行", failure.ResolvedLine)).TextColor(t.Success).OnClick(func() { a.jumpToEvent(failure.ResolvedByEventID) })
@@ -74,7 +74,7 @@ func (a *App) renderTurnInspector(c *ui.Context, session *bindings.SessionView) 
 				ui.Column(c).FillWidth().Gap(4).Children(func() {
 					ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
 						monitorIcon(c, monitorFile, p.Muted)
-						ui.Text(c, file.Path).Grow(1).MinWidth(0).SingleLine().Font("Menlo").FontSize(11)
+						ui.Text(c, file.Path).Grow(1).MinWidth(0).SingleLine().Font(workbenchMonoFont).FontSize(11)
 						monitorIcon(c, monitorTarget, p.Accent)
 					})
 					ui.Textf(c, "读 %d · 写 %d · 删 %d", file.Reads, file.Writes, file.Deletes).FontSize(11).TextColor(p.Muted)
@@ -88,7 +88,7 @@ func (a *App) renderTurnInspector(c *ui.Context, session *bindings.SessionView) 
 			ui.Text(c, "仅展示前 80 个文件；完整触碰已纳入统计索引。").FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 		}
 		ui.Divider(c)
-		ui.Textf(c, "回合记录 · %d", len(session.Turns)).Bold().FontSize(12)
+		ui.Textf(c, "任务记录 · %d", len(session.Turns)).Bold().FontSize(12)
 		a.mu.RLock()
 		selected := a.selectedID
 		detail := a.detail
@@ -120,9 +120,9 @@ func (a *App) renderTurnInspector(c *ui.Context, session *bindings.SessionView) 
 				if turn.Failed > 0 {
 					ui.Textf(c, "这一轮 %d 次失败", turn.Failed).FontSize(11).TextColor(t.Danger)
 				}
-				monitorQuietButton(c.Key("turn-first-"+turn.ID), "定位到回合").TextColor(p.Accent).OnClick(func() { a.jumpToTurn(turn.ID) })
+				monitorQuietButton(c.Key("turn-first-"+turn.ID), "定位到任务").TextColor(p.Accent).OnClick(func() { a.jumpToTurn(turn.ID) })
 				for index, touch := range turn.Touches {
-					monitorQuietButton(c.Key(fmt.Sprintf("turn-touch-%s-%d", turn.ID, index)), monitorDirection(touch.Direction)+" · "+touch.Path).FillWidth().Font("Menlo").FontSize(11).OnClick(func() { a.mu.Lock(); a.focusedPath, a.timelineFilter = touch.Path, "file"; a.mu.Unlock() })
+					monitorQuietButton(c.Key(fmt.Sprintf("turn-touch-%s-%d", turn.ID, index)), monitorDirection(touch.Direction)+" · "+touch.Path).FillWidth().Font(workbenchMonoFont).FontSize(11).OnClick(func() { a.mu.Lock(); a.focusedPath, a.timelineFilter = touch.Path, "file"; a.mu.Unlock() })
 				}
 			})
 		}
@@ -147,7 +147,7 @@ func (a *App) renderRiskInspector(c *ui.Context, session *bindings.SessionView) 
 					inspectorPill(c, "risk-level", monitorRiskLabel(risk.RiskLevel), glyph, monitorRiskColor(c, risk.RiskLevel)).Tooltip("未命中不代表安全；规则匹配不是行为拦截。")
 					ui.Box(c).Grow(1)
 					if risk.FindingCount > 0 {
-						ui.Textf(c, "%d 条 · %d/100", risk.FindingCount, risk.RiskScore).Shrink(0).SingleLine().Font("Menlo").FontSize(11).TextColor(p.Muted).Tooltip("规则命中总数与风险分，不是安全评分或认证")
+						ui.Textf(c, "%d 条 · %d/100", risk.FindingCount, risk.RiskScore).Shrink(0).SingleLine().Font(workbenchMonoFont).FontSize(11).TextColor(p.Muted).Tooltip("规则命中总数与风险分，不是安全评分或认证")
 					}
 				})
 				if risk.FindingCount > 0 {
@@ -208,7 +208,7 @@ func (a *App) renderRiskInspector(c *ui.Context, session *bindings.SessionView) 
 						inspectorPill(c, "finding-severity", strings.ToUpper(finding.Severity), "", monitorRiskColor(c, finding.Severity))
 						ui.Text(c, finding.Title).Grow(1).MinWidth(0).Wrap().FontWeight(600).FontSize(13).TextColor(p.Text)
 						if finding.Count > 1 {
-							ui.Textf(c, "×%d", finding.Count).Shrink(0).Font("Menlo").FontSize(11).TextColor(p.Muted)
+							ui.Textf(c, "×%d", finding.Count).Shrink(0).Font(workbenchMonoFont).FontSize(11).TextColor(p.Muted)
 						}
 					})
 					ui.Text(c, finding.WhyItMatters).FillWidth().Wrap().FontSize(12).LineHeight(1.5).TextColor(p.Muted)

@@ -99,12 +99,20 @@ func (a *App) setLatestTimelineLocked(events []bindings.Event, hasOlder bool) {
 func (a *App) prepareTimelineScroll() *ui.ScrollState {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if strings.TrimSpace(a.timelineQuery) != "" || (a.timelineFilter != "" && a.timelineFilter != "all") || a.focusedPath != "" {
+	filtered := strings.TrimSpace(a.timelineQuery) != "" || (a.timelineFilter != "" && a.timelineFilter != "all") || a.focusedPath != ""
+	atEnd := a.timelineScroll.Y+2 >= a.timelineScroll.MaxY
+	// A downward move while content has not shrunk is a scroll back to the
+	// tail. Appended rows can increase the extent after the last view build;
+	// a layout clamp after collapsing content must not resume on its own.
+	scrolledDown := a.timelineScrollReady && a.timelineScroll.Y > a.timelineLastScrollY+.5 && a.timelineScroll.MaxY >= a.timelineLastScrollMax-.5
+	if filtered || a.timelineDetached {
 		a.timelinePaused = true
-	}
-	if a.timelineScrollReady && a.timelineScroll.MaxY > 1 && a.timelineScroll.Y+2 < a.timelineScroll.MaxY {
+	} else if a.timelineScrollReady && a.timelineScroll.MaxY > 1 && !atEnd {
 		a.timelinePaused = true
+	} else if atEnd && scrolledDown && !a.loadingLatest {
+		a.timelinePaused = false
 	}
+	a.timelineLastScrollY, a.timelineLastScrollMax = a.timelineScroll.Y, a.timelineScroll.MaxY
 	if !a.timelinePaused {
 		a.timelineScroll.Y = math.MaxFloat32
 		a.timelineNewEvents = 0
@@ -115,8 +123,16 @@ func (a *App) prepareTimelineScroll() *ui.ScrollState {
 
 func (a *App) pauseTimelineFollow() {
 	a.mu.Lock()
-	a.timelinePaused = true
+	a.pauseTimelineFollowLocked()
 	a.mu.Unlock()
+}
+
+func (a *App) pauseTimelineFollowLocked() {
+	a.timelinePaused = true
+	// Layout can have advanced the tail since prepareTimelineScroll last
+	// ran. That movement preceded this pause; don't mistake it for a later
+	// user scroll to the end.
+	a.timelineLastScrollY, a.timelineLastScrollMax = a.timelineScroll.Y, a.timelineScroll.MaxY
 }
 
 func (a *App) resumeTimelineFollow() {
@@ -157,7 +173,7 @@ func (a *App) finishLatestTimeline(path string, ticket uint64, page bindings.Tim
 		return
 	}
 	if err != nil {
-		a.timelinePaused = true
+		a.pauseTimelineFollowLocked()
 		a.errorText = err.Error()
 		return
 	}
@@ -176,25 +192,18 @@ func (a *App) renderTimelineFollow(c *ui.Context) {
 	paused, count, loading := a.timelinePaused, a.timelineNewEvents, a.loadingLatest
 	a.mu.RUnlock()
 	p := designPalette(c)
-	ui.Row(c.Key("timeline-follow-bar")).FillWidth().Padding(5, 12).Gap(6).AlignItems(ui.Center).Children(func() {
-		label := "跟随最新"
-		if loading {
-			label = "正在返回最新…"
-		} else if paused {
-			label = "跟随已暂停"
-		}
-		ui.Text(c, label).FontSize(11).TextColor(p.Muted).Tooltip("新日志持续接收。向上阅读、筛选或选择事件时暂停自动滚动。")
-		ui.Spacer(c)
-		if loading {
-			ui.Text(c, "读取中…").FontSize(11).TextColor(p.Muted)
-		} else if paused {
-			title := "返回最新"
+	ui.Row(c.Key("timeline-follow-bar")).FillWidth().MinHeight(40).Padding(6, 12).Gap(6).AlignItems(ui.Center).Justify(ui.End).Children(func() {
+		if paused || loading {
+			title := "跳到最新"
 			if count > 0 {
-				title = fmt.Sprintf("返回最新 · %d 条新事件", count)
+				title = fmt.Sprintf("跳到最新 · %d 条新消息", count)
 			}
-			monitorQuietButton(c.Key("resume-timeline-follow"), title).Label("返回最新").FontSize(11).Tooltip("清除事件筛选，回到末尾并恢复自动跟随。").OnClick(a.resumeTimelineFollow)
+			if loading {
+				title = "正在加载…"
+			}
+			ui.PrimaryButton(c.Key("resume-timeline-follow"), title).Label("跳到最新").Height(28).Padding(4, 12).Radius(8).FontSize(12).Disabled(loading).Tooltip("清除事件筛选，跳到最新消息并恢复自动跟随。").OnClick(a.resumeTimelineFollow)
 		} else {
-			monitorQuietButton(c.Key("pause-timeline-follow"), "暂停跟随").FontSize(11).OnClick(func() { a.mu.Lock(); a.timelinePaused = true; a.mu.Unlock() })
+			monitorQuietButton(c.Key("pause-timeline-follow"), "暂停跟随").Height(28).FontSize(11).TextColor(p.Muted).OnClick(a.pauseTimelineFollow)
 		}
 	})
 }
