@@ -52,7 +52,7 @@ func (a *App) renderMessageInspector(c *ui.Context, session *bindings.SessionVie
 						ui.Row(c).FillWidth().MinWidth(0).Gap(8).AlignItems(ui.Center).Children(func() {
 							ui.Text(c, eventTitle(*detail)).Grow(1).MinWidth(0).Wrap().FontWeight(600).FontSize(workbenchTextSize(c, 14)).TextColor(p.Text)
 							if mark := monitorEventOutcomeMark(*detail); mark.Label != "" {
-								inspectorPill(c, "message-outcome", mark.Label, mark.Glyph, inspectorStateColor(c, mark.State))
+								monitorOutcomeBadge(c, "message-outcome", mark)
 							} else {
 								inspectorPill(c, "message-outcome", "已记录", "", p.Muted)
 							}

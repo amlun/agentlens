@@ -10,10 +10,11 @@ import (
 )
 
 func TestMonitorRecordedOutcomeMarkers(t *testing.T) {
-	for _, tc := range []struct{ state, output, want string }{{"succeeded", "", "成功"}, {"failed", "all good", "失败"}, {"pending", "partial output", "待结果"}, {"unknown", "success exit 0", "未知"}, {"", "ERROR", "未知"}} {
+	for _, tc := range []struct{ state, output, want, glyph string }{{"succeeded", "", "成功", "result-success"}, {"failed", "all good", "失败", "result-failure"}, {"pending", "partial output", "待结果", "pending"}, {"unknown", "success exit 0", "未知", "info"}, {"", "ERROR", "未知", "info"}} {
 		event := bindings.Event{Type: "tool", Tool: &bindings.Tool{Name: "exec", State: tc.state, Output: tc.output}}
-		if got := monitorEventOutcomeMark(event).Label; got != tc.want {
-			t.Fatalf("state %s marker %s, want %s", tc.state, got, tc.want)
+		mark := monitorEventOutcomeMark(event)
+		if mark.Label != tc.want || mark.Glyph != tc.glyph {
+			t.Fatalf("state %s marker %+v, want label %s and glyph %s", tc.state, mark, tc.want, tc.glyph)
 		}
 	}
 	wrapped := bindings.Event{Type: "tool", Tool: &bindings.Tool{Name: "exec", State: "succeeded", Outcome: &bindings.ToolOutcome{Execution: &bindings.ToolOutcome{State: "unknown", Phase: "running"}}}}

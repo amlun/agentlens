@@ -46,7 +46,7 @@ func (a *App) monitorSummaryEventRow(c *ui.Context, event bindings.Event, select
 			ui.Column(c).Width(30).Shrink(0).AlignItems(ui.Center).Gap(3).Children(func() {
 				tile := ui.Row(c.Key("summary-tile")).Size(30, 30).Shrink(0).Radius(8).AlignItems(ui.Center).Justify(ui.Center)
 				if !c.Preferences().HighContrast {
-					tile = tile.Background(ink.Alpha(.13).Over(p.Canvas))
+					tile = tile.Background(ink.Alpha(.20).Over(p.Canvas))
 				} else {
 					tile = tile.Border(1, p.Rim)
 				}
@@ -75,10 +75,7 @@ func (a *App) monitorSummaryEventRow(c *ui.Context, event bindings.Event, select
 				})
 				ui.Row(c).FillWidth().MinWidth(0).Gap(8).AlignItems(ui.Center).Children(func() {
 					ui.Row(c.Key("summary-kind")).Grow(1).MinWidth(0).Gap(6).AlignItems(ui.Center).Children(func() {
-						ui.Text(c.Key("summary-kind-label"), monitorMessagePresentation(event).Label).Shrink(0).SingleLine().FontSize(workbenchTextSize(c, 12)).TextColor(p.Muted)
-						if event.Tool != nil && event.Tool.Name != "" && !strings.Contains(monitorMessagePresentation(event).Label, event.Tool.Name) {
-							ui.Text(c.Key("summary-kind-tool"), event.Tool.Name).MinWidth(0).SingleLine().Font(workbenchMonoFont).FontSize(workbenchTextSize(c, 12)).TextColor(p.Muted)
-						}
+						ui.Text(c.Key("summary-kind-label"), monitorListEventKind(event)).MinWidth(0).SingleLine().FontSize(workbenchTextSize(c, 12)).FontWeight(600).TextColor(ink)
 					})
 					if recovery != "" {
 						monitorQuietButton(c.Key("recovery-mark"), "").Label("查看恢复 " + event.ID).Shrink(0).Padding(0).Radius(10).Tooltip("跳到通过记录").OnClick(func() { a.jumpToEvent(recovery) }).Children(func() {
@@ -86,9 +83,8 @@ func (a *App) monitorSummaryEventRow(c *ui.Context, event bindings.Event, select
 						})
 					}
 					if mark.Label != "" {
-						color := inspectorStateColor(c, mark.State)
 						ui.Row(c.Key("outcome-mark")).Label("结果标记 " + event.ID + " " + mark.Label).Shrink(0).Tooltip(monitorEventResultHint(event)).Children(func() {
-							inspectorPill(c, "outcome-pill", mark.Label, mark.Glyph, color).Label("结果图标 " + event.ID)
+							monitorOutcomeBadge(c, "outcome-pill", mark).Label("结果图标 " + event.ID)
 						})
 					}
 				})
@@ -111,14 +107,10 @@ func monitorListEventHeadline(event bindings.Event) string {
 	return summary
 }
 
-// monitorListEventKind is the secondary line: the recorded category and, for
-// tools, the tool name. It never repeats input or output.
+// monitorListEventKind shows only the category. The inspector retains the
+// original tool name alongside its input and output.
 func monitorListEventKind(event bindings.Event) string {
-	label := monitorMessagePresentation(event).Label
-	if event.Tool != nil && event.Tool.Name != "" && !strings.Contains(label, event.Tool.Name) {
-		return label + " · " + event.Tool.Name
-	}
-	return label
+	return monitorMessagePresentation(event).Label
 }
 
 // monitorListEventTime never uses sequence, line number, another event, file
@@ -170,6 +162,9 @@ func monitorListEventSummary(event bindings.Event) string {
 			return monitorListCompactText(operation+" · "+leaf, monitorListSummaryLimit)
 		}
 	}
+	if strings.Contains(tool.Input, "*** Begin Patch") || strings.HasPrefix(tool.Input, "diff --git ") || strings.HasPrefix(tool.Input, "--- ") && strings.Contains(tool.Input, "\n+++ ") {
+		return "补丁记录"
+	}
 	if presentation.Format == "command" || monitorIsShellTool(tool.Name) {
 		command := monitorCommand(tool.Input)
 		command = strings.SplitN(command, "\n", 2)[0]
@@ -188,7 +183,7 @@ func monitorListEventSummary(event bindings.Event) string {
 		}
 	}
 	if tool.Name != "" {
-		return monitorListCompactText(operation+" · "+tool.Name, monitorListSummaryLimit)
+		return "未记录摘要"
 	}
 	return operation
 }

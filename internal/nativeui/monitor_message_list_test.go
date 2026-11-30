@@ -27,7 +27,7 @@ func TestCompactListEventSummary(t *testing.T) {
 		{bindings.Event{Type: "tool", Tool: &bindings.Tool{Name: "apply_patch", Paths: []bindings.PathTouch{{Path: "/synthetic/deep/project/example.go", Direction: "write"}}, Input: "synthetic patch secret"}}, "写入文件 · example.go"},
 		{bindings.Event{Type: "tool", Tool: &bindings.Tool{Name: "shell", Input: `{"command":"go test ./synthetic","other":"JSON secret"}`, Output: "synthetic output secret", State: "failed"}}, "运行 · go test ./synthetic"},
 		{bindings.Event{Type: "tool", Tool: &bindings.Tool{Name: "shell", Input: "go test ./synthetic\necho synthetic second command secret"}}, "运行 · go test ./synthetic"},
-		{bindings.Event{Type: "tool", Tool: &bindings.Tool{Name: "apply_patch", Input: "*** Begin Patch\n+synthetic patch secret"}}, "工具调用 · apply_patch"},
+		{bindings.Event{Type: "tool", Tool: &bindings.Tool{Name: "apply_patch", Input: "*** Begin Patch\n+synthetic patch secret"}}, "补丁记录"},
 	}
 	for _, test := range cases {
 		if got := monitorListEventSummary(test.event); got != test.want {
@@ -37,6 +37,38 @@ func TestCompactListEventSummary(t *testing.T) {
 	long := bindings.Event{Type: "assistant", Text: strings.Repeat("合成文字\n  ", 200)}
 	if got := monitorListEventSummary(long); len([]rune(got)) > monitorListSummaryLimit || strings.ContainsAny(got, "\n\t") || !strings.HasSuffix(got, "…") {
 		t.Fatalf("long message not compact: %q", got)
+	}
+}
+
+func TestCompactListUsesChineseKindsWithoutToolNames(t *testing.T) {
+	cases := []struct {
+		name, kind string
+		tool       *bindings.Tool
+	}{
+		{"exec", "命令", &bindings.Tool{Name: "exec"}},
+		{"shell", "命令", &bindings.Tool{Name: "shell"}},
+		{"wait", "工具调用", &bindings.Tool{Name: "wait"}},
+		{"read_file", "读取文件", &bindings.Tool{Name: "read_file", Category: "explore", Paths: []bindings.PathTouch{{Direction: "read"}}}},
+		{"file_change", "写入文件", &bindings.Tool{Name: "file_change", Category: "mutate", Paths: []bindings.PathTouch{{Direction: "write"}}}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			event := bindings.Event{ID: "synthetic-kind", Type: "tool", Tool: tc.tool}
+			app := &App{events: []bindings.Event{event}}
+			tester := ui.NewTesterWith(func(c *ui.Context) {
+				app.applyWorkbenchTheme(c)
+				ui.Column(c).Fill().Children(func() { app.monitorSummaryEventRow(c, event, false) })
+			}, 620, 100, ui.TesterOptions{})
+			if got := monitorListEventKind(event); got != tc.kind {
+				t.Fatalf("kind=%q want %q", got, tc.kind)
+			}
+			if tester.HasText(tc.name) {
+				t.Fatalf("redundant tool name %q leaked into the list", tc.name)
+			}
+			if !tester.HasText(tc.kind) {
+				t.Fatalf("missing Chinese kind %q", tc.kind)
+			}
+		})
 	}
 }
 
