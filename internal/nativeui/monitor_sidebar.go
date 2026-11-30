@@ -65,7 +65,7 @@ func (a *App) renderSessionSidebar(c *ui.Context) {
 				ui.Text(c, "扫描中…").TextColor(p.Accent).FontSize(11)
 			}
 		})
-		ui.Scroll(c).Fill().MinWidth(0).Padding(2, 8, 10).Children(func() {
+		ui.Scroll(c).Role(ui.RoleListBox).Label("会话列表").Fill().MinWidth(0).Padding(2, 8, 10).Children(func() {
 			if len(sessions) == 0 && loading {
 				monitorFocusEmpty(c, "正在扫描本机会话", "首次读取可能需要一些时间。", 100)
 				return
@@ -167,7 +167,7 @@ func (a *App) renderSessionSidebar(c *ui.Context) {
 func (a *App) sessionRow(c *ui.Context, session bindings.SessionSummary, selected bool) {
 	p := designPalette(c)
 	status := sessionStatusFor(c, session.Activity)
-	row := monitorQuietButton(c.Key("session-"+session.Path), "").Label("打开会话 "+session.ID).FillWidth().MinWidth(0).Padding(10, 9).AlignItems(ui.Start).Border(1, ui.Transparent).BorderStartWidth(3).Radius(9).OnClick(func() { a.openSession(session.Path) })
+	row := monitorQuietButton(c.Key("session-"+session.Path), "").Role(ui.RoleOption).Label("打开会话 "+session.ID).FillWidth().MinWidth(0).Padding(10, 9).AlignItems(ui.Start).Border(1, ui.Transparent).BorderStartWidth(3).Radius(9).OnClick(func() { a.openSession(session.Path) })
 	row = monitorRowSurface(c, row, selected)
 	row.Description("打开会话")
 	if selected {
@@ -176,7 +176,7 @@ func (a *App) sessionRow(c *ui.Context, session bindings.SessionSummary, selecte
 	row.Children(func() {
 		ui.Column(c).FillWidth().MinWidth(0).Gap(5).Children(func() {
 			ui.Row(c).FillWidth().MinWidth(0).Gap(6).AlignItems(ui.Center).Children(func() {
-				text := ui.Text(c, shortSessionTitle(session)).Grow(1).MinWidth(0).SingleLine().FontSize(14).TextColor(p.Text)
+				text := ui.Text(c, shortSessionTitle(session)).Grow(1).MinWidth(0).SingleLine().FontSize(workbenchTextSize(c, 14)).TextColor(p.Text)
 				if selected {
 					text.FontWeight(600)
 				}
@@ -185,14 +185,14 @@ func (a *App) sessionRow(c *ui.Context, session bindings.SessionSummary, selecte
 					if level == "p0" {
 						color = c.Theme().Danger
 					}
-					ui.Text(c.Key("session-risk"), strings.ToUpper(level)).Shrink(0).SingleLine().Font(workbenchMonoFont).FontWeight(600).FontSize(10).TextColor(designReadableColor(color, p.Text, p.Sidebar, p.Tint.Over(p.Canvas)))
+					ui.Text(c.Key("session-risk"), strings.ToUpper(level)).Shrink(0).SingleLine().Font(workbenchMonoFont).FontWeight(600).FontSize(workbenchTextSize(c, 10)).TextColor(designReadableColor(color, p.Text, p.Sidebar, p.Tint.Over(p.Canvas)))
 				}
 			})
-			ui.Row(c).FillWidth().MinWidth(0).Gap(5).AlignItems(ui.Center).Children(func() {
+			ui.Row(c).FillWidth().MinWidth(0).Wrap().Gap(5).AlignItems(ui.Center).Children(func() {
 				sessionStatusGlyph(c, "session-status-glyph", status, 11)
-				ui.Text(c.Key("session-status"), status.Label).Shrink(0).SingleLine().FontWeight(status.Weight).FontSize(12).TextColor(status.Ink)
+				ui.Text(c.Key("session-status"), status.Label).Shrink(0).SingleLine().FontWeight(status.Weight).FontSize(workbenchTextSize(c, 12)).TextColor(status.Ink)
 				ui.Spacer(c)
-				ui.Text(c, monitorListStamp(session.UpdatedAt)).Shrink(0).SingleLine().FontSize(12).TextColor(p.Muted)
+				ui.Text(c, monitorListStamp(session.UpdatedAt)).Shrink(0).SingleLine().FontSize(workbenchTextSize(c, 12)).TextColor(p.Muted)
 			})
 		})
 	})

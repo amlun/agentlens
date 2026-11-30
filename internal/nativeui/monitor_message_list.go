@@ -28,7 +28,7 @@ func (a *App) monitorSummaryEventRow(c *ui.Context, event bindings.Event, select
 		connected = visibleConnection[0] && event.TurnID != ""
 	}
 	t := c.Theme()
-	button := monitorQuietButton(c.Key("event-"+event.ID), "").Label("查看事件 "+event.ID).
+	button := monitorQuietButton(c.Key("event-"+event.ID), "").Role(ui.RoleOption).Label("查看事件 "+event.ID).
 		FillWidth().MinWidth(0).MinHeight(56).Padding(6, 12, 6, 10).Radius(9).AlignItems(ui.Start).
 		Border(1, ui.Transparent).BorderStartWidth(3).
 		Description("在右侧查看详情").OnClick(func() { a.inspectTimelineEvent(event) })
@@ -61,23 +61,23 @@ func (a *App) monitorSummaryEventRow(c *ui.Context, event bindings.Event, select
 			// recorded result. Time and result share one stable right edge.
 			ui.Column(c).Grow(1).MinWidth(0).Gap(4).Justify(ui.Center).Children(func() {
 				ui.Row(c).FillWidth().MinWidth(0).Gap(10).AlignItems(ui.Center).Children(func() {
-					ui.Text(c.Key("summary-text"), monitorListEventHeadline(event)).Grow(1).MinWidth(0).SingleLine().FontSize(15).TextColor(p.Text)
+					ui.Text(c.Key("summary-text"), monitorListEventHeadline(event)).Grow(1).MinWidth(0).SingleLine().FontSize(workbenchTextSize(c, 15)).TextColor(p.Text)
 					ui.Row(c.Key("summary-time")).Label(monitorListEventTime(event)).Tooltip(monitorListTimeTooltip(event.Time, "事件")).Shrink(0).Gap(5).AlignItems(ui.Center).Children(func() {
 						if date != "" && clock != "" {
-							ui.Text(c.Key("summary-date"), date).SingleLine().FontSize(12).TextColor(p.Muted)
+							ui.Text(c.Key("summary-date"), date).SingleLine().FontSize(workbenchTextSize(c, 12)).TextColor(p.Muted)
 						}
 						shown := clock
 						if shown == "" {
 							shown = date
 						}
-						ui.Text(c.Key("summary-clock"), shown).SingleLine().FontSize(12).TextColor(p.Muted)
+						ui.Text(c.Key("summary-clock"), shown).SingleLine().FontSize(workbenchTextSize(c, 12)).TextColor(p.Muted)
 					})
 				})
 				ui.Row(c).FillWidth().MinWidth(0).Gap(8).AlignItems(ui.Center).Children(func() {
 					ui.Row(c.Key("summary-kind")).Grow(1).MinWidth(0).Gap(6).AlignItems(ui.Center).Children(func() {
-						ui.Text(c.Key("summary-kind-label"), monitorMessagePresentation(event).Label).Shrink(0).SingleLine().FontSize(12).TextColor(p.Muted)
+						ui.Text(c.Key("summary-kind-label"), monitorMessagePresentation(event).Label).Shrink(0).SingleLine().FontSize(workbenchTextSize(c, 12)).TextColor(p.Muted)
 						if event.Tool != nil && event.Tool.Name != "" && !strings.Contains(monitorMessagePresentation(event).Label, event.Tool.Name) {
-							ui.Text(c.Key("summary-kind-tool"), event.Tool.Name).MinWidth(0).SingleLine().Font(workbenchMonoFont).FontSize(12).TextColor(p.Muted)
+							ui.Text(c.Key("summary-kind-tool"), event.Tool.Name).MinWidth(0).SingleLine().Font(workbenchMonoFont).FontSize(workbenchTextSize(c, 12)).TextColor(p.Muted)
 						}
 					})
 					if recovery != "" {

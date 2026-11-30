@@ -778,7 +778,7 @@ func (a *App) viewContent(c *ui.Context) {
 			a.mu.Unlock()
 		}
 	}
-	if !blockingOverlay && !commandOpen && !c.FocusTakesText() {
+	if !blockingOverlay && !commandOpen {
 		switch {
 		case c.Shortcut(ui.Cmd, ui.Key1):
 			a.setView(viewMonitor)
@@ -786,6 +786,10 @@ func (a *App) viewContent(c *ui.Context) {
 			a.setView(viewAnalytics)
 		case c.Shortcut(ui.Cmd, ui.Key3):
 			a.setView(viewSettings)
+		}
+	}
+	if !blockingOverlay && !commandOpen && !c.FocusTakesText() {
+		switch {
 		case view == viewMonitor && c.Shortcut(ui.Cmd, ui.KeyB):
 			a.toggleSessionsPane()
 		case view == viewMonitor && c.Shortcut(ui.Cmd, ui.KeyI):
@@ -838,10 +842,10 @@ func (a *App) header(c *ui.Context) {
 			}
 		})
 		ui.Spacer(c)
-		ui.Row(c).Gap(2).Padding(3).Background(designPalette(c).Sidebar).Radius(10).Children(func() {
+		ui.Row(c).Role(ui.RoleTabList).Label("主导航").Gap(2).Padding(3).Background(designPalette(c).Sidebar).Radius(10).Children(func() {
 			for index, label := range []string{"监控", "统计", "设置"} {
 				color := t.TextMuted
-				button := ui.Button(c.Key(fmt.Sprintf("view-%d", index)), "").Label(map[int]string{0: "监控", 1: "统计与审计", 2: "设置"}[index]).Height(29).Padding(4, 13).Radius(8).Background(ui.Transparent).Border(0, ui.Transparent).OnClick(func() { a.setView(index) })
+				button := ui.Button(c.Key(fmt.Sprintf("view-%d", index)), "").Role(ui.RoleTab).AccessSelected(index == activeView).Label(map[int]string{0: "监控", 1: "统计与审计", 2: "设置"}[index]).Height(29).Padding(4, 13).Radius(8).Background(ui.Transparent).Border(0, ui.Transparent).OnClick(func() { a.setView(index) })
 				if index == activeView {
 					button.Background(t.Selection)
 					color = t.Text

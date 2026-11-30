@@ -100,14 +100,17 @@ func (a *App) commandPalette(c *ui.Context) {
 			return
 		}
 		cursor := ui.Local(root, "command-cursor", func() int { return 0 })
+		revealCursor := false
 		if len(matches) > 0 {
 			*cursor = min(*cursor, len(matches)-1)
 		}
 		if root.OverlayShortcut(0, ui.KeyDown) && len(matches) > 0 {
 			*cursor = (*cursor + 1) % len(matches)
+			revealCursor = true
 		}
 		if root.OverlayShortcut(0, ui.KeyUp) && len(matches) > 0 {
 			*cursor = (*cursor + len(matches) - 1) % len(matches)
+			revealCursor = true
 		}
 		root.Children(func() {
 			ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Center).Children(func() {
@@ -121,12 +124,13 @@ func (a *App) commandPalette(c *ui.Context) {
 				a.commandQuery = search
 				a.mu.Unlock()
 				*cursor = 0
+				revealCursor = true
 			}
 			if field.Submitted() && len(matches) > 0 {
 				a.runCommand(matches[*cursor])
 			}
 			ui.Divider(c)
-			ui.Scroll(c.Key("command-results")).Grow(1).MinHeight(0).FillWidth().Children(func() {
+			ui.Scroll(c.Key("command-results")).Role(ui.RoleListBox).Label("命令结果").Grow(1).MinHeight(0).FillWidth().Children(func() {
 				ui.Column(c).Gap(3).FillWidth().Children(func() {
 					if len(matches) == 0 {
 						ui.Column(c).Padding(28, 12).Gap(7).AlignItems(ui.Center).Children(func() {
@@ -140,9 +144,12 @@ func (a *App) commandPalette(c *ui.Context) {
 							group = item.group
 							ui.Text(c, group).FontSize(11).TextColor(p.Muted).Padding(12, 8, 6)
 						}
-						button := auditTextButton(c, "command-item-"+item.label, "").Label(item.label).FillWidth().Padding(8, 10).Radius(10).OnClick(func() { a.runCommand(item) })
+						button := auditTextButton(c, "command-item-"+item.label, "").Role(ui.RoleOption).AccessSelected(index == *cursor).Label(item.label).FillWidth().Padding(8, 10).Radius(10).OnClick(func() { a.runCommand(item) })
 						if index == *cursor {
 							button = button.Background(p.Tint)
+							if revealCursor {
+								button.ScrollIntoView()
+							}
 						}
 						button.Children(func() {
 							ui.Row(c).FillWidth().Gap(10).AlignItems(ui.Center).Children(func() {

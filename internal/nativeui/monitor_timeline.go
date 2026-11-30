@@ -203,7 +203,7 @@ func (a *App) renderTimeline(c *ui.Context) {
 			}
 		})
 		ui.Divider(c)
-		ui.Scroll(c.Key("monitor-timeline-scroll")).Label("时间线阅读区").Fill().MinWidth(0).TrackScroll(a.prepareTimelineScroll()).Padding(6, 12, 14).Children(func() {
+		ui.Scroll(c.Key("monitor-timeline-scroll")).Role(ui.RoleListBox).Label("时间线阅读区").Fill().MinWidth(0).TrackScroll(a.prepareTimelineScroll()).Padding(6, 12, 14).Children(func() {
 			if len(session.Turns) > 1 {
 				ui.ScrollHorizontal(c).FillWidth().Height(27).Children(func() {
 					for index, turn := range session.Turns {

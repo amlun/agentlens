@@ -85,7 +85,7 @@ func monitorRowSurface(c *ui.Context, row ui.Element, selected bool) ui.Element 
 	case row.Hovered():
 		fill = t.SurfaceHover
 	}
-	return row.Background(fill)
+	return row.Background(fill).AccessSelected(selected)
 }
 
 func monitorIconButton(c *ui.Context, label string, icon *ui.SVG) ui.Element {
@@ -96,11 +96,11 @@ func monitorIconButton(c *ui.Context, label string, icon *ui.SVG) ui.Element {
 
 func monitorSegment(c *ui.Context, label string, selected bool) ui.Element {
 	t := c.Theme()
-	button := monitorQuietButton(c, label).Grow(1).Shrink(1).MinWidth(0).Height(27).Padding(3, 5).FontSize(11)
+	button := monitorQuietButton(c, label).Checked(selected).Grow(1).Shrink(1).MinWidth(0).Height(27).Padding(3, 5).FontSize(11)
 	if selected {
 		button = button.Background(t.Selection).TextColor(t.Accent)
 		if button.Hovered() || button.Pressed() {
-			button = button.Background(t.Selection.Mix(t.Accent, .08))
+			button = button.Background(t.Selection.Mix(t.Accent, .08)).TextColor(t.Text)
 		}
 	}
 	return button

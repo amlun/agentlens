@@ -64,6 +64,14 @@ func (a *App) applyWorkbenchTheme(c *ui.Context) {
 	c.SetTheme(workbenchTheme(dark, c.Preferences()))
 }
 
+// Explicit reading sizes must follow the same preference as the theme font.
+func workbenchTextSize(c *ui.Context, size float32) float32 {
+	if scale := c.Preferences().TextScale; scale > 0 {
+		return size * scale
+	}
+	return size
+}
+
 func toolbarIconButton(c *ui.Context, key, icon, label string, active bool, onClick func()) {
 	t := c.Theme()
 	button := ui.Button(c.Key(key), "").Size(32, 32).Padding(7).Label(label).Tooltip(label).Radius(9).Border(0, ui.Transparent).Background(ui.Transparent).OnClick(onClick)

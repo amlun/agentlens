@@ -32,9 +32,9 @@ func (a *App) renderInspector(c *ui.Context) {
 			}
 		})
 		ui.Row(c).FillWidth().Padding(2, 12, 10).Children(func() {
-			ui.Row(c).FillWidth().Gap(2).Padding(2).Radius(9).Background(p.Rim.Alpha(.45).Over(p.Sidebar)).Children(func() {
+			ui.Row(c).Role(ui.RoleTabList).Label("检查器标签").FillWidth().Gap(2).Padding(2).Radius(9).Background(p.Rim.Alpha(.45).Over(p.Sidebar)).Children(func() {
 				for index, label := range labels {
-					monitorSegment(c.Key("inspector-tab-"+label), label, selectedTab == index).Label(label).OnClick(func() { a.mu.Lock(); a.inspectorTab = index; a.mu.Unlock() })
+					monitorSegment(c.Key("inspector-tab-"+label), label, selectedTab == index).Role(ui.RoleTab).Label(label).OnClick(func() { a.mu.Lock(); a.inspectorTab = index; a.mu.Unlock() })
 				}
 			})
 		})
