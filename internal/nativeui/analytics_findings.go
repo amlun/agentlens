@@ -102,8 +102,12 @@ func (a *App) renderAnalyticsFindings(c *ui.Context, dash *store.AnalyticsDashbo
 					ui.Spacer(c)
 					ui.Textf(c, "%d 次命中 · %d 个会话", group.occurrences, group.sessions).FontSize(12).TextColor(t.TextMuted)
 				})
-				for _, finding := range group.rows {
-					ui.Column(c.Key("finding-row-"+finding.RuleID+finding.SessionID+fmt.Sprint(finding.FirstLine))).FillWidth().Gap(10).Padding(14).Background(t.Background).Border(1, t.Border).Radius(12).Children(func() {
+				for findingIndex, finding := range group.rows {
+					// A session can contain the same rule more than once at the
+					// same line. Include the rendered row index so every element
+					// and its controls have an independent MyGo state key.
+					findingKey := fmt.Sprintf("%s-%s-%d-%d", finding.RuleID, finding.SessionID, finding.FirstLine, findingIndex)
+					ui.Column(c.Key("finding-row-"+findingKey)).FillWidth().Gap(10).Padding(14).Background(t.Background).Border(1, t.Border).Radius(12).Children(func() {
 						ui.Text(c, finding.Project+" · "+shortSessionTitleFrom(finding.SessionID, finding.Objective)).SingleLine().FontSize(13).Bold()
 						ui.Text(c, finding.Message).Wrap().FontSize(13)
 						if finding.ActionCmd != "" {
@@ -111,7 +115,7 @@ func (a *App) renderAnalyticsFindings(c *ui.Context, dash *store.AnalyticsDashbo
 								ui.Text(c, "核查建议 · 只复制，不执行").FontSize(12).TextColor(t.TextMuted)
 								ui.Row(c).Gap(8).Children(func() {
 									ui.Text(c, finding.ActionCmd).Grow(1).SingleLine().FontSize(12)
-									a.analyticsCopy(c, "copy-finding-"+finding.RuleID+finding.SessionID, "复制", finding.ActionCmd, "建议已复制，不会执行")
+									a.analyticsCopy(c, "copy-finding-"+findingKey, "复制", finding.ActionCmd, "建议已复制，不会执行")
 								})
 							})
 						}
@@ -121,9 +125,9 @@ func (a *App) renderAnalyticsFindings(c *ui.Context, dash *store.AnalyticsDashbo
 							}
 							ui.Spacer(c)
 							if len(finding.EvidenceIDs) > 0 {
-								auditTextButton(c, "locate-finding-"+finding.RuleID+finding.SessionID, fmt.Sprintf("查看会话证据 · 第 %d 行 →", finding.FirstLine)).TextColor(t.Accent).OnClick(func() { a.openSessionAt(finding.SessionPath, finding.EvidenceIDs[0]); a.setView(viewMonitor) })
+								auditTextButton(c, "locate-finding-"+findingKey, fmt.Sprintf("查看会话证据 · 第 %d 行 →", finding.FirstLine)).TextColor(t.Accent).OnClick(func() { a.openSessionAt(finding.SessionPath, finding.EvidenceIDs[0]); a.setView(viewMonitor) })
 							} else {
-								auditTextButton(c, "open-finding-session-"+finding.RuleID+finding.SessionID, "打开会话 →").TextColor(t.Accent).OnClick(func() { a.openSessionAt(finding.SessionPath, ""); a.setView(viewMonitor) })
+								auditTextButton(c, "open-finding-session-"+findingKey, "打开会话 →").TextColor(t.Accent).OnClick(func() { a.openSessionAt(finding.SessionPath, ""); a.setView(viewMonitor) })
 							}
 						})
 					})
