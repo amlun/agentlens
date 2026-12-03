@@ -16,7 +16,9 @@ func sourceFilterFixture() *App {
 	claude := a.sessions[0]
 	claude.ID, claude.Path, claude.Agent, claude.Objective = "claude-demo", "/sanitized/claude.jsonl", "claude", "Claude source task"
 	a.sessions[0].Agent, a.sessions[0].Objective = "codex", "Codex source task"
-	a.sessions = append(a.sessions, claude)
+	cursor := a.sessions[0]
+	cursor.ID, cursor.Path, cursor.Agent, cursor.Objective = "cursor-demo", "/sanitized/cursor.jsonl", "cursor", "Cursor source task"
+	a.sessions = append(a.sessions, claude, cursor)
 	return a
 }
 
@@ -36,8 +38,17 @@ func TestSessionSourceFilterPreservesSelectionAndOtherFilters(t *testing.T) {
 	if err := tester.Click("选择日志来源"); err != nil {
 		t.Fatal(err)
 	}
-	if tester.HasText("Cursor") {
-		t.Fatal("unsupported source is selectable")
+	if !tester.HasText("Cursor") {
+		t.Fatal("Cursor source is not selectable")
+	}
+	if err := tester.Click("Cursor"); err != nil {
+		t.Fatal(err)
+	}
+	if a.listSource != "cursor" || tester.HasText("Claude source task") || !tester.HasText("Cursor source task") {
+		t.Fatalf("Cursor filter failed: state %q texts %q", a.listSource, tester.Texts())
+	}
+	if err := tester.Click("选择日志来源"); err != nil {
+		t.Fatal(err)
 	}
 	if err := tester.Click("Claude Code"); err != nil {
 		t.Fatal(err)
@@ -54,7 +65,7 @@ func TestSessionSourceFilterPreservesSelectionAndOtherFilters(t *testing.T) {
 	if err := tester.Click("全部来源"); err != nil {
 		t.Fatal(err)
 	}
-	if a.listSource != "" || !tester.HasText("Codex source task") || !tester.HasText("Claude source task") {
+	if a.listSource != "" || !tester.HasText("Codex source task") || !tester.HasText("Claude source task") || !tester.HasText("Cursor source task") {
 		t.Fatal("all sources not restored")
 	}
 	tester.Advance(time.Second)
@@ -73,7 +84,7 @@ func TestSessionSourceEmptyStateClearsAllFilters(t *testing.T) {
 	if err := tester.Click("显示全部会话"); err != nil {
 		t.Fatal(err)
 	}
-	if a.listSource != "" || a.query != "" || a.listFilter != "all" || !tester.HasText("2 条会话 · 1 个项目") {
+	if a.listSource != "" || a.query != "" || a.listFilter != "all" || !tester.HasText("3 条会话 · 1 个项目") {
 		t.Fatal("clear filters retained source selection")
 	}
 	if a.selected != a.sessions[0].Path {
@@ -88,16 +99,16 @@ func TestAgentSupportSettingsBrowseSource(t *testing.T) {
 			a.view, a.settingsPage = viewSettings, settingsIndex
 			a.query, a.listFilter = "absent", "risk"
 			tester := ui.NewTester(a.renderSettings, width, 1000)
-			for _, label := range []string{"日志来源", "Codex", "Claude Code", "2 个已接入", "查看 Codex 会话", "查看 Claude Code 会话"} {
+			for _, label := range []string{"日志来源", "Codex", "Claude Code", "Cursor", "3 个已接入", "查看 Codex 会话", "查看 Claude Code 会话", "查看 Cursor 会话"} {
 				assertNativeControlWithinWindow(t, tester, label, float32(width), 1000)
 			}
-			if tester.HasText("Cursor") {
+			if tester.HasText("OpenClaw") {
 				t.Fatal("unimplemented source details should start collapsed")
 			}
 			if err := tester.Click("更多来源"); err != nil {
 				t.Fatal(err)
 			}
-			for _, label := range []string{"Cursor", "OpenClaw", "Dsh", "Hermes", "Gemini CLI", "未接入"} {
+			for _, label := range []string{"OpenClaw", "Dsh", "Hermes", "Gemini CLI", "未接入"} {
 				if !tester.HasText(label) {
 					t.Fatalf("missing source support label %q", label)
 				}
@@ -130,7 +141,12 @@ func TestAgentSourcesBelongToIndexMaintenance(t *testing.T) {
 func TestSessionSourceRejectsUnsupportedAgents(t *testing.T) {
 	a := sourceFilterFixture()
 	a.setSessionSource("claude")
-	for _, id := range []string{"cursor", "not-a-source"} {
+	a.setSessionSource("cursor")
+	if a.listSource != "cursor" {
+		t.Fatal("implemented source was rejected")
+	}
+	a.setSessionSource("claude")
+	for _, id := range []string{"not-a-source", "openclaw"} {
 		a.setSessionSource(id)
 		if a.listSource != "claude" {
 			t.Fatal("unsupported source was accepted")

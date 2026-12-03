@@ -234,6 +234,7 @@ type SessionDigest struct {
 type Event struct {
 	EvidenceRawLines []RawEvidenceLine `json:"evidenceRawLines,omitempty"`
 	ID               string            `json:"id"`
+	Agent            string            `json:"agent,omitempty"`
 	TurnID           string            `json:"turnId,omitempty"`
 	Type             string            `json:"type"`
 	Time             string            `json:"time,omitempty"`
@@ -437,6 +438,10 @@ func sessionViewWithRules(s model.Session, summary SessionSummary, rules []guard
 			case "task_started":
 				view.Summary.Activity = "started"
 			case "task_complete":
+				view.Summary.Activity = "ended"
+			case "task_failed":
+				view.Summary.Activity = "failed"
+			case "task_ended":
 				view.Summary.Activity = "ended"
 			case "turn_aborted":
 				view.Summary.Activity = "aborted"
@@ -677,7 +682,7 @@ func pageLimit(limit int) int {
 
 func eventDTO(event model.Event, limit int, resolver model.PathResolver) Event {
 	dto := Event{
-		ID: event.ID, TurnID: event.TurnID, Type: string(event.Type), Time: formatTime(event.Time),
+		ID: event.ID, Agent: event.Agent, TurnID: event.TurnID, Type: string(event.Type), Time: formatTime(event.Time),
 		Sequence: event.Sequence, Line: event.Source.Line, Record: event.Source.Record, Projection: event.Projection(),
 	}
 	text, clipped := clip(event.Text, limit)

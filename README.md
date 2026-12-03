@@ -10,7 +10,7 @@
   <a href="LICENSE">MIT</a>
 </p>
 
-用 Go 和 [MyGo](https://github.com/egoist/mygo) 写的 Codex / Claude Code 会话查看器。支持 macOS 13+，默认读取 `~/.codex/sessions` 和 `~/.claude/projects`（支持 `CLAUDE_CONFIG_DIR`）。只读本地日志，不上传会话内容。
+用 Go 和 [MyGo](https://github.com/egoist/mygo) 写的本机会话查看器，支持 Codex、Claude Code 和 Cursor。支持 macOS 13+，默认读取 `~/.codex/sessions`、`~/.claude/projects`（支持 `CLAUDE_CONFIG_DIR`）和 `~/.cursor/projects`。只读日志，不上传会话内容。Cursor 日志不一定包含工具输出或命令退出码，AgentLens 不会据此推断执行结果。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="website/assets/monitor-dark.png">
@@ -20,7 +20,7 @@
 ## 功能
 
 - 按项目浏览会话，搜索消息、命令和文件路径。
-- 实时跟随日志，查看历史记录、工具输入输出和原始日志。
+- 实时跟随日志，查看历史记录、已记录的工具输入输出和原始日志。
 - 查看 Token、估算费用、验证结果和文件热点，导出审查报告。
 - 支持深浅主题、键盘操作和本地时间显示。
 
@@ -46,6 +46,7 @@ make release      # 在 build/ 生成 Apple Silicon 和 Intel ZIP
 ```sh
 go run ./cmd/agentlens list
 go run ./cmd/agentlens list --source claude
+go run ./cmd/agentlens list --source cursor
 go run ./cmd/agentlens inspect /path/to/rollout.jsonl
 go run ./cmd/agentlens watch /path/to/rollout.jsonl
 go run ./cmd/agentlens --help

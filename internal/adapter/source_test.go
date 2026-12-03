@@ -1,6 +1,7 @@
 package adapter
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -34,6 +35,52 @@ func TestRegistrySelectsParserAndRequiresUnambiguousFormat(t *testing.T) {
 	}
 	if _, err := selectParser("source", nil, []SourceAdapter{testSource{"a", false, a}, testSource{"b", false, b}}); err == nil {
 		t.Fatal("unrecognized format silently routed to an arbitrary adapter")
+	}
+}
+
+func TestRegistryUsesAFormatSpecificParser(t *testing.T) {
+	cases := []struct {
+		name string
+		path string
+		line string
+		want string
+	}{
+		{"codex", "session.jsonl", `{"type":"session_meta"}`, "*adapter.CodexParser"},
+		{"claude", "claude.jsonl", `{"sessionId":"s","type":"user","message":{"content":"hello"}}`, "*adapter.ClaudeParser"},
+		{"cursor", "/home/example/.cursor/projects/demo/agent-transcripts/s.jsonl", `{"role":"user","message":{"content":"hello"}}`, "*adapter.CursorParser"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			parser, err := ParserFor(tc.path, []byte(tc.line))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := fmt.Sprintf("%T", parser)
+			if got != tc.want {
+				t.Fatalf("parser=%s want %s", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestRegistryDoesNotRouteCursorSessionRecordsToClaude(t *testing.T) {
+	line := []byte(`{"sessionId":"cursor-session","role":"assistant","message":{"content":"hello"}}`)
+	parser, err := ParserFor("session.jsonl", line)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := parser.(*CursorParser); !ok {
+		t.Fatalf("parser=%T want *adapter.CursorParser", parser)
+	}
+}
+
+func TestClaudeMatcherRequiresClaudeRecordShape(t *testing.T) {
+	adapter := ClaudeAdapter{}
+	if adapter.Match("session.jsonl", []byte(`{"sessionId":"cursor-session","role":"assistant","message":{"content":"hello"}}`)) {
+		t.Fatal("Claude matcher claimed a Cursor-style record")
+	}
+	if !adapter.Match("session.jsonl", []byte(`{"sessionId":"claude-session","type":"assistant","message":{"content":"hello"}}`)) {
+		t.Fatal("Claude matcher rejected a Claude assistant record")
 	}
 }
 

@@ -23,8 +23,17 @@ func (ClaudeAdapter) Match(path string, line []byte) bool {
 		return true
 	}
 	r := object(line)
-	if str(r["sessionId"]) != "" && (r["message"] != nil || r["type"] != nil) {
-		return true
+	// Cursor records can carry the same sessionId field as Claude while
+	// using a top-level role. Let Cursor claim those records instead of
+	// routing them through Claude's message-block parser.
+	if str(r["role"]) != "" {
+		return false
+	}
+	if str(r["sessionId"]) != "" {
+		switch str(r["type"]) {
+		case "user", "assistant", "system", "summary", "attachment", "file-history-snapshot", "queue-operation", "custom-title", "ai-title", "agent-name", "last-prompt", "permission-mode", "tag", "agent-color", "pr-link":
+			return true
+		}
 	}
 	switch str(r["type"]) {
 	case "file-history-snapshot", "queue-operation", "summary", "custom-title", "ai-title", "agent-name", "last-prompt", "permission-mode":

@@ -351,6 +351,9 @@ func ClassifyTool(tool *model.ToolOperation) string {
 		switch normalizeName(tool.Name) {
 		case "read", "grep", "glob", "view", "search", "ls", "listdir", "readfile", "codebasesearch", "filesearch", "listdirectory":
 			return CategoryExplore
+		case "websearch", "webopenpage", "webfindinpage", "browsersearch", "browseropenpage":
+			// Cursor/Codex web extensions are read-only research operations.
+			return CategoryExplore
 		case "write", "edit", "strreplace", "applypatch", "patch", "delete", "create", "multiedit", "writefile", "editfile", "strreplaceeditor", "notebookedit":
 			return CategoryMutate
 		}
@@ -375,7 +378,8 @@ func ClassifyTool(tool *model.ToolOperation) string {
 func normalizeName(name string) string {
 	name = strings.ToLower(name)
 	name = strings.ReplaceAll(name, "_", "")
-	return strings.ReplaceAll(name, "-", "")
+	name = strings.ReplaceAll(name, "-", "")
+	return strings.ReplaceAll(name, ".", "")
 }
 
 func isShellName(name string) bool {

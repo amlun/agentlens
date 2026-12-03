@@ -44,7 +44,7 @@ func Run(args []string, stdout, stderr io.Writer) int {
 
 func usage(w io.Writer) {
 	fmt.Fprintln(w, `usage:
-  agentlens list [--source codex|claude] [--root PATH]
+  agentlens list [--source codex|claude|cursor] [--root PATH]
   agentlens inspect [--turn TURN_ID | --call CALL_ID] [--max-text N] PATH
   agentlens replay [--format text|html] [--out PATH] [--max-text N] PATH
   agentlens watch [--interval 500ms] [--once] [--max-text N] PATH`)
@@ -53,8 +53,8 @@ func usage(w io.Writer) {
 func list(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("list", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	root := fs.String("root", "", "session root (default: ~/.codex/sessions and ~/.claude/projects)")
-	source := fs.String("source", "", "source filter: codex or claude (default: all)")
+	root := fs.String("root", "", "session root (default: local Codex, Claude Code, and Cursor logs)")
+	source := fs.String("source", "", "source filter: codex, claude, or cursor (default: all)")
 	if err := fs.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
@@ -65,7 +65,7 @@ func list(args []string, stdout, stderr io.Writer) int {
 		usage(stderr)
 		return 2
 	}
-	if *source != "" && *source != "codex" && *source != "claude" {
+	if *source != "" && *source != "codex" && *source != "claude" && *source != "cursor" {
 		fmt.Fprintf(stderr, "agentlens: unsupported source %q\n", *source)
 		return 2
 	}

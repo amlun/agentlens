@@ -40,7 +40,11 @@ func DefaultRoots() ([]string, error) {
 	if claude == "" {
 		claude = filepath.Join(home, ".claude")
 	}
-	return []string{filepath.Join(home, ".codex", "sessions"), filepath.Join(claude, "projects")}, nil
+	return []string{
+		filepath.Join(home, ".codex", "sessions"),
+		filepath.Join(claude, "projects"),
+		filepath.Join(home, ".cursor", "projects"),
+	}, nil
 }
 
 func Sessions(root string) (Scan, error) {
@@ -54,7 +58,11 @@ func Sessions(root string) (Scan, error) {
 			scan.Notes = append(scan.Notes, "path unavailable: home directory")
 			return scan, nil
 		}
-		roots = append(roots, struct{ agent, path string }{"codex", paths[0]}, struct{ agent, path string }{"claude", paths[1]})
+		roots = append(roots,
+			struct{ agent, path string }{"codex", paths[0]},
+			struct{ agent, path string }{"claude", paths[1]},
+			struct{ agent, path string }{"cursor", paths[2]},
+		)
 	}
 	for _, r := range roots {
 		info, err := os.Stat(r.path)
@@ -79,7 +87,19 @@ func Sessions(root string) (Scan, error) {
 			if r.agent == "claude" && entry.IsDir() && entry.Name() == "tool-results" {
 				return filepath.SkipDir
 			}
+			if r.agent == "cursor" && entry.IsDir() {
+				relative, relErr := filepath.Rel(r.path, path)
+				if relErr == nil && relative != "." {
+					depth := len(strings.Split(filepath.ToSlash(relative), "/"))
+					if depth == 2 && entry.Name() != "agent-transcripts" {
+						return filepath.SkipDir
+					}
+				}
+			}
 			if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".jsonl") {
+				return nil
+			}
+			if r.agent == "cursor" && !strings.Contains(filepath.ToSlash(path), "/agent-transcripts/") {
 				return nil
 			}
 			info, statErr := entry.Info()

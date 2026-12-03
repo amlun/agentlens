@@ -11,6 +11,9 @@ func TestDefaultDiscoveryIncludesClaudeSubagentsButNotPersistedOutput(t *testing
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("CLAUDE_CONFIG_DIR", "")
+	if err := os.MkdirAll(filepath.Join(home, ".cursor", "projects"), 0700); err != nil {
+		t.Fatal(err)
+	}
 	files := map[string]string{
 		".codex/sessions/day/codex.jsonl":                              `{"type":"session_meta","payload":{"id":"codex"}}`,
 		".claude/projects/-work-demo/claude.jsonl":                     `{"type":"file-history-snapshot","snapshot":{}}`,

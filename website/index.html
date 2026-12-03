@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>AgentLens — 看清 Agent 做了什么</title>
-    <meta name="description" content="AgentLens 是用 MyGo 构建的原生 macOS 会话审查工作台。只读本机 Codex 日志，跟踪工具调用、命令结果和文件触碰，回查风险证据并导出审计报告。" />
+    <meta name="description" content="AgentLens 是用 MyGo 构建的原生 macOS 会话审查工作台。只读本机 Codex、Claude Code 和 Cursor 日志，查看会话过程并回查审查依据。" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f7f9fb" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#141b23" media="(prefers-color-scheme: dark)" />
@@ -27,7 +27,7 @@
         <h1>Agent 在做什么，<br /><span>看过记录再判断。</span></h1>
         <p class="lede">把本机会话日志整理成清晰的时间线。<br class="desktop-break" />跟进请求、命令和文件改动，让每一条判断都能回到证据。</p>
         <div class="hero-actions"><a class="button primary" href="#download">下载 macOS 版 <span aria-hidden="true">↓</span></a><a class="button secondary" href="https://github.com/amlun/agentlens">查看 GitHub <span aria-hidden="true">↗</span></a></div>
-        <p class="hero-note">当前支持 Codex 日志 · 无需 hook · 无需配置 Agent</p>
+        <p class="hero-note">支持 Codex、Claude Code、Cursor · 无需 hook · 无需配置 Agent</p>
         <figure class="hero-screen screen">
           <picture><source media="(prefers-color-scheme: dark)" srcset="assets/monitor-dark.png" /><img src="assets/monitor-light.png" alt="AgentLens 原生三栏工作台：左侧项目会话库，中间请求与命令时间线，右侧总览、消息详情与提示" width="1440" height="900" fetchpriority="high" decoding="async" /></picture>
           <figcaption>原生 MyGo 页面，使用合成示例数据。会话内容不会上传。</figcaption>
@@ -37,7 +37,7 @@
       <section class="features wrap" id="features">
         <header class="section-head"><p class="eyebrow">工作台</p><h2>从过程到问题，<br />沿着记录往下看。</h2><p>会话、执行结果和审查提示各有自己的位置。不把工具返回，简单等同于命令成功。</p></header>
         <article class="chapter">
-          <div class="chapter-copy"><span class="chapter-number">01 / 监控</span><h3>一个工作台，<br />串起完整过程。</h3><p>按项目整理会话，摘要与记录时间保持清晰。工具结果与同任务消息相互关联，日志有新内容，时间线持续更新。</p><ul><li>按对话、命令、文件和异常筛选</li><li>区分工具返回与实际命令退出码</li><li>总览集中看总结，点击消息直接看详情</li></ul><div class="shortcut"><kbd>⌘ B</kbd><span>会话库</span><kbd>⌘ I</kbd><span>检视</span><kbd>⌘ K</kbd><span>搜索</span></div></div>
+          <div class="chapter-copy"><span class="chapter-number">01 / 监控</span><h3>一个工作台，<br />串起完整过程。</h3><p>按项目整理会话，摘要与记录时间保持清晰。日志有新内容，时间线持续更新。</p><ul><li>按对话、命令、文件和异常筛选</li><li>有记录时，区分工具返回与命令退出码</li><li>Cursor 日志未记录的工具结果会保持未知</li></ul><div class="shortcut"><kbd>⌘ B</kbd><span>会话库</span><kbd>⌘ I</kbd><span>检视</span><kbd>⌘ K</kbd><span>搜索</span></div></div>
           <figure class="screen chapter-screen"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/monitor-dark.png" /><img src="assets/monitor-light.png" alt="按任务关联的摘要时间线与验证通过率、Token、任务统计，均为合成数据" width="1440" height="900" loading="lazy" decoding="async" /></picture></figure>
         </article>
         <article class="chapter reverse">
@@ -50,7 +50,7 @@
         </article>
       </section>
       <section class="evidence wrap" aria-labelledby="evidence-title"><div><p class="eyebrow">判断有依据</p><h2 id="evidence-title">调用结束，<br />不代表执行成功。</h2><p>按调用 ID、Cell ID 或进程 Session ID 关联能确认的记录。关联不明的结果单独展示，不按相邻顺序猜测。</p></div><ol><li><span>01</span><div><h3>工具请求</h3><p>Agent 发起调用，尚无执行结果。</p></div></li><li><span>02</span><div><h3>工具返回</h3><p>调用结束与命令结果分层展示。</p></div></li><li><span>03</span><div><h3>命令退出码</h3><p>退出码 0、非 0 和未知状态明确区分。</p></div></li><li><span>04</span><div><h3>文件触碰与规则提示</h3><p>展示日志记录及其依据，不声称核验了磁盘状态。</p></div></li></ol></section>
-      <section class="privacy" id="privacy"><div class="wrap privacy-inner"><div><p class="eyebrow">本地与隐私</p><h2>日志留在本机，<br />Agent 照常运行。</h2><p>AgentLens 不接管你的终端或编辑器。读取已有日志，在本机解析与索引，不上传会话内容。</p><p class="privacy-note">导出报告仍可能含敏感信息。分享前请检查脱敏设置与内容。</p></div><div class="privacy-details"><h3>做什么</h3><p>只读日志 · 本地 SQLite 索引 · 审查提示 · 报告导出</p><h3>不做什么</h3><p>云同步 · 团队共享 · Agent 编排 · 强制拦截 · 代码修改</p><a href="https://github.com/amlun/agentlens#隐私与边界">查看项目边界 <span aria-hidden="true">↗</span></a></div></div></section>
+      <section class="privacy" id="privacy"><div class="wrap privacy-inner"><div><p class="eyebrow">本地与隐私</p><h2>日志留在本机，<br />Agent 照常运行。</h2><p>AgentLens 不接管你的终端或编辑器。读取本机 Codex、Claude Code 和 Cursor 日志，在本机解析与索引，不上传会话内容。</p><p class="privacy-note">Cursor 转录可能没有工具输出或退出码；这类结果会标为未知。导出报告仍可能含敏感信息，分享前请检查内容。</p></div><div class="privacy-details"><h3>做什么</h3><p>只读日志 · 本地 SQLite 索引 · 审查提示 · 报告导出</p><h3>不做什么</h3><p>云同步 · 团队共享 · Agent 编排 · 强制拦截 · 代码修改</p><a href="https://github.com/amlun/agentlens#隐私与边界">查看项目边界 <span aria-hidden="true">↗</span></a></div></div></section>
       <section class="build wrap" id="build"><div><p class="eyebrow">源码构建</p><h2>一个 Go 工程，<br />不需要前端运行时。</h2><p>桌面页面使用 MyGo 原生 Go 控件，解析与索引运行在同一进程。官网独立维护，不参与应用构建。</p><p class="detail-note">需要 Go 1.27.3 或更新版本；macOS 本地构建。</p></div><div class="code-block"><div class="code-header"><span>Terminal</span><span>本地 ad-hoc 签名构建</span></div><pre><code>git clone https://github.com/amlun/agentlens.git
 cd agentlens
 make check

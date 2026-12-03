@@ -152,6 +152,8 @@ func activityLabel(activity string) string {
 		return "进行中 · 日志状态"
 	case "ended", "completed":
 		return "已结束"
+	case "failed":
+		return "失败"
 	case "aborted":
 		return "已中止"
 	default:

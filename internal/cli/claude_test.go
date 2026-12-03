@@ -51,17 +51,18 @@ func TestWatchSelectsClaudeWhenFirstRecordFinishesAfterOpen(t *testing.T) {
 	}
 }
 
-func TestListSupportsClaudeAndDefaultIncludesBothSources(t *testing.T) {
+func TestListSupportsAllSources(t *testing.T) {
 	root := t.TempDir()
 	for name, body := range map[string]string{
 		"codex.jsonl":  `{"type":"session_meta","payload":{"session_id":"codex"}}`,
 		"claude.jsonl": `{"type":"user","sessionId":"claude","message":{"content":"Hello"}}`,
+		"cursor.jsonl": `{"role":"user","conversation_id":"cursor","message":{"content":"Hello"}}`,
 	} {
 		if err := os.WriteFile(filepath.Join(root, name), []byte(body+"\n"), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}
-	for _, source := range []string{"", "codex", "claude"} {
+	for _, source := range []string{"", "codex", "claude", "cursor"} {
 		args := []string{"list", "--root", root}
 		if source != "" {
 			args = append(args, "--source", source)
@@ -70,7 +71,7 @@ func TestListSupportsClaudeAndDefaultIncludesBothSources(t *testing.T) {
 		if code := Run(args, &out, &stderr); code != 0 {
 			t.Fatalf("source %q: %s", source, stderr.String())
 		}
-		for _, agent := range []string{"codex", "claude"} {
+		for _, agent := range []string{"codex", "claude", "cursor"} {
 			want := source == "" || source == agent
 			if strings.Contains(out.String(), agent+".jsonl") != want {
 				t.Fatalf("filter %q: %s", source, out.String())

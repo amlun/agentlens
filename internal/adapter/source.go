@@ -12,7 +12,7 @@ import (
 )
 
 // Bump when canonical decoding or source-to-operation mapping changes.
-const ParserVersion = "12"
+const ParserVersion = "14"
 
 // StreamParser is the common contract used by the watcher. New agents can
 // implement this contract without changing tailing, rendering, or analysis.
@@ -63,9 +63,14 @@ func (CodexAdapter) Match(path string, firstLine []byte) bool {
 	return false
 }
 
-func (CodexAdapter) NewParser(path string) StreamParser { return NewParser(path) }
+func (CodexAdapter) NewParser(path string) StreamParser { return NewCodexParser(path) }
 
-func Adapters() []SourceAdapter { return []SourceAdapter{ClaudeAdapter{}, CodexAdapter{}} }
+func Adapters() []SourceAdapter {
+	// Cursor and Claude both use JSONL records with message/session fields.
+	// Check Cursor first so a Cursor record carrying sessionId cannot be
+	// claimed by Claude's broader legacy metadata matcher.
+	return []SourceAdapter{CursorAdapter{}, ClaudeAdapter{}, CodexAdapter{}}
+}
 
 func selectParser(path string, firstLine []byte, candidates []SourceAdapter) (StreamParser, error) {
 	for _, candidate := range candidates {
@@ -90,7 +95,7 @@ func ParserFor(path string, firstLine []byte) (StreamParser, error) {
 		// Preserve the pre-registry Codex recovery behavior for empty files,
 		// malformed prefixes and metadata-free logs. Discovery still requires
 		// a positive format match, so unrelated JSONL files aren't listed.
-		return NewParser(path), nil
+		return NewCodexParser(path), nil
 	}
 	return parser, nil
 }

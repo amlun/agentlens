@@ -214,6 +214,25 @@ func readMeta(path string) (id, cwd, version, objective string) {
 			}
 			continue
 		}
+		if meta, ok := cursorMetadata(line, path); ok {
+			haveMeta = true
+			if meta.ID != "" {
+				id = meta.ID
+			}
+			if meta.CWD != "" {
+				cwd = meta.CWD
+			}
+			if meta.Version != "" {
+				version = meta.Version
+			}
+			if objective == "" {
+				objective = meta.Objective
+			}
+			if id != "" && cwd != "" && version != "" && objective != "" {
+				break
+			}
+			continue
+		}
 		var row struct {
 			Type    string `json:"type"`
 			Payload struct {
@@ -364,6 +383,9 @@ func lifecycleOf(line []byte) (activity, evidence string) {
 		return "", ""
 	}
 	if activity, evidence := claudeActivity(line); activity != "" {
+		return activity, evidence
+	}
+	if activity, evidence := cursorActivity(line); activity != "" {
 		return activity, evidence
 	}
 	var row struct {

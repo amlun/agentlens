@@ -37,6 +37,14 @@ func TestMatchesTimelineEvent(t *testing.T) {
 	if !matchesTimelineEvent(event, "failed", "test") {
 		t.Fatal("failure filter excluded a failed matching tool event")
 	}
+	for _, recordedFailure := range []bindings.Event{
+		{Type: "system", Record: "error"},
+		{Type: "lifecycle", Text: "task_failed"},
+	} {
+		if !matchesTimelineEvent(recordedFailure, "failed", "") {
+			t.Fatalf("failure filter excluded recorded Cursor failure: %+v", recordedFailure)
+		}
+	}
 	if matchesTimelineEvent(event, "messages", "") {
 		t.Fatal("message filter included a tool event")
 	}

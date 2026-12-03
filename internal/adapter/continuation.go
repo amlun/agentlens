@@ -31,7 +31,7 @@ func scriptCell(output string) string {
 	return ""
 }
 
-func (p *Parser) interpretOutcome(call, result model.Event) *model.ToolOutcome {
+func (p *CodexParser) interpretOutcome(call, result model.Event) *model.ToolOutcome {
 	outcome := codexResultOutcome(call, result)
 	name := codexToolName(call.Tool.Name)
 	if name != "exec" && name != "wait" {

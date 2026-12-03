@@ -1,0 +1,11 @@
+{"role":"user","message":{"content":[{"type":"text","text":"<timestamp>Monday, Nov 30, 2026, 7:13 AM (UTC+8)</timestamp>\n<user_query>\nUpdate the parser and run tests.\n</user_query>"}]}}
+{"role":"assistant","message":{"content":[{"type":"text","text":"I will inspect the parser first."},{"type":"tool_use","name":"Read","input":{"path":"internal/adapter/adapter.go"}}]}}
+{"role":"assistant","message":{"content":[{"type":"tool_use","name":"Shell","input":{"command":"go test ./internal/adapter"}}]}}
+{"role":"assistant","message":{"content":[{"type":"text","text":"The requested checks are ready to run."}]}}
+{"type":"turn_ended","status":"success"}
+{"role":"user","message":{"content":[{"type":"text","text":"<timestamp>Monday, Nov 30, 2026, 7:15 AM (UTC+8)</timestamp>\n<user_query>\nNow summarize the result.\n</user_query>"}]}}
+{"role":"assistant","message":{"content":[{"type":"text","text":"The checks have not been run in this synthetic example."}]}}
+{"type":"error","error":"Synthetic Cursor error for parser coverage."}
+{"type":"turn_ended","status":"error"}
+{"role":"user","message":{"content":[{"type":"text","text":"<user_query>\nStop this example task.\n</user_query>"}]}}
+{"type":"turn_ended","status":"aborted"}

@@ -21,12 +21,14 @@ func (a *App) monitorSummaryEventRow(c *ui.Context, event bindings.Event, select
 	mark := monitorEventOutcomeMark(event)
 	date, clock := monitorListEventTimeParts(event)
 	a.mu.RLock()
-	connected := monitorEventConnected(a.events, event)
-	recovery := monitorEventRecovery(a.session, event.ID)
-	a.mu.RUnlock()
+	connected := false
 	if len(visibleConnection) > 0 {
 		connected = visibleConnection[0] && event.TurnID != ""
+	} else {
+		connected = monitorEventConnected(a.events, event)
 	}
+	recovery := monitorEventRecovery(a.session, event.ID)
+	a.mu.RUnlock()
 	t := c.Theme()
 	button := monitorQuietButton(c.Key("event-"+event.ID), "").Role(ui.RoleOption).Label("查看事件 "+event.ID).
 		FillWidth().MinWidth(0).MinHeight(56).Padding(6, 12, 6, 10).Radius(9).AlignItems(ui.Start).
@@ -181,6 +183,12 @@ func monitorListEventSummary(event bindings.Event) string {
 			}
 			return monitorListCompactText(operation+" · "+command, monitorListSummaryLimit)
 		}
+	}
+	if strings.EqualFold(tool.Name, "web.search") {
+		if tool.Input != "" {
+			return monitorListCompactText("搜索 · "+tool.Input, monitorListSummaryLimit)
+		}
+		return "网页搜索"
 	}
 	if tool.Name != "" {
 		return "未记录摘要"

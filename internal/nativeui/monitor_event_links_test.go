@@ -38,6 +38,14 @@ func TestMonitorRecordedOutcomeMarkers(t *testing.T) {
 	}
 }
 
+func TestCursorToolRequestsDoNotImplyRecordedResults(t *testing.T) {
+	event := bindings.Event{Agent: "cursor", Type: "tool", Tool: &bindings.Tool{Name: "Shell", State: "unknown", StateEvidence: "Cursor transcript records the request only"}}
+	mark := monitorEventOutcomeMark(event)
+	if mark.Label != "结果未记录" || mark.State != "unknown" || monitorEventResultHint(event) == "" {
+		t.Fatalf("Cursor's omitted result was presented as an outcome: mark=%+v hint=%q", mark, monitorEventResultHint(event))
+	}
+}
+
 func TestMonitorRelationsUseRecordedPairAndTurn(t *testing.T) {
 	event := bindings.Event{ID: "call", TurnID: "turn-a", Type: "tool", Tool: &bindings.Tool{CallID: "synthetic-pair", ResultLine: 14}}
 	if hint := monitorEventRelationHint(event); !strings.Contains(hint, "synthetic-pair") || !strings.Contains(hint, "14") || !strings.Contains(hint, "turn-a") {

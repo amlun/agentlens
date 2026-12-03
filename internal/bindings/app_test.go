@@ -278,6 +278,8 @@ func TestSessionViewActivityFromLifecycleWithoutTurns(t *testing.T) {
 	cases := map[string][2]string{
 		"task_started":  {"started", "task_started"},
 		"task_complete": {"ended", "task_complete"},
+		"task_failed":   {"failed", "task_failed"},
+		"task_ended":    {"ended", "task_ended"},
 		"turn_aborted":  {"aborted", "turn_aborted"},
 	}
 	for text, want := range cases {
@@ -406,6 +408,9 @@ func TestEventDTOCategory(t *testing.T) {
 	}
 	if got := eventDTO(model.Event{Type: model.UserMessage, Text: "hi"}, previewLimit, model.NewPathResolver(model.Session{})); got.Tool != nil {
 		t.Fatalf("non-tool event: %+v", got)
+	}
+	if got := eventDTO(model.Event{Agent: "cursor", Type: model.UserMessage, Text: "hi"}, previewLimit, model.NewPathResolver(model.Session{})); got.Agent != "cursor" {
+		t.Fatalf("event source was dropped from DTO: %q", got.Agent)
 	}
 }
 
