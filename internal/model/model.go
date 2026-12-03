@@ -124,7 +124,7 @@ type Turn struct {
 	CWD       string
 	StartedAt time.Time
 	EndedAt   time.Time
-	Status    string // running, completed, aborted, unknown
+	Status    string // running, completed, failed, aborted, unknown
 }
 
 // Coverage counts how the adapter classified source records. Ignored

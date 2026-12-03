@@ -924,7 +924,7 @@ func matchesTimelineEvent(event bindings.Event, filter, query string) bool {
 	case "tools":
 		return event.Tool != nil
 	case "failed":
-		return event.Tool != nil && (strings.Contains(strings.ToLower(event.Tool.State), "fail") || (event.Tool.Outcome != nil && strings.Contains(strings.ToLower(event.Tool.Outcome.State), "fail")))
+		return event.Record == "error" || (event.Type == "lifecycle" && event.Text == "task_failed") || event.Tool != nil && (strings.Contains(strings.ToLower(event.Tool.State), "fail") || (event.Tool.Outcome != nil && strings.Contains(strings.ToLower(event.Tool.Outcome.State), "fail")))
 	case "messages":
 		kind := strings.ToLower(event.Type)
 		return strings.Contains(kind, "message") || strings.Contains(kind, "user") || strings.Contains(kind, "assistant")

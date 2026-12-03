@@ -79,6 +79,15 @@ func (a *App) renderTimeline(c *ui.Context) {
 		expandedClusters[key] = value
 	}
 	a.mu.RUnlock()
+	selectedTurnID := ""
+	if selectedID != "" {
+		for _, event := range events {
+			if event.ID == selectedID {
+				selectedTurnID = event.TurnID
+				break
+			}
+		}
+	}
 	queryValue := query
 	pane := ui.Column(c.Key("monitor-timeline-pane")).Label("会话时间线").Fill().MinWidth(0).Clip().Background(p.Canvas)
 	state := ui.Local(pane, "monitor-timeline-state", func() monitorTimelineState { return monitorTimelineState{collapsed: map[string]bool{}} })
@@ -207,13 +216,7 @@ func (a *App) renderTimeline(c *ui.Context) {
 			if len(session.Turns) > 1 {
 				ui.ScrollHorizontal(c).FillWidth().Height(27).Children(func() {
 					for index, turn := range session.Turns {
-						active := false
-						for _, event := range events {
-							if event.ID == selectedID && event.TurnID == turn.ID {
-								active = true
-								break
-							}
-						}
+						active := selectedTurnID != "" && selectedTurnID == turn.ID
 						monitorQuietButton(c.Key("jump-turn-"+turn.ID), fmt.Sprintf("T%d", index+1)).Padding(3, 7).Background(colorWhen(active, p.Tint, ui.Transparent)).Radius(7).TextColor(colorWhen(active, p.Accent, p.Muted)).Tooltip(turn.Objective).OnClick(func() { state.collapsed[turn.ID] = false; a.jumpToTurn(turn.ID) })
 					}
 				})
@@ -286,6 +289,10 @@ func colorText(primary, fallback string) string {
 func monitorGroupTurns(events []bindings.Event, turns []bindings.Turn) []monitorTurnGroup {
 	var groups []monitorTurnGroup
 	indices := make(map[string]int)
+	turnByID := make(map[string]int, len(turns))
+	for index := range turns {
+		turnByID[turns[index].ID] = index
+	}
 	for _, event := range events {
 		key := monitorTurnKey(event)
 		groupIndex, exists := indices[key]
@@ -293,12 +300,9 @@ func monitorGroupTurns(events []bindings.Event, turns []bindings.Turn) []monitor
 			groupIndex = len(groups)
 			indices[key] = groupIndex
 			group := monitorTurnGroup{key: key}
-			for index := range turns {
-				if turns[index].ID == event.TurnID {
-					group.turn = &turns[index]
-					group.number = index + 1
-					break
-				}
+			if index, ok := turnByID[event.TurnID]; ok {
+				group.turn = &turns[index]
+				group.number = index + 1
 			}
 			groups = append(groups, group)
 		}

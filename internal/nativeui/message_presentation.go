@@ -27,6 +27,9 @@ func monitorMessagePresentation(event bindings.Event) messagePresentation {
 	case model.ReasoningSummary:
 		return messagePresentation{"推理摘要", "reasoning", "reasoning", "reasoning"}
 	case model.SystemMessage:
+		if event.Record == "error" {
+			return messagePresentation{"Agent 错误", "warning", "warning", "notice"}
+		}
 		return messagePresentation{"系统记录", "system", "unknown", "notice"}
 	case model.ParseWarning:
 		return messagePresentation{"解析警告", "warning", "warning", "warning"}
@@ -37,6 +40,10 @@ func monitorMessagePresentation(event bindings.Event) messagePresentation {
 			label = "任务开始"
 		case "task_complete":
 			label = "任务结束"
+		case "task_failed":
+			label = "任务失败"
+		case "task_ended":
+			label = "任务已停止"
 		case "turn_aborted":
 			label = "任务中止"
 		case "compacted":
@@ -55,6 +62,9 @@ func monitorMessagePresentation(event bindings.Event) messagePresentation {
 func monitorToolPresentation(tool *bindings.Tool) messagePresentation {
 	if tool == nil {
 		return messagePresentation{"工具记录", "terminal", "unknown", "notice"}
+	}
+	if strings.EqualFold(tool.Name, "web.search") {
+		return messagePresentation{"网页搜索", "search", "assistant", "code"}
 	}
 	// Authorization is an adapter outcome, not a substring of a command or
 	// guessed metadata. It never proves the command ran or succeeded.

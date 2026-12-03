@@ -40,7 +40,7 @@ func (a *App) renderSessionSidebar(c *ui.Context) {
 		ui.Column(c).FillWidth().Padding(14, 12, 10).Gap(9).Children(func() {
 			ui.Row(c).FillWidth().Gap(7).AlignItems(ui.Center).Children(func() {
 				ui.Text(c, "会话").Grow(1).Bold().FontSize(14).TextColor(p.Text)
-				ui.Text(c, "本地").FontSize(11).TextColor(p.Muted).Tooltip("来源：本机 Codex 和 Claude Code 会话日志，只读接入。")
+				ui.Text(c, "本地").FontSize(11).TextColor(p.Muted).Tooltip("来源：本机 Codex、Claude Code 和 Cursor 会话日志，只读接入。")
 				monitorIconButton(c.Key("refresh-sessions"), "重新扫描本地会话", monitorRefresh).Disabled(loading).OnClick(a.loadSessions)
 			})
 			a.sessionSourcePicker(c, source)
@@ -71,7 +71,7 @@ func (a *App) renderSessionSidebar(c *ui.Context) {
 				return
 			}
 			if len(sessions) == 0 {
-				monitorFocusEmpty(c, "尚未发现会话", "确认本机 Codex 或 Claude Code 已生成会话日志。", 100)
+				monitorFocusEmpty(c, "尚未发现会话", "确认本机 Codex、Claude Code 或 Cursor 已生成会话日志。", 100)
 				monitorQuietButton(c.Key("empty-refresh"), "重新扫描").OnClick(a.loadSessions)
 				if errText != "" {
 					ui.Text(c, errText).Wrap().TextColor(t.Danger).FontSize(11)
@@ -270,6 +270,8 @@ func sessionStatusFor(c *ui.Context, activity string) sessionStatus {
 		status = sessionStatus{Label: "进行中", Glyph: "loader", Color: p.Accent, Weight: 600, Running: true}
 	case "ended", "completed":
 		status = sessionStatus{Label: "已结束", Glyph: "check", Color: t.Success, Weight: 400}
+	case "failed":
+		status = sessionStatus{Label: "失败", Glyph: "stop", Color: t.Danger, Weight: 600}
 	case "aborted":
 		status = sessionStatus{Label: "已中止", Glyph: "stop", Color: t.Danger, Weight: 600}
 	}

@@ -26,7 +26,7 @@ func TestAgentSourcesReflectRegisteredParsers(t *testing.T) {
 			t.Errorf("registered parser %s is absent from settings", id)
 		}
 	}
-	if !seen["claude"] || !seen["codex"] {
+	if !seen["claude"] || !seen["codex"] || !seen["cursor"] {
 		t.Fatal("supported agents missing")
 	}
 }

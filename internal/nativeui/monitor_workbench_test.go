@@ -564,7 +564,7 @@ func TestMonitorOpticalEmptyStateDoesNotClaimExecution(t *testing.T) {
 			t.Errorf("empty workbench lost guidance %q", text)
 		}
 	}
-	if !monitorReadingHasTooltip(tester, "本地", "来源：本机 Codex 和 Claude Code 会话日志，只读接入。") {
+	if !monitorReadingHasTooltip(tester, "本地", "来源：本机 Codex、Claude Code 和 Cursor 会话日志，只读接入。") {
 		t.Fatal("empty workbench lost its read-only local source tooltip")
 	}
 	tester.Advance(time.Second)

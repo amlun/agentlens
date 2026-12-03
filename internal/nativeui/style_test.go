@@ -169,6 +169,44 @@ func screenshotApp() *App {
 	return app
 }
 
+// cursorWebsiteScreenshotApp keeps public screenshots synthetic while showing
+// Cursor's actual evidence boundary: tool requests without recorded results.
+func cursorWebsiteScreenshotApp() *App {
+	app := screenshotApp()
+	app.session.Summary.Agent = "Cursor"
+	app.session.Summary.CWD = ""
+	app.session.Summary.Version = ""
+	app.session.Summary.EstimatedCostUSD = 0
+	app.session.Usage = bindings.Usage{}
+	app.session.Turns[0].Model = ""
+	app.session.Digest.VerifyPassed = 0
+	for i := range app.sessions {
+		switch i {
+		case 0:
+			app.sessions[i].Agent = "Cursor"
+			app.sessions[i].CWD = ""
+		case 1:
+			app.sessions[i].Agent = "Claude Code"
+		case 2:
+			app.sessions[i].Agent = "Codex"
+		}
+	}
+	for i := range app.events {
+		event := &app.events[i]
+		event.Agent = "cursor"
+		event.ResultRawLine = ""
+		if event.Tool == nil {
+			continue
+		}
+		event.Tool.State = "unknown"
+		event.Tool.StateEvidence = "Cursor transcript records the request only"
+		event.Tool.Output = ""
+		event.Tool.Outcome = nil
+		event.Tool.ResultLine = 0
+	}
+	return app
+}
+
 // AGENTLENS_SCREENSHOT_DIR opts into exporting the exact native views used by
 // the website. Ordinary tests never write repository assets.
 func TestExportNativeScreenshots(t *testing.T) {
@@ -185,6 +223,9 @@ func TestExportNativeScreenshots(t *testing.T) {
 	}{{"monitor", viewMonitor}, {"analytics", viewAnalytics}, {"settings", viewSettings}} {
 		for _, theme := range []string{"light", "dark"} {
 			app := screenshotApp()
+			if page.view == viewMonitor {
+				app = cursorWebsiteScreenshotApp()
+			}
 			app.view, app.theme, app.settingsPage = page.view, theme, settingsRules
 			if page.view == viewMonitor {
 				app.inspectorTab = inspectorOverview

@@ -28,6 +28,7 @@ func TestCompactListEventSummary(t *testing.T) {
 		{bindings.Event{Type: "tool", Tool: &bindings.Tool{Name: "shell", Input: `{"command":"go test ./synthetic","other":"JSON secret"}`, Output: "synthetic output secret", State: "failed"}}, "运行 · go test ./synthetic"},
 		{bindings.Event{Type: "tool", Tool: &bindings.Tool{Name: "shell", Input: "go test ./synthetic\necho synthetic second command secret"}}, "运行 · go test ./synthetic"},
 		{bindings.Event{Type: "tool", Tool: &bindings.Tool{Name: "apply_patch", Input: "*** Begin Patch\n+synthetic patch secret"}}, "补丁记录"},
+		{bindings.Event{Type: "tool", Tool: &bindings.Tool{Name: "web.search", Input: "synthetic query", Output: `{"results":[]}`}}, "搜索 · synthetic query"},
 	}
 	for _, test := range cases {
 		if got := monitorListEventSummary(test.event); got != test.want {

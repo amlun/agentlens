@@ -17,6 +17,9 @@ func monitorEventOutcomeMark(event bindings.Event) monitorOutcomeMark {
 		return monitorOutcomeMark{}
 	}
 	tool := event.Tool
+	if strings.EqualFold(event.Agent, "cursor") && tool.StateEvidence == "Cursor transcript records the request only" {
+		return monitorOutcomeMark{"结果未记录", "info", "unknown"}
+	}
 	if tool.Name == "" {
 		return monitorOutcomeMark{"未配对", "info", "unknown"}
 	}
@@ -143,6 +146,9 @@ func monitorEventConnected(events []bindings.Event, event bindings.Event) bool {
 func monitorEventResultHint(event bindings.Event) string {
 	if event.Tool != nil && event.Tool.ResultLine > 0 {
 		return fmt.Sprintf("结果见 #L%d", event.Tool.ResultLine)
+	}
+	if event.Tool != nil && strings.EqualFold(event.Agent, "cursor") && event.Tool.StateEvidence == "Cursor transcript records the request only" {
+		return "Cursor 转录只记录工具请求，没有记录工具输出；不据此判断执行成功或失败。"
 	}
 	return ""
 }
