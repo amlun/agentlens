@@ -34,6 +34,24 @@ func monitorReadingClick(t *testing.T, tester *ui.Tester, label string) {
 	tester.Advance(time.Second)
 }
 
+func TestMonitorTurnJumpButtonsExposeAccessibleNamesAndCurrentLocation(t *testing.T) {
+	app := monitorFixture()
+	app.selectedID = "request"
+	tester := ui.NewTester(app.renderTimeline, 980, 640)
+	for _, tc := range []struct {
+		name    string
+		current ui.Current
+	}{
+		{name: "定位任务 T1：Review a sanitized example", current: ui.CurrentLocation},
+		{name: "定位任务 T2：Summarize evidence", current: ui.CurrentNone},
+	} {
+		info, ok := tester.AccessByRole(ui.RoleButton, tc.name)
+		if !ok || info.Current != tc.current {
+			t.Errorf("turn control %q: exists=%v current=%v, want %v", tc.name, ok, info.Current, tc.current)
+		}
+	}
+}
+
 // Find includes clipped labels. Reach each control through the inspector's
 // actual parent viewport before clicking, rather than treating all loaded
 // evidence as simultaneously visible in a short window.

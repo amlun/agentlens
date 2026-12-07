@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/amlun/agentlens/internal/analyze"
 	"github.com/amlun/agentlens/internal/model"
@@ -173,6 +174,34 @@ bad json
 	for _, secret := range []string{"SECRET_BINARY_PAYLOAD", "SECRET_THINKING", "FUTURE_BINARY"} {
 		if bytes.Contains(all, []byte(secret)) {
 			t.Fatal("binary or redacted content leaked")
+		}
+	}
+}
+
+func TestClaudeNextUserRequestClosesPriorOpenTurnAsUnknown(t *testing.T) {
+	input := strings.Join([]string{
+		"{\"type\":\"user\",\"uuid\":\"request-one\",\"timestamp\":\"2026-12-01T10:00:00Z\",\"sessionId\":\"synthetic\",\"message\":{\"content\":\"First synthetic task\"}}",
+		"{\"type\":\"assistant\",\"uuid\":\"reply-one\",\"timestamp\":\"2026-12-01T10:00:01Z\",\"sessionId\":\"synthetic\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Partial response\"}]}}",
+		"{\"type\":\"user\",\"uuid\":\"request-two\",\"timestamp\":\"2026-12-01T10:01:00Z\",\"sessionId\":\"synthetic\",\"message\":{\"content\":\"Second synthetic task\"}}",
+		"{\"type\":\"assistant\",\"uuid\":\"reply-two\",\"timestamp\":\"2026-12-01T10:01:01Z\",\"sessionId\":\"synthetic\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Finished response\"}],\"stop_reason\":\"end_turn\"}}",
+	}, "\n")
+	s, err := Parse(strings.NewReader(input), "synthetic.jsonl")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s.Turns) != 2 {
+		t.Fatalf("got %d turns, want two: %+v", len(s.Turns), s.Turns)
+	}
+	first, second := s.Turns[0], s.Turns[1]
+	if first.ID != "request-one" || first.Status != "unknown" || first.EndedAt.Format(time.RFC3339) != "2026-12-01T10:01:00Z" {
+		t.Fatalf("prior open turn should close at next request without claiming success: %+v", first)
+	}
+	if second.ID != "request-two" || second.Status != "completed" {
+		t.Fatalf("next turn was not tracked independently: %+v", second)
+	}
+	for _, event := range s.Events {
+		if event.TurnID == first.ID && event.Type == model.Lifecycle && event.Text == "task_complete" {
+			t.Fatal("an implicit boundary must not create success lifecycle evidence")
 		}
 	}
 }

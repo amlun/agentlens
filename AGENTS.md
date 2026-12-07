@@ -2,7 +2,7 @@
 
 ## Project Structure
 
-`cmd/agentlens/` contains the CLI and MyGo desktop entry point. Core Go packages live under `internal/`: adapters parse logs, while `discover`, `session`, `tail`, `analyze`, and `store` handle discovery, loading, updates, analysis, and indexing. UI-facing operations are in `internal/bindings/`; native views are in `internal/nativeui/`. App icons live in `assets/brand/`, the static site in `website/`, documentation in `docs/`, and build helpers in `scripts/`.
+`cmd/agentlens/` contains the MyGo desktop entry point. Core Go packages live under `internal/`: adapters parse logs, while `discover`, `session`, `tail`, `analyze`, and `store` handle discovery, loading, updates, analysis, and indexing. UI-facing operations are in `internal/bindings/`; native views are in `internal/nativeui/`. App icons live in `assets/brand/`, the static site in `website/`, documentation in `docs/`, and build helpers in `scripts/`.
 
 ## Build, Test, and Development
 
@@ -13,7 +13,7 @@ Use Go 1.27.3 or later. Python 3 is used only for website packaging and utility 
 - `make build` builds a trimmed production-style executable in `.work/bin/`.
 - `make release` creates verified local arm64 and amd64 ZIPs in `build/`, replacing only those packages and cleaning intermediate apps.
 - `make package-macos PLATFORM=darwin/universal` creates an app and DMG in `.work/native/`.
-- `go run ./cmd/agentlens list` runs the CLI and lists discovered sessions.
+- `make run` starts the desktop application; the prototype CLI commands are retired.
 - `make website-package` creates the static website ZIP.
 
 Before submitting changes, run `make check` and `make build`; verify packaging changes with `make release` or `make package-macos` on macOS.
@@ -33,3 +33,7 @@ Recent commits use short imperative subjects without a type prefix (for example,
 ## Privacy
 
 AgentLens reads local session logs, which can contain prompts, commands, and file paths. Do not add real session data to fixtures, screenshots, or pull requests; use sanitized examples.
+
+## Product Roadmap
+
+For work covered by `docs/evolution-roadmap.md`, follow `.agents/skills/roadmap-maintenance/SKILL.md` and update `docs/TODO.md` in the same change when an item is completed or scope changes.

@@ -1,0 +1,7 @@
+{"type":"error","session_id":"synthetic-session","message":"Synthetic session context"}
+{"role":"user","generation_id":"synthetic-turn","session_id":"synthetic-session","message":{"content":"<user_query>Review a synthetic example</user_query>"}}
+{"role":"assistant","message":{"content":[{"type":"thinking","thinking":"Synthetic reasoning summary"}]}}
+{"role":"assistant","message":{"content":[{"type":"tool_use","name":"Shell","input":{"command":"go test ./..."}}]}}
+{malformed synthetic record
+{"role":"assistant","message":{"content":[{"type":"text","text":"Synthetic response"}]}}
+{"type":"turn_ended","status":"success"}

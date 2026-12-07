@@ -156,8 +156,8 @@ func TestSessionReportRedactsHomeAndSensitiveNames(t *testing.T) {
 			}
 		}
 	}
-	if !strings.Contains(r.Markdown, "~") || !strings.Contains(r.Markdown, "internal/app.go") {
-		t.Errorf("expected ~ and repo-relative path in redacted output:\n%s", r.Markdown)
+	if strings.Contains(r.Markdown, "internal/app.go") || !strings.Contains(r.Markdown, "已脱敏") {
+		t.Errorf("redacted output must omit all paths and explain omissions:\n%s", r.Markdown)
 	}
 	var payload map[string]any
 	if err := json.Unmarshal([]byte(r.JSON), &payload); err != nil || payload["redacted"] != true {
@@ -250,8 +250,8 @@ func TestProjectReportRedaction(t *testing.T) {
 			}
 		}
 	}
-	if !strings.Contains(r.Markdown, "internal/app.go") {
-		t.Errorf("repo-relative hotspot path missing:\n%s", r.Markdown)
+	if strings.Contains(r.Markdown, "internal/app.go") || !strings.Contains(r.Markdown, "已脱敏") {
+		t.Errorf("redacted report exposed a hotspot path:\n%s", r.Markdown)
 	}
 	// Original dashboard must stay untouched.
 	if d := dashboard(); d.Hotspots[0].Path != "/Users/alice/work/proj/internal/app.go" {

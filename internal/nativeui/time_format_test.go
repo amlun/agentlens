@@ -1,12 +1,48 @@
 package nativeui
 
 import (
+	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/amlun/agentlens/internal/bindings"
 	"github.com/egoist/mygo/ui"
 )
+
+func TestTaskTimePresentationKeepsSourceOffsetAndPrecision(t *testing.T) {
+	zone, err := time.LoadLocation("Asia/Shanghai")
+	if err != nil {
+		t.Fatal(err)
+	}
+	previous := time.Local
+	time.Local = zone
+	t.Cleanup(func() { time.Local = previous })
+	app := inspectorOverviewFixture()
+	app.session.Turns = app.session.Turns[:1]
+	app.session.Turns[0].StartedAt = "2026-12-04T01:02:03.123456789-05:00"
+	app.session.Turns[0].EndedAt = "2026-12-04T01:04:05.987654321-05:00"
+	before, _ := json.Marshal(app.session)
+	tt := ui.NewTester(func(c *ui.Context) {
+		ui.Column(c).Fill().Children(func() { app.inspectorOverviewTurns(c, app.session) })
+	}, 240, 640)
+	for _, tc := range []struct{ subject, value, label string }{
+		{"任务开始", app.session.Turns[0].StartedAt, "开始 · 2026-12-04 14:02:03"},
+		{"任务结束", app.session.Turns[0].EndedAt, "结束 · 2026-12-04 14:04:05"},
+	} {
+		info, ok := tt.Access(tc.label)
+		if !ok || !strings.Contains(info.Description, tc.value) || !strings.Contains(info.Description, "（本地）") {
+			t.Fatalf("localized task timestamp lost exact source time: %+v", info)
+		}
+		if tooltip := monitorListTimeTooltip(tc.value, tc.subject); !strings.Contains(tooltip, tc.value) {
+			t.Fatalf("tooltip lost recorded offset or nanoseconds: %q", tooltip)
+		}
+	}
+	after, _ := json.Marshal(app.session)
+	if string(before) != string(after) {
+		t.Fatal("local time presentation changed the source DTO")
+	}
+}
 
 func TestReadableTimeUsesLocalCalendarAndExistingRelativeFormat(t *testing.T) {
 	zone, err := time.LoadLocation("Asia/Shanghai")

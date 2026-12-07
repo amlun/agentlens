@@ -108,7 +108,7 @@ func TestInspectorOverviewFullSessionFactsAndDisclosure(t *testing.T) {
 	inspectorOverviewClick(t, tt, "文件影响")
 	inspectorOverviewRequireText(t, tt, "synthetic/deep/path/config.go", "读 5 · 写 2 · 删 1", "文件明细已截断；读 / 改文件计数仍来自完整会话")
 	inspectorOverviewClick(t, tt, "任务记录")
-	inspectorOverviewRequireText(t, tt, "合成早期任务目标", "合成后续任务目标", "T2 · 已中止 · 41 工具", "开始 · 2026-01-01T00:00:00Z", "结束 · 2026-01-01T00:01:00Z")
+	inspectorOverviewRequireText(t, tt, "合成早期任务目标", "合成后续任务目标", "T2 · 已中止 · 41 工具", "开始 · "+monitorListTimestamp(app.session.Turns[0].StartedAt), "结束 · "+monitorListTimestamp(app.session.Turns[0].EndedAt))
 	inspectorOverviewClick(t, tt, "未恢复失败 4 · 已恢复失败 11")
 	inspectorOverviewRequireText(t, tt, "未恢复 · 未观察到后续通过", "已恢复 · 后续有通过证据", "失败明细已截断；未恢复 / 已恢复计数仍来自完整会话")
 	after, _ := json.Marshal(app.session)
@@ -225,6 +225,47 @@ func TestInspectorOverviewEvidenceAndTurnJumps(t *testing.T) {
 			inspectorOverviewClick(t, tt, tc.label)
 			if app.selectedID != tc.want || app.detail == nil || app.detail.ID != tc.want || !app.timelinePaused {
 				t.Fatalf("wrong evidence jump: selected=%q detail=%+v paused=%t", app.selectedID, app.detail, app.timelinePaused)
+			}
+		})
+	}
+}
+
+func TestInspectorOverviewShowsSelectedTurnReviewAndJumpsToEvidence(t *testing.T) {
+	for _, width := range []int{240, 280, 360} {
+		t.Run(fmt.Sprintf("width-%d", width), func(t *testing.T) {
+			app := inspectorOverviewFixture()
+			app.session.Current = "turn-new"
+			app.session.Turns[0].Review = bindings.TurnReview{
+				Status: "verified", Summary: "早期任务有验证证据",
+				Checks: []bindings.TurnReviewCheck{{ID: "verification", Status: "verified", Title: "验证", Detail: "早期任务验证通过"}},
+			}
+			app.session.Turns[1].Review = bindings.TurnReview{
+				MessageCount: 3, Status: "missing_evidence", Summary: "任务修改后缺少验证结果",
+				Checks: []bindings.TurnReviewCheck{{
+					ID: "verification", Status: "missing_evidence", Title: "验证", Detail: "修改后没有明确成功的验证", EvidenceCount: 4,
+					Evidence: []bindings.TurnReviewEvidence{{EventID: "file-event", Line: 82}},
+				}},
+			}
+			tt := inspectorOverviewTester(app, width, 760, ui.Preferences{ReduceMotion: true})
+			inspectorOverviewRequireText(t, tt, "当前任务审查", "T2 · 3 条消息", "缺少证据", "任务修改后缺少验证结果", "修改后没有明确成功的验证", "另有 3 条相关证据")
+			if tt.HasText("早期任务有验证证据") {
+				t.Fatal("overview showed a different Turn's review")
+			}
+			inspectorOverviewClick(t, tt, "查看证据 · 第 82 行")
+			if app.selectedID != "file-event" || app.detail == nil || app.detail.ID != "file-event" {
+				t.Fatalf("review evidence did not navigate to its source: selected=%q detail=%+v", app.selectedID, app.detail)
+			}
+
+			previous := inspectorOverviewFixture()
+			previous.session.Current = "turn-new"
+			previous.session.Turns[0].Review = bindings.TurnReview{Status: "verified", Summary: "选中旧任务的审查结果"}
+			previous.session.Turns[1].Review = bindings.TurnReview{Status: "failed", Summary: "最新任务的审查结果"}
+			previous.selectedID = "first-old"
+			previous.detail = &previous.events[0]
+			previousTester := inspectorOverviewTester(previous, width, 760, ui.Preferences{ReduceMotion: true})
+			inspectorOverviewRequireText(t, previousTester, "T1", "已验证", "选中旧任务的审查结果")
+			if previousTester.HasText("最新任务的审查结果") {
+				t.Fatal("selected historical Turn showed the latest Turn's review")
 			}
 		})
 	}

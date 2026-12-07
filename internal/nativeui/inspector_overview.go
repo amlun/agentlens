@@ -30,6 +30,7 @@ func (a *App) renderInspectorOverview(c *ui.Context, session *bindings.SessionVi
 				a.inspectorSessionDirectory(c, session)
 			}
 		})
+		a.inspectorOverviewTurnReview(c, session)
 		inspectorCaption(c, "关键指标", "完整会话")
 		digest := session.Digest
 		inspectorCard(c, "metrics").Children(func() {
@@ -240,12 +241,15 @@ func (a *App) inspectorOverviewChecks(c *ui.Context, session *bindings.SessionVi
 		} else {
 			inspectorCheckRow(c, "failures", failureGlyph, inspectorStateColor(c, failureState), failures, "")
 		}
-		if session.Summary.IndexStatus == "partial" || session.Summary.IndexStatus == "failed" {
+		if session.Coverage.Records > 0 || session.Coverage.Unknown > 0 || len(session.Warnings) > 0 || session.Summary.IndexStatus == "partial" || session.Summary.IndexStatus == "failed" {
 			inspectorCardDivider(c)
-			inspectorCheckRow(c, "coverage", "warning", inspectorStateColor(c, "pending"), "部分解析 · 统计仅覆盖已识别的会话证据", "")
-		} else if session.Coverage.Unknown > 0 {
-			inspectorCardDivider(c)
-			inspectorCheckRow(c, "coverage", "info", p.Muted, fmt.Sprintf("有 %d 条未识别记录 · 检查提示中可核对解析覆盖", session.Coverage.Unknown), "")
+			label, glyph, color := fmt.Sprintf("日志解析 · 扫描 %d 条记录", session.Coverage.Records), "info", p.Muted
+			if session.Summary.IndexStatus == "partial" || session.Summary.IndexStatus == "failed" {
+				label, glyph, color = "部分解析 · 统计仅覆盖已识别的会话证据", "warning", inspectorStateColor(c, "pending")
+			} else if session.Coverage.Unknown > 0 {
+				label = fmt.Sprintf("日志解析 · %d 个未识别项", session.Coverage.Unknown)
+			}
+			inspectorDisclosureRow(c, "coverage", glyph, label, "", color, func() { inspectorParsingCoverage(c, session) })
 		}
 	})
 }
@@ -381,10 +385,10 @@ func (a *App) inspectorOverviewTurns(c *ui.Context, session *bindings.SessionVie
 				ui.Text(c, "模型 · "+turn.Model).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 			}
 			if turn.StartedAt != "" {
-				ui.Text(c, "开始 · "+turn.StartedAt).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+				ui.Text(c, "开始 · "+monitorListTimestamp(turn.StartedAt)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted).Tooltip(monitorListTimeTooltip(turn.StartedAt, "任务开始"))
 			}
 			if turn.EndedAt != "" {
-				ui.Text(c, "结束 · "+turn.EndedAt).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+				ui.Text(c, "结束 · "+monitorListTimestamp(turn.EndedAt)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted).Tooltip(monitorListTimeTooltip(turn.EndedAt, "任务结束"))
 			}
 			if turn.ID != "" {
 				monitorQuietButton(c.Key("overview-turn-jump-"+turn.ID), fmt.Sprintf("定位任务 T%d", index+1)).Padding(2, 0).Radius(3).TextColor(p.Accent).OnClick(func() { a.jumpToTurn(turn.ID) })

@@ -1,6 +1,7 @@
 package nativeui
 
 import (
+	"bytes"
 	"fmt"
 	"math"
 	"testing"
@@ -9,6 +10,44 @@ import (
 	"github.com/amlun/agentlens/internal/bindings"
 	"github.com/egoist/mygo/ui"
 )
+
+func TestTimelineRepeatedLiveSnapshotKeepsReadingPixelsAndIdle(t *testing.T) {
+	a := followFixture()
+	a.timelinePaused = true
+	tt := ui.NewTesterWith(a.renderTimeline, 620, 640, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+	tt.Advance(time.Second)
+	before := append([]byte(nil), tt.Image().Pix...)
+	push := bindings.TimelinePush{Path: a.selected, Events: append([]bindings.Event(nil), a.events...), Session: a.session}
+	for range 3 {
+		a.applyTimelinePush(push)
+		tt.Frame()
+		tt.Advance(time.Second)
+		if !bytes.Equal(before, tt.Image().Pix) || tt.FramePending() || a.timelineNewEvents != 0 {
+			t.Fatal("unchanged live snapshot changed reading pixels, unread count or idle state")
+		}
+	}
+}
+
+func TestTimelineFocusedMessageCanResumeByScrollingToTail(t *testing.T) {
+	a := followFixture()
+	tt := ui.NewTesterWith(a.renderTimeline, 620, 640, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
+	tt.Advance(time.Second)
+	if err := tt.Click("查看事件 follow-39"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Advance(time.Second)
+	if !a.timelinePaused {
+		t.Fatal("explicit message selection must pause")
+	}
+	area, _ := tt.Find("时间线阅读区")
+	tt.Scroll(area.X+area.W/2, area.Y+area.H/2, 0, -180)
+	tt.Advance(time.Second)
+	tt.Scroll(area.X+area.W/2, area.Y+area.H/2, 0, 10000)
+	tt.Advance(time.Second)
+	if a.timelinePaused || math.Abs(float64(a.timelineScroll.Y-a.timelineScroll.MaxY)) > 2 {
+		t.Fatal("message focus prevented scrolling back to live follow")
+	}
+}
 
 func followFixture() *App {
 	a := screenshotApp()

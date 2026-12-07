@@ -78,6 +78,7 @@ type App struct {
 	eventDetailTicket       uint64
 	eventDetailLoading      bool
 	eventDetailError        string
+	reviewEvidenceLocation  reviewEvidenceLocation
 	inspectorTab            int
 	timelineQuery           string
 	timelineFilter          string
@@ -159,6 +160,7 @@ type reportPreviewState struct {
 	Error      string
 	Redact     bool
 	JSON       bool
+	Format     string
 	Report     *audit.Report
 	Scope      string
 	Path       string
@@ -644,14 +646,19 @@ func (a *App) exportProjectReport(asJSON bool) {
 }
 
 func (a *App) saveReport(report audit.Report, name string, asJSON bool) error {
-	ext := ".md"
-	filter := mygo.FileFilter{Name: "Markdown", Extensions: []string{"md"}}
-	data := []byte(report.Markdown)
+	format := "markdown"
 	if asJSON {
-		ext = ".json"
-		filter = mygo.FileFilter{Name: "JSON", Extensions: []string{"json"}}
-		data = []byte(report.JSON)
+		format = "json"
 	}
+	return a.saveReportFormat(report, name, format)
+}
+
+func (a *App) saveReportFormat(report audit.Report, name, format string) error {
+	data, ext, label, err := reportExportData(report, format)
+	if err != nil {
+		return err
+	}
+	filter := mygo.FileFilter{Name: label, Extensions: []string{strings.TrimPrefix(ext, ".")}}
 	path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
 		Parent: a.window, Title: "导出审计报告", DefaultPath: name + ext,
 		Filters: []mygo.FileFilter{filter}, CreateDirectories: true,

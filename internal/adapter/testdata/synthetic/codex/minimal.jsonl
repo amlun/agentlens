@@ -1,0 +1,6 @@
+{"type":"session_meta","payload":{"session_id":"synthetic-session","cwd":"/synthetic/project"}}
+{"type":"turn_context","payload":{"turn_id":"synthetic-turn"}}
+{"timestamp":"2026-12-04T10:00:00+02:00","type":"event_msg","payload":{"type":"task_started","turn_id":"synthetic-turn"}}
+{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"text","text":"Review a synthetic example"}]}}
+{"type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"text","text":"Synthetic response"}]}}
+{"timestamp":"2026-12-04T10:00:30+02:00","type":"event_msg","payload":{"type":"task_complete","turn_id":"synthetic-turn"}}

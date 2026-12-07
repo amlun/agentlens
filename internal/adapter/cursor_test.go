@@ -130,6 +130,8 @@ func TestCursorTurnEndedStatusIsNotAlwaysSuccess(t *testing.T) {
 		`{"type":"turn_ended","status":"aborted"}`,
 		`{"role":"user","message":{"content":"<user_query>fourth</user_query>"}}`,
 		`{"type":"turn_ended","status":"future-status"}`,
+		`{"role":"user","message":{"content":"<user_query>fifth</user_query>"}}`,
+		`{"type":"turn_ended"}`,
 	}
 	for index, row := range rows {
 		if _, err := p.Feed([]byte(row), uint64(index+1)); err != nil {
@@ -140,8 +142,8 @@ func TestCursorTurnEndedStatusIsNotAlwaysSuccess(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantStatuses := []string{"completed", "failed", "aborted", "unknown"}
-	wantLifecycle := []string{"task_complete", "task_failed", "turn_aborted", "task_ended"}
+	wantStatuses := []string{"completed", "failed", "aborted", "unknown", "unknown"}
+	wantLifecycle := []string{"task_complete", "task_failed", "turn_aborted", "task_ended", "task_ended"}
 	if len(session.Turns) != len(wantStatuses) {
 		t.Fatalf("turn count = %d, want %d", len(session.Turns), len(wantStatuses))
 	}
@@ -157,6 +159,39 @@ func TestCursorTurnEndedStatusIsNotAlwaysSuccess(t *testing.T) {
 	for index := range wantStatuses {
 		if session.Turns[index].Status != wantStatuses[index] || lifecycle[index] != wantLifecycle[index] {
 			t.Fatalf("turn %d: status=%q lifecycle=%q", index, session.Turns[index].Status, lifecycle[index])
+		}
+	}
+}
+
+func TestCursorNextUserRequestClosesPriorTurnAsUnknown(t *testing.T) {
+	p := NewCursorParser(filepath.Join(t.TempDir(), "agent-transcripts", "cursor-demo", "cursor-demo.jsonl"))
+	rows := []string{
+		`{"role":"user","generation_id":"turn-one","timestamp":"2026-12-04T10:00:00Z","message":{"content":"<user_query>first task</user_query>"}}`,
+		`{"role":"assistant","generation_id":"turn-one","timestamp":"2026-12-04T10:00:01Z","message":{"content":[{"type":"text","text":"partial response"}]}}`,
+		`{"role":"user","generation_id":"turn-two","timestamp":"2026-12-04T10:01:00Z","message":{"content":"<user_query>second task</user_query>"}}`,
+	}
+	for index, row := range rows {
+		if _, err := p.Feed([]byte(row), uint64(index+1)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	session, err := p.Session()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(session.Turns) != 2 {
+		t.Fatalf("turns=%+v, want two turns", session.Turns)
+	}
+	first, second := session.Turns[0], session.Turns[1]
+	if first.ID != "turn-one" || first.Status != "unknown" || first.EndedAt.UTC().Format(time.RFC3339) != "2026-12-04T10:01:00Z" {
+		t.Fatalf("prior open turn should close at next request as unknown: %+v", first)
+	}
+	if second.ID != "turn-two" || second.Status != "unknown" || !second.EndedAt.IsZero() {
+		t.Fatalf("new turn should remain open and unknown: %+v", second)
+	}
+	for _, event := range session.Events {
+		if event.TurnID == first.ID && event.Type == model.Lifecycle && event.Text == "task_complete" {
+			t.Fatal("implicit Turn boundary must not fabricate success evidence")
 		}
 	}
 }

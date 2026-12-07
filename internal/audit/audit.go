@@ -1,8 +1,7 @@
 // Package audit renders shareable audit reports: a per-session PR summary and a
-// project-level R&D governance report, each as Markdown and JSON. Reports only
+// project-level R&D governance report, with offline sharing formats. Reports only
 // restate observed log evidence and the local heuristic guardrail verdicts;
-// with redaction on they carry no home directory, repo-external absolute path
-// or credential-looking file name.
+// with redaction on they omit source body fields and paths, and anonymize IDs.
 package audit
 
 import (
@@ -29,6 +28,8 @@ type Report struct {
 	Redacted    bool   `json:"redacted"`
 	Markdown    string `json:"markdown"`
 	JSON        string `json:"json"`
+	HTML        string `json:"html"`
+	Manifest    string `json:"manifest"`
 }
 
 const (
@@ -213,7 +214,7 @@ type jsonFile struct {
 }
 
 // BuildSessionReport renders a PR-ready Chinese audit summary of one session.
-func BuildSessionReport(s model.Session, summary session.Summary, digest analyze.Digest, eval guardrails.Evaluation, redact bool) Report {
+func buildSessionReport(s model.Session, summary session.Summary, digest analyze.Digest, eval guardrails.Evaluation, redact bool) Report {
 	cwd := s.CWD
 	if strings.TrimSpace(cwd) == "" {
 		cwd = summary.CWD
@@ -427,7 +428,7 @@ func nonNil[T any](in []T) []T {
 
 // BuildProjectReport renders the R&D governance report of a dashboard slice.
 // The dashboard is never mutated.
-func BuildProjectReport(dash store.AnalyticsDashboard, redact bool) Report {
+func buildProjectReport(dash store.AnalyticsDashboard, redact bool) Report {
 	roots := make([]string, 0, len(dash.Projects)+1)
 	for _, p := range dash.Projects {
 		roots = append(roots, p.CWD)

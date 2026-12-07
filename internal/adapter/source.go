@@ -12,7 +12,7 @@ import (
 )
 
 // Bump when canonical decoding or source-to-operation mapping changes.
-const ParserVersion = "14"
+const ParserVersion = "16"
 
 // StreamParser is the common contract used by the watcher. New agents can
 // implement this contract without changing tailing, rendering, or analysis.
@@ -100,7 +100,7 @@ func ParserFor(path string, firstLine []byte) (StreamParser, error) {
 	return parser, nil
 }
 
-// NewStreamParser is the common file-backed entry point for CLI and desktop.
+// NewStreamParser selects a streaming parser for a local session log.
 func NewStreamParser(path string) (StreamParser, error) {
 	f, err := os.Open(path)
 	if err != nil {

@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	AnalysisVersion = "5"
+	AnalysisVersion = "6"
 	// ObjectiveSessionLimit clips the session digest objective.
 	ObjectiveSessionLimit = 100
 )
@@ -99,10 +99,12 @@ func ComputeDigest(s model.Session) Digest {
 		key      string
 		family   string
 		scope    verifyScope
+		context  recoveryContext
 	}
 	var tools []toolInfo
 	files := map[string]*FileImpact{}
 	resolver := model.NewPathResolver(s)
+	directories := newWorkingDirectories(s)
 	turnSeen := map[string]map[int]struct{}{}
 	for _, event := range s.Events {
 		if event.Type != model.ToolEvent || event.Tool == nil || event.Tool.Name == "" {
@@ -117,7 +119,8 @@ func ComputeDigest(s model.Session) Digest {
 				d.VerifyPassed++
 			}
 		}
-		info := toolInfo{event: event, category: category, key: recoveryKey(event.Tool)}
+		context, _ := recoveryDirectory(directories.cwdOf(event), event)
+		info := toolInfo{event: event, category: category, key: recoveryKey(event.Tool), context: context}
 		if category == CategoryVerify {
 			info.family = verifyFamily(commandOf(event.Tool))
 			if info.family != "" {
@@ -171,13 +174,20 @@ func ComputeDigest(s model.Session) Digest {
 	// Failure recovery. A later succeeded event resolves an earlier failure only
 	// for the exact same normalized command, or for a same-family verify run
 	// that is repo-wide (a superset) or names the same target package/path.
-	succeeded := successIndex{byKey: map[string][]int{}, repoWide: map[string][]int{}, byTarget: map[string][]int{}}
+	// Both requests must share a working directory. Explicit directory-changing
+	// shell requests also require an identical command; their scope is unknown.
+	succeeded := map[recoveryContext]successIndex{}
 	lastVerifyPass := -1
 	for i, info := range tools {
-		if !operationSucceeded(info.event) || (info.category == CategoryVerify && !executionSucceeded(info.event)) {
+		if toolStillRunning(info.event.Tool) || !operationSucceeded(info.event) || (info.category == CategoryVerify && !executionSucceeded(info.event)) {
 			continue
 		}
-		succeeded.add(i, info.key, info.family, info.scope)
+		idx, exists := succeeded[info.context]
+		if !exists {
+			idx = successIndex{byKey: map[string][]int{}, repoWide: map[string][]int{}, byTarget: map[string][]int{}}
+			succeeded[info.context] = idx
+		}
+		idx.add(i, info.key, info.family, info.scope)
 		if info.category == CategoryVerify {
 			lastVerifyPass = i
 		}
@@ -201,7 +211,7 @@ func ComputeDigest(s model.Session) Digest {
 			ToolName: event.Tool.Name, Command: displayCommand(event.Tool), Category: info.category,
 			Evidence: event.Tool.StateEvidence, Line: event.Source.Line,
 		}
-		best := succeeded.firstAfter(i, info.key, info.family, info.scope)
+		best := succeeded[info.context].firstAfter(i, info.key, info.family, info.scope)
 		if best >= 0 {
 			by := tools[best].event
 			failure.Resolved = true

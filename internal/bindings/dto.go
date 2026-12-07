@@ -90,7 +90,36 @@ type Turn struct {
 	EndedAt   string      `json:"endedAt,omitempty"`
 	// FirstEventID is the first timeline event of this turn, used to jump to
 	// a turn that is not in the loaded window.
-	FirstEventID string `json:"firstEventId,omitempty"`
+	FirstEventID string     `json:"firstEventId,omitempty"`
+	Review       TurnReview `json:"review"`
+}
+
+// TurnReview is the evidence-backed review for exactly one task turn.
+type TurnReview struct {
+	MessageCount      int                      `json:"messageCount"`
+	Status            string                   `json:"status"`
+	Summary           string                   `json:"summary"`
+	Checks            []TurnReviewCheck        `json:"checks"`
+	FileCount         int                      `json:"fileCount"`
+	Files             []TurnReviewFile         `json:"files,omitempty"`
+	VerificationCount int                      `json:"verificationCount"`
+	Verifications     []TurnReviewVerification `json:"verifications,omitempty"`
+	OperationCount    int                      `json:"operationCount"`
+	Operations        []TurnReviewOperation    `json:"operations,omitempty"`
+}
+
+type TurnReviewCheck struct {
+	ID            string               `json:"id"`
+	Status        string               `json:"status"`
+	Title         string               `json:"title"`
+	Detail        string               `json:"detail"`
+	EvidenceCount int                  `json:"evidenceCount"`
+	Evidence      []TurnReviewEvidence `json:"evidence,omitempty"`
+}
+
+type TurnReviewEvidence struct {
+	EventID string `json:"eventId"`
+	Line    uint64 `json:"line"`
 }
 
 // TurnFailure is a failed tool in the current turn. It points at the event
@@ -367,6 +396,10 @@ func sessionViewWithRules(s model.Session, summary SessionSummary, rules []guard
 		view.Summary.Path = s.Path
 	}
 	counts := map[string]*turnFacts{}
+	reviews := make(map[string]analyze.TurnReview, len(s.Turns))
+	for _, review := range analyze.ComputeTurnReviews(s) {
+		reviews[review.TurnID] = review
+	}
 	resolver := model.NewPathResolver(s)
 	firstEvent := map[string]string{}
 	objectives := map[string]string{}
@@ -423,7 +456,7 @@ func sessionViewWithRules(s model.Session, summary SessionSummary, rules []guard
 			Tools: facts.tools, Failed: facts.failed, Paths: len(facts.touches), Touches: facts.touches, Failures: failures,
 			StartedAt: formatTime(turn.StartedAt), EndedAt: formatTime(turn.EndedAt),
 			FirstEventID: firstEvent[turn.ID],
-			Objective:    objectives[turn.ID], Phases: facts.phases,
+			Objective:    objectives[turn.ID], Phases: facts.phases, Review: turnReviewDTO(reviews[turn.ID]),
 		})
 		view.Current = turn.ID
 	}
@@ -488,6 +521,27 @@ func sessionViewWithRules(s model.Session, summary SessionSummary, rules []guard
 		view.Summary.Objective = analyze.FirstObjective(s.Events, summaryObjectiveLimit)
 	}
 	return view, digest, eval
+}
+
+func turnReviewDTO(review analyze.TurnReview) TurnReview {
+	out := TurnReview{MessageCount: review.MessageCount, Status: string(review.Status), Summary: review.Summary}
+	populateTurnReviewDetails(&out, review)
+	if len(review.Checks) > 0 {
+		out.Checks = make([]TurnReviewCheck, 0, len(review.Checks))
+	}
+	for _, check := range review.Checks {
+		item := TurnReviewCheck{
+			ID: check.ID, Status: string(check.Status), Title: check.Title, Detail: check.Detail, EvidenceCount: check.EvidenceCount,
+		}
+		if len(check.Evidence) > 0 {
+			item.Evidence = make([]TurnReviewEvidence, 0, len(check.Evidence))
+		}
+		for _, evidence := range check.Evidence {
+			item.Evidence = append(item.Evidence, TurnReviewEvidence{EventID: evidence.EventID, Line: evidence.Line})
+		}
+		out.Checks = append(out.Checks, item)
+	}
+	return out
 }
 
 // abbreviateEvaluation shortens the home directory in user-visible text.
@@ -724,7 +778,7 @@ func formatTime(value time.Time) string {
 	if value.IsZero() {
 		return ""
 	}
-	return value.Format(time.RFC3339)
+	return value.Format(time.RFC3339Nano)
 }
 
 func abbreviate(value string) string {

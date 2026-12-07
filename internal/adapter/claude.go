@@ -271,11 +271,24 @@ func (p *ClaudeParser) message(r, msg record, ts time.Time, apiError bool) {
 }
 
 func (p *ClaudeParser) start(r record, ts time.Time) {
+	p.closeUnknown(ts)
 	id := first(str(r["uuid"]), fmt.Sprintf("claude-turn:%d", p.source.Line))
 	p.currentTurn = id
 	p.turns[id] = len(p.session.Turns)
 	p.session.Turns = append(p.session.Turns, model.Turn{ID: id, RootID: id, CWD: p.session.CWD, StartedAt: ts, Status: "running"})
 	p.emit(model.Lifecycle, "task_started", "user/turn_start", ts, nil)
+}
+
+// A new Claude user request establishes the next Turn boundary, but it does
+// not prove how the prior Turn ended. Close a still-open Turn as unknown so
+// it cannot remain falsely active or be reported as completed.
+func (p *ClaudeParser) closeUnknown(ts time.Time) {
+	i, ok := p.turns[p.currentTurn]
+	if !ok || p.session.Turns[i].Status != "running" {
+		return
+	}
+	p.session.Turns[i].Status = "unknown"
+	p.session.Turns[i].EndedAt = ts
 }
 
 func (p *ClaudeParser) ensureTurn(r record, ts time.Time) {

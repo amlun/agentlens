@@ -7,16 +7,14 @@ WEBSITE_OUTPUT ?= .work/website/AgentLens-website.zip
 PLATFORM ?= darwin/arm64,darwin/amd64
 ARCHITECTURES ?= arm64 amd64
 VERSION ?= 0.1.0
-ARGS ?=
 
 .DEFAULT_GOAL := help
-.PHONY: help dev run cli test vet fmt-check check scripts-test build release native-build package-macos macos-artifacts website-check website-package
+.PHONY: help dev run test vet fmt-check check scripts-test build release native-build package-macos macos-artifacts website-check website-package
 
 help:
 	@printf '%s\n' \
 	  'make dev                  Run the MyGo desktop development server (Bun or Node >=22.6)' \
 	  'make run                  Run the native Go desktop app' \
-	  'make cli ARGS="list"      Run a CLI command' \
 	  'make test                 Run all Go tests' \
 	  'make check                Check gofmt, vet and offline packaging tests' \
 	  'make scripts-test         Run offline packaging/config/signature tests' \
@@ -34,9 +32,6 @@ dev:
 
 run:
 	$(GO) run ./cmd/agentlens
-
-cli:
-	$(GO) run ./cmd/agentlens $(ARGS)
 
 test:
 	$(GO) test ./...

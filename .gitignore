@@ -57,5 +57,13 @@ go.work.sum
 .cursor/
 /.manus/
 
-# Local design and verification notes
+# Local design and verification notes. Track only the active product plan.
 /docs/
+!/docs/
+/docs/*
+!/docs/evolution-roadmap.md
+!/docs/TODO.md
+!/docs/log-formats.md
+!/docs/cli-migration.md
+!/docs/share-package.md
+!/docs/performance.md

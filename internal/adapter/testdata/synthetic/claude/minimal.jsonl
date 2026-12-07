@@ -1,0 +1,2 @@
+{"type":"user","uuid":"synthetic-turn","sessionId":"synthetic-session","cwd":"/synthetic/project","timestamp":"2026-12-04T10:00:00+02:00","message":{"content":"Review a synthetic example"}}
+{"type":"assistant","uuid":"synthetic-reply","sessionId":"synthetic-session","timestamp":"2026-12-04T10:00:30+02:00","message":{"content":[{"type":"text","text":"Synthetic response"}],"stop_reason":"end_turn"}}

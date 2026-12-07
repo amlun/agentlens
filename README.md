@@ -10,7 +10,7 @@
   <a href="LICENSE">MIT</a>
 </p>
 
-用 Go 和 [MyGo](https://github.com/egoist/mygo) 写的本机会话查看器，支持 Codex、Claude Code 和 Cursor。支持 macOS 13+，默认读取 `~/.codex/sessions`、`~/.claude/projects`（支持 `CLAUDE_CONFIG_DIR`）和 `~/.cursor/projects`。只读日志，不上传会话内容。Cursor 日志不一定包含工具输出或命令退出码，AgentLens 不会据此推断执行结果。
+用 Go 和 [MyGo](https://github.com/egoist/mygo) 写的本机会话查看器，支持 Codex、Claude Code 和 Cursor。支持 macOS 13+，默认读取 `~/.codex/sessions`、`~/.claude/projects`（支持 `CLAUDE_CONFIG_DIR`）和 `~/.cursor/projects`。只读日志，不上传会话内容。当前支持的 Cursor transcript 缺少工具输出和命令退出码，执行结果保留未知；Hooks / SDK 是独立的数据来源，详见[日志格式与解析边界](docs/log-formats.md)。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="website/assets/monitor-dark.png">
@@ -40,16 +40,5 @@ make release      # 在 build/ 生成 Apple Silicon 和 Intel ZIP
 ```
 
 本地包使用 ad-hoc 签名，未经 Apple 公证。正式发布见 [发布指南](.github/RELEASING.md)，官网部署见 [website/README.md](website/README.md)。
-
-## 命令行
-
-```sh
-go run ./cmd/agentlens list
-go run ./cmd/agentlens list --source claude
-go run ./cmd/agentlens list --source cursor
-go run ./cmd/agentlens inspect /path/to/rollout.jsonl
-go run ./cmd/agentlens watch /path/to/rollout.jsonl
-go run ./cmd/agentlens --help
-```
 
 分享截图或报告前，请检查是否包含提示词、命令、路径等私人信息。

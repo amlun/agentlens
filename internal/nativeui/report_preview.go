@@ -14,10 +14,8 @@ func reportPreviewText(state reportPreviewState) (string, bool) {
 	if state.Loading || state.Error != "" || state.Report == nil || state.Report.Redacted != state.Redact {
 		return "", false
 	}
-	if state.JSON {
-		return state.Report.JSON, state.Report.JSON != ""
-	}
-	return state.Report.Markdown, state.Report.Markdown != ""
+	content, _, _, err := reportExportData(*state.Report, reportSelectedFormat(state))
+	return string(content), err == nil && len(content) > 0
 }
 
 // reportPreview only builds the overlay; the workbench remains mounted beneath
@@ -60,23 +58,27 @@ func (a *App) reportPreview(c *ui.Context) {
 				ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() { designGlyph(c, "back", 15, p.Muted); ui.Text(c, "返回").FontSize(12) })
 			})
 		})
-		notice := "分享前请核对提示词、命令和代码片段；脱敏不会删除这些正文。"
+		notice := "脱敏开启：省略提示词、命令、输出、路径和敏感文件名；保留状态、退出码、计数和来源行。"
 		noticeColor := p.Muted
 		if !state.Redact {
-			notice = "脱敏已关闭，报告含绝对路径与敏感文件名。" + notice
+			notice = "脱敏已关闭，报告包含原文。分享前请核对提示词、命令、输出、路径和敏感文件名。"
 			noticeColor = t.Warning
 		}
 		ui.Text(c, notice).FillWidth().Wrap().FontSize(12).TextColor(noticeColor)
 		ui.Row(c).Wrap().Gap(10).AlignItems(ui.Center).Children(func() {
 			redacted := state.Redact
-			if ui.Checkbox(c.Key("report-redact"), &redacted, "脱敏路径与敏感文件名").Tooltip("隐藏个人主目录、工作区外路径和敏感文件名；不删除提示词、命令或代码正文。").Disabled(state.Loading).Changed() {
+			if ui.Checkbox(c.Key("report-redact"), &redacted, "脱敏后分享").Tooltip("省略提示词、命令、输出、路径和敏感文件名；关闭后保留原文。").Disabled(state.Loading).Changed() {
 				a.rebuildReport(redacted)
 			}
 			ui.Spacer(c)
-			ui.Row(c).Gap(2).Padding(3).Border(1, t.Border).Radius(t.Radius).Children(func() {
-				for index, label := range []string{"Markdown", "JSON"} {
-					button := auditTextButton(c, "report-format-"+label, label).OnClick(func() { a.mu.Lock(); a.report.JSON = index == 1; a.mu.Unlock() })
-					if state.JSON == (index == 1) {
+			ui.Row(c).Wrap().Gap(2).Padding(3).Border(1, t.Border).Radius(t.Radius).Children(func() {
+				for _, option := range []struct{ label, format string }{{"Markdown", "markdown"}, {"JSON", "json"}, {"HTML", "html"}, {"证据清单", "manifest"}} {
+					button := auditTextButton(c, "report-format-"+option.format, option.label).OnClick(func() {
+						a.mu.Lock()
+						a.report.Format, a.report.JSON = option.format, option.format == "json"
+						a.mu.Unlock()
+					})
+					if reportSelectedFormat(state) == option.format {
 						button.Background(t.Selection).TextColor(t.Accent)
 					}
 				}
@@ -116,7 +118,7 @@ func (a *App) reportPreview(c *ui.Context) {
 		}
 		ui.TextArea(c.Key("report-content"), &content).Label("报告全文预览").ReadOnly(true).Grow(1).FillWidth().MinHeight(80).FontSize(12).Background(t.Background).Border(1, p.Rim).Radius(12)
 		if ready {
-			ui.Text(c, "生成时间："+state.Report.GeneratedAt).Wrap().TextColor(t.TextMuted).FontSize(12)
+			ui.Text(c, "生成时间："+monitorListTimestamp(state.Report.GeneratedAt)).Wrap().TextColor(t.TextMuted).FontSize(12).Tooltip(monitorListTimeTooltip(state.Report.GeneratedAt, "生成"))
 		}
 		ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
 			ui.Spacer(c)
@@ -126,7 +128,10 @@ func (a *App) reportPreview(c *ui.Context) {
 				if state.Scope == "project" {
 					name = "agentlens-project-audit"
 				}
-				a.reportResult(a.saveReport(*state.Report, name, state.JSON))
+				a.reportResult(a.saveReportFormat(*state.Report, name, reportSelectedFormat(state)))
+			})
+			ui.Button(c.Key("export-share-package"), "导出分享包").Disabled(!ready || state.Report == nil || state.Report.HTML == "" || state.Report.Manifest == "").Tooltip("ZIP 包含 Markdown、JSON、HTML 和证据清单，不含原始日志。").OnClick(func() {
+				a.reportResult(a.saveReportFormat(*state.Report, "agentlens-evidence", "zip"))
 			})
 		})
 	})
