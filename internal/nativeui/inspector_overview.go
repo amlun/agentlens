@@ -30,7 +30,6 @@ func (a *App) renderInspectorOverview(c *ui.Context, session *bindings.SessionVi
 				a.inspectorSessionDirectory(c, session)
 			}
 		})
-		a.inspectorOverviewTurnReview(c, session)
 		inspectorCaption(c, "关键指标", "完整会话")
 		digest := session.Digest
 		inspectorCard(c, "metrics").Children(func() {
@@ -131,32 +130,6 @@ func inspectorUsageBar(c *ui.Context, usage bindings.Usage) {
 
 func inspectorOverviewRule(c *ui.Context) {
 	ui.Box(c).FillWidth().Height(1).Background(designPalette(c).Rim)
-}
-
-// Deliberately not ui.Collapsible: a quiet, wrapping header works at narrow
-// inspector widths and does not introduce an animated content height.
-func inspectorOverviewDisclosure(c *ui.Context, key, title, note string, content func()) {
-	p := designPalette(c)
-	box := ui.Column(c.Key("overview-disclosure-" + key)).FillWidth().MinWidth(0).Gap(8)
-	open := ui.Local(box, "open", func() bool { return false })
-	box.Children(func() {
-		monitorQuietButton(c.Key("overview-toggle-"+key), "").Label(title).FillWidth().MinWidth(0).Padding(3, 0).Radius(3).OnClick(func() { *open = !*open }).Children(func() {
-			ui.Row(c).FillWidth().MinWidth(0).Gap(6).AlignItems(ui.Center).Children(func() {
-				icon := monitorChevronRight
-				if *open {
-					icon = monitorChevronDown
-				}
-				ui.Icon(c, icon).Size(12, 12).Shrink(0).TextColor(p.Muted)
-				ui.Text(c, title).Grow(1).MinWidth(0).Wrap().FontSize(13).TextColor(p.Text)
-				if note != "" {
-					ui.Text(c, note).Shrink(0).FontSize(11).TextColor(p.Muted)
-				}
-			})
-		})
-		if *open {
-			ui.Column(c.Key("overview-disclosed-" + key)).FillWidth().MinWidth(0).Gap(8).Children(content)
-		}
-	})
 }
 
 func (a *App) inspectorOverviewObjective(c *ui.Context, session *bindings.SessionView) {

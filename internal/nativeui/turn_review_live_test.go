@@ -24,13 +24,14 @@ func turnReviewLivePush(app *App, index int, status, summary string) {
 	snapshot := *app.session
 	snapshot.Turns = append([]bindings.Turn(nil), app.session.Turns...)
 	snapshot.Turns[1].Review = bindings.TurnReview{MessageCount: 33 + index, Status: status, Summary: summary}
+	snapshot.Usage.Output++
 	app.applyTimelinePush(bindings.TimelinePush{
 		Path: app.selected, Session: &snapshot,
 		Events: []bindings.Event{{ID: fmt.Sprintf("review-live-%d", index), TurnID: "turn-2", Sequence: uint64(65 + index), Line: uint64(65 + index), Type: "assistant", Text: fmt.Sprintf("合成尾部追加消息 %d", index)}},
 	})
 }
 
-func TestTurnReviewLivePushPreservesHistoricalReadingAndFocus(t *testing.T) {
+func TestInspectorOverviewLivePushPreservesHistoricalReadingAndFocus(t *testing.T) {
 	for _, width := range []int{580, 960} {
 		t.Run(fmt.Sprintf("width-%d", width), func(t *testing.T) {
 			app := turnReviewLiveFixture()
@@ -42,7 +43,7 @@ func TestTurnReviewLivePushPreservesHistoricalReadingAndFocus(t *testing.T) {
 				app.applyWorkbenchTheme(c)
 				ui.Row(c).Fill().Children(func() {
 					ui.Column(c.Key("review-live-timeline")).Grow(1).MinWidth(0).FillHeight().Children(func() { app.renderTimeline(c) })
-					ui.Scroll(c.Key("review-live-overview")).Label("合成审查阅读区").Width(inspectorWidth).FillHeight().Padding(12).Children(func() { app.renderInspectorOverview(c, app.session) })
+					ui.Scroll(c.Key("review-live-overview")).Label("合成总览阅读区").Width(inspectorWidth).FillHeight().Padding(12).Children(func() { app.renderInspectorOverview(c, app.session) })
 				})
 			}, width, 640, ui.TesterOptions{Preferences: ui.Preferences{ReduceMotion: true}})
 			turnReviewTabTo(t, tt, "定位任务 T1：Review a sanitized example")
@@ -77,8 +78,8 @@ func TestTurnReviewLivePushPreservesHistoricalReadingAndFocus(t *testing.T) {
 				turnReviewLivePush(app, index, status, latestSummary)
 				tt.Frame()
 				tt.Advance(time.Second)
-				if !tt.HasText("合成历史任务已有验证证据") || tt.HasText(latestSummary) {
-					t.Fatal("live update replaced the selected historical task review")
+				if tt.HasText("当前任务审查") || tt.HasText("合成历史任务已有验证证据") || tt.HasText(latestSummary) {
+					t.Fatal("live update restored the removed task review")
 				}
 				search, ok = tt.Access("搜索事件")
 				if !ok || !search.Focused || !tt.Focused("搜索事件") || math.Abs(float64(app.timelineScroll.Y-y)) > .5 || app.selectedID != selected || !reflect.DeepEqual(app.detail, &detail) || !app.timelinePaused {
@@ -102,25 +103,25 @@ func TestTurnReviewLivePushPreservesHistoricalReadingAndFocus(t *testing.T) {
 	}
 }
 
-func TestTurnReviewLivePushUpdatesLatestWithoutSelection(t *testing.T) {
+func TestInspectorOverviewLivePushUpdatesSessionMetricsWithoutTurnReview(t *testing.T) {
 	for _, width := range []int{240, 340} {
 		t.Run(fmt.Sprintf("width-%d", width), func(t *testing.T) {
 			app := turnReviewLiveFixture()
+			app.session.Usage = bindings.Usage{Input: 120, Output: 30, Basis: "synthetic_snapshot"}
 			tt := inspectorOverviewTester(app, width, 640, ui.Preferences{ReduceMotion: true})
-			previousSummary := "合成最新任务等待结果"
+			inspectorOverviewRequireText(t, tt, "150")
 			for index, status := range []string{"failed", "waiting", "verified"} {
 				summary := fmt.Sprintf("合成最新任务结论 %d", index)
 				turnReviewLivePush(app, index, status, summary)
 				tt.Frame()
 				tt.Advance(time.Second)
-				label, _, _ := turnReviewStatusAppearance(status)
-				if app.selectedID != "" || app.detail != nil || !tt.HasText(summary) || !tt.HasText(label) || tt.HasText(previousSummary) || tt.HasText("合成历史任务已有验证证据") {
-					t.Fatal("unselected overview did not follow the latest task review")
+				inspectorOverviewRequireText(t, tt, "关键指标", "Token 总量", fmt.Sprint(151+index))
+				if app.selectedID != "" || app.detail != nil || tt.HasText("当前任务审查") || tt.HasText(summary) || tt.HasText("合成历史任务已有验证证据") {
+					t.Fatal("live session metrics restored task review or changed selection")
 				}
 				if tt.FramePending() {
 					t.Fatal("latest review update left repeated frames pending")
 				}
-				previousSummary = summary
 			}
 		})
 	}

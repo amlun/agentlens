@@ -75,7 +75,6 @@ type App struct {
 	eventDetailTicket       uint64
 	eventDetailLoading      bool
 	eventDetailError        string
-	reviewEvidenceLocation  reviewEvidenceLocation
 	inspectorTab            int
 	timelineQuery           string
 	timelineFilter          string

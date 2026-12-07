@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/amlun/agentlens/internal/bindings"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -80,37 +79,6 @@ func TestTurnJumpKeyboardActivation(t *testing.T) {
 				}
 				if current, ok := tt.AccessByRole(ui.RoleButton, target.label); !ok || current.Current != ui.CurrentLocation {
 					t.Fatalf("keyboard task jump did not update accessible current location: %+v", current)
-				}
-			}
-		})
-	}
-}
-
-func TestTurnReviewKeyboardActivation(t *testing.T) {
-	for _, width := range []int{240, 340} {
-		t.Run(fmt.Sprintf("width-%d", width), func(t *testing.T) {
-			app := inspectorOverviewFixture()
-			app.session.Current = "turn-new"
-			app.session.Turns[1].Review = bindings.TurnReview{
-				MessageCount: 2, Status: "missing_evidence", Summary: "合成任务缺少验证结果",
-				Checks: []bindings.TurnReviewCheck{{
-					ID: "verification", Status: "missing_evidence", Title: "验证", Detail: "合成验证证据", EvidenceCount: 1,
-					Evidence: []bindings.TurnReviewEvidence{{EventID: "file-event", Line: 82}},
-				}},
-			}
-			tt := inspectorOverviewTester(app, width, 600, ui.Preferences{ReduceMotion: true})
-			for _, target := range []struct {
-				label, eventID string
-				key            ui.Key
-			}{
-				{"定位任务", "first-new", ui.KeyEnter},
-				{"查看证据 · 第 82 行", "file-event", ui.KeySpace},
-			} {
-				info := turnReviewTabTo(t, tt, target.label)
-				turnReviewAssertFocusRing(t, tt, info)
-				tt.Key(0, target.key)
-				if app.selectedID != target.eventID || app.detail == nil || app.detail.ID != target.eventID || app.detail.TurnID != "turn-new" || !app.timelinePaused {
-					t.Fatalf("keyboard review link selected wrong evidence: selected=%q detail=%+v paused=%t", app.selectedID, app.detail, app.timelinePaused)
 				}
 			}
 		})

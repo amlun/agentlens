@@ -230,7 +230,7 @@ func TestInspectorOverviewEvidenceAndTurnJumps(t *testing.T) {
 	}
 }
 
-func TestInspectorOverviewShowsSelectedTurnReviewAndJumpsToEvidence(t *testing.T) {
+func TestInspectorOverviewOmitsTurnReview(t *testing.T) {
 	for _, width := range []int{240, 280, 360} {
 		t.Run(fmt.Sprintf("width-%d", width), func(t *testing.T) {
 			app := inspectorOverviewFixture()
@@ -241,31 +241,35 @@ func TestInspectorOverviewShowsSelectedTurnReviewAndJumpsToEvidence(t *testing.T
 			}
 			app.session.Turns[1].Review = bindings.TurnReview{
 				MessageCount: 3, Status: "missing_evidence", Summary: "任务修改后缺少验证结果",
+				FileCount: 1, VerificationCount: 1, OperationCount: 1,
 				Checks: []bindings.TurnReviewCheck{{
 					ID: "verification", Status: "missing_evidence", Title: "验证", Detail: "修改后没有明确成功的验证", EvidenceCount: 4,
 					Evidence: []bindings.TurnReviewEvidence{{EventID: "file-event", Line: 82}},
 				}},
 			}
+			before, _ := json.Marshal(app.session)
 			tt := inspectorOverviewTester(app, width, 760, ui.Preferences{ReduceMotion: true})
-			inspectorOverviewRequireText(t, tt, "当前任务审查", "T2 · 3 条消息", "缺少证据", "任务修改后缺少验证结果", "修改后没有明确成功的验证", "另有 3 条相关证据")
-			if tt.HasText("早期任务有验证证据") {
-				t.Fatal("overview showed a different Turn's review")
+			for _, selected := range []int{-1, 0, 1} {
+				if selected >= 0 {
+					app.selectedID, app.detail = app.events[selected].ID, &app.events[selected]
+				}
+				tt.Frame()
+				inspectorOverviewRequireText(t, tt, "任务目标", "关键指标", "检查结论", "任务记录", "75%", "150", "变更后未验证")
+				for _, removed := range []string{
+					"当前任务审查", "T2 · 3 条消息", "早期任务有验证证据", "任务修改后缺少验证结果", "修改后没有明确成功的验证",
+					"定位任务", "查看证据 · 第 82 行", "本任务文件", "验证记录", "调用与重试",
+				} {
+					if tt.HasText(removed) {
+						t.Errorf("overview retained removed task review %q for selection %d", removed, selected)
+					}
+					if _, ok := tt.AccessByRole(ui.RoleButton, removed); ok {
+						t.Errorf("overview retained removed task review control %q", removed)
+					}
+				}
 			}
-			inspectorOverviewClick(t, tt, "查看证据 · 第 82 行")
-			if app.selectedID != "file-event" || app.detail == nil || app.detail.ID != "file-event" {
-				t.Fatalf("review evidence did not navigate to its source: selected=%q detail=%+v", app.selectedID, app.detail)
-			}
-
-			previous := inspectorOverviewFixture()
-			previous.session.Current = "turn-new"
-			previous.session.Turns[0].Review = bindings.TurnReview{Status: "verified", Summary: "选中旧任务的审查结果"}
-			previous.session.Turns[1].Review = bindings.TurnReview{Status: "failed", Summary: "最新任务的审查结果"}
-			previous.selectedID = "first-old"
-			previous.detail = &previous.events[0]
-			previousTester := inspectorOverviewTester(previous, width, 760, ui.Preferences{ReduceMotion: true})
-			inspectorOverviewRequireText(t, previousTester, "T1", "已验证", "选中旧任务的审查结果")
-			if previousTester.HasText("最新任务的审查结果") {
-				t.Fatal("selected historical Turn showed the latest Turn's review")
+			after, _ := json.Marshal(app.session)
+			if string(before) != string(after) {
+				t.Fatal("overview modified task analysis data")
 			}
 		})
 	}

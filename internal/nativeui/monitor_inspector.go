@@ -82,10 +82,6 @@ func (a *App) monitorEventSource(c *ui.Context, event bindings.Event) {
 	p := designPalette(c)
 	box := ui.Column(c.Key("event-source-box")).FillWidth().MinWidth(0)
 	open := ui.Local(box, "source-open", func() bool { return false })
-	reviewRequest := ui.Local(box, "review-source-request", func() uint64 { return 0 })
-	if location := a.reviewSourceLocation(event.ID); location.Pending && location.Request != *reviewRequest {
-		*open, *reviewRequest = true, location.Request
-	}
 	box.Children(func() {
 		monitorQuietButton(c.Key("event-source-"+event.ID), "").Label("来源原始证据").FillWidth().MinHeight(38).Padding(8, inspectorCardPadding).Radius(0).OnClick(func() { *open = !*open }).Children(func() {
 			ui.Row(c).FillWidth().Gap(9).AlignItems(ui.Center).Children(func() {
@@ -119,7 +115,7 @@ func (a *App) monitorEventSource(c *ui.Context, event bindings.Event) {
 			if path != "" {
 				a.inspectorCodeEvidence(c, "源日志路径", path)
 			}
-			a.reviewSourceEvidence(c, event.ID, event.Line, fmt.Sprintf("来源日志 · 第 %d 行", event.Line), event.RawLine)
+			a.inspectorCodeEvidence(c, fmt.Sprintf("来源日志 · 第 %d 行", event.Line), event.RawLine)
 			if event.RawLine == "" {
 				ui.Text(c, "当前事件没有可展示的日志原文。").FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 			}
@@ -128,11 +124,11 @@ func (a *App) monitorEventSource(c *ui.Context, event bindings.Event) {
 				if event.Tool != nil && event.Tool.ResultLine > 0 {
 					line = event.Tool.ResultLine
 				}
-				a.reviewSourceEvidence(c, event.ID, line, fmt.Sprintf("结果日志 · 第 %d 行", line), event.ResultRawLine)
+				a.inspectorCodeEvidence(c, fmt.Sprintf("结果日志 · 第 %d 行", line), event.ResultRawLine)
 			}
 			for index, evidence := range event.EvidenceRawLines {
 				ui.Column(c.Key(fmt.Sprintf("raw-evidence-%d", index))).FillWidth().Children(func() {
-					a.reviewSourceEvidence(c, event.ID, evidence.Line, fmt.Sprintf("关联证据 · 第 %d 行", evidence.Line), evidence.RawLine)
+					a.inspectorCodeEvidence(c, fmt.Sprintf("关联证据 · 第 %d 行", evidence.Line), evidence.RawLine)
 					if evidence.Truncated {
 						ui.Text(c, "原文已截断").FontSize(11).TextColor(t.Warning)
 					}
