@@ -67,7 +67,7 @@ func (a *App) reportPreview(c *ui.Context) {
 		ui.Text(c, notice).FillWidth().Wrap().FontSize(12).TextColor(noticeColor)
 		ui.Row(c).Wrap().Gap(10).AlignItems(ui.Center).Children(func() {
 			redacted := state.Redact
-			if ui.Checkbox(c.Key("report-redact"), &redacted, "脱敏后分享").Tooltip("省略提示词、命令、输出、路径和敏感文件名；关闭后保留原文。").Disabled(state.Loading).Changed() {
+			if ui.Checkbox(c.Key("report-redact"), &redacted, "脱敏后分享").Tooltip("省略提示词、命令、输出、路径和敏感文件名；关闭后保留原文。").Disabled(state.Loading || state.Exporting).Changed() {
 				a.rebuildReport(redacted)
 			}
 			ui.Spacer(c)
@@ -103,12 +103,7 @@ func (a *App) reportPreview(c *ui.Context) {
 			ui.Column(c).Gap(10).Padding(14).FillWidth().Background(t.Background).Border(1, t.Danger).Radius(t.Radius).Children(func() {
 				ui.Text(c, "报告生成失败："+state.Error).Wrap().TextColor(t.Danger).FontSize(13)
 				ui.Button(c.Key("retry-report"), "重新生成").OnClick(func() {
-					a.mu.Lock()
-					a.report.Loading, a.report.Error = true, ""
-					a.reportTicket++
-					ticket := a.reportTicket
-					a.mu.Unlock()
-					a.buildReport(ticket)
+					a.rebuildReport(state.Redact)
 				})
 			})
 		}
@@ -120,19 +115,18 @@ func (a *App) reportPreview(c *ui.Context) {
 		if ready {
 			ui.Text(c, "生成时间："+monitorListTimestamp(state.Report.GeneratedAt)).Wrap().TextColor(t.TextMuted).FontSize(12).Tooltip(monitorListTimeTooltip(state.Report.GeneratedAt, "生成"))
 		}
+		if state.Exporting {
+			ui.Text(c, "正在导出…").Role(ui.RoleStatus).TextColor(t.TextMuted).FontSize(12)
+		} else if state.ExportError != "" {
+			ui.Text(c, "导出失败："+state.ExportError).Role(ui.RoleAlert).Wrap().TextColor(t.Danger).FontSize(12)
+		} else if state.ExportMessage != "" {
+			ui.Text(c, state.ExportMessage).Role(ui.RoleStatus).Wrap().TextColor(t.Success).FontSize(12)
+		}
 		ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
 			ui.Spacer(c)
 			ui.Button(c.Key("copy-report"), "复制报告").Disabled(!ready).OnClick(func() { mygo.Clipboard.WriteText(preview); c.Toast("报告已复制") })
-			ui.PrimaryButton(c.Key("export-report"), "导出到文件").Disabled(!ready).OnClick(func() {
-				name := "agentlens-session-audit"
-				if state.Scope == "project" {
-					name = "agentlens-project-audit"
-				}
-				a.reportResult(a.saveReportFormat(*state.Report, name, reportSelectedFormat(state)))
-			})
-			ui.Button(c.Key("export-share-package"), "导出分享包").Disabled(!ready || state.Report == nil || state.Report.HTML == "" || state.Report.Manifest == "").Tooltip("ZIP 包含 Markdown、JSON、HTML 和证据清单，不含原始日志。").OnClick(func() {
-				a.reportResult(a.saveReportFormat(*state.Report, "agentlens-evidence", "zip"))
-			})
+			ui.PrimaryButton(c.Key("export-report"), "导出到文件").Disabled(!ready || state.Exporting).OnClick(func() { a.exportReport(false) })
+			ui.Button(c.Key("export-share-package"), "导出分享包").Disabled(!ready || state.Exporting || state.Report == nil || state.Report.HTML == "" || state.Report.Manifest == "").Tooltip("ZIP 包含 Markdown、JSON、HTML 和证据清单，不含原始日志。").OnClick(func() { a.exportReport(true) })
 		})
 	})
 	if modal.Dismissed() {

@@ -3,7 +3,6 @@ package nativeui
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -46,8 +45,6 @@ const (
 	settingsRules
 	settingsIndex
 )
-
-var errExportCanceled = errors.New("导出已取消")
 
 // App is the native Go workbench. It deliberately keeps the parser and index
 // behind bindings.App so the native and former web workbench share behavior.
@@ -121,6 +118,7 @@ type App struct {
 	selectedHotspot         *store.HotspotFile
 	report                  reportPreviewState
 	reportTicket            uint64
+	reportExportTicket      uint64
 
 	analytics        *store.AnalyticsDashboard
 	analyticsProject string
@@ -162,18 +160,21 @@ type ruleEditorState struct {
 }
 
 type reportPreviewState struct {
-	Open       bool
-	Loading    bool
-	Error      string
-	Redact     bool
-	JSON       bool
-	Format     string
-	Report     *audit.Report
-	Scope      string
-	Path       string
-	Project    string
-	Days       int
-	ReturnView int
+	Open          bool
+	Loading       bool
+	Error         string
+	Redact        bool
+	JSON          bool
+	Format        string
+	Report        *audit.Report
+	Scope         string
+	Path          string
+	Project       string
+	Days          int
+	ReturnView    int
+	Exporting     bool
+	ExportError   string
+	ExportMessage string
 }
 
 func New() *App {
@@ -596,78 +597,6 @@ func (a *App) clearIndex() {
 			}
 		})
 	}()
-}
-
-func (a *App) exportSessionReport(asJSON bool) {
-	a.mu.RLock()
-	path := a.selected
-	a.mu.RUnlock()
-	if path == "" {
-		return
-	}
-	go func() {
-		report, err := a.backend.BuildSessionAuditReport(path, true)
-		if err == nil {
-			err = a.saveReport(report, "agentlens-session-audit", asJSON)
-		}
-		a.reportResult(err)
-	}()
-}
-
-func (a *App) exportProjectReport(asJSON bool) {
-	a.mu.RLock()
-	project, days := a.analyticsProject, a.analyticsDays
-	a.mu.RUnlock()
-	go func() {
-		report, err := a.backend.BuildProjectAuditReport(project, days, true)
-		if err == nil {
-			err = a.saveReport(report, "agentlens-project-audit", asJSON)
-		}
-		a.reportResult(err)
-	}()
-}
-
-func (a *App) saveReport(report audit.Report, name string, asJSON bool) error {
-	format := "markdown"
-	if asJSON {
-		format = "json"
-	}
-	return a.saveReportFormat(report, name, format)
-}
-
-func (a *App) saveReportFormat(report audit.Report, name, format string) error {
-	data, ext, label, err := reportExportData(report, format)
-	if err != nil {
-		return err
-	}
-	filter := mygo.FileFilter{Name: label, Extensions: []string{strings.TrimPrefix(ext, ".")}}
-	path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
-		Parent: a.window, Title: "导出审计报告", DefaultPath: name + ext,
-		Filters: []mygo.FileFilter{filter}, CreateDirectories: true,
-	})
-	if err != nil || path == "" {
-		if err == nil {
-			return errExportCanceled
-		}
-		return err
-	}
-	return os.WriteFile(path, data, 0o600)
-}
-
-func (a *App) reportResult(err error) {
-	if errors.Is(err, errExportCanceled) {
-		return
-	}
-	a.window.Update(func() {
-		a.mu.Lock()
-		defer a.mu.Unlock()
-		if err != nil {
-			a.errorText = err.Error()
-			return
-		}
-		a.message = "审计报告已导出"
-		a.errorText = ""
-	})
 }
 
 func (a *App) checkForUpdate() {

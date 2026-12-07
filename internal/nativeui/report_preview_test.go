@@ -3,13 +3,67 @@ package nativeui
 import (
 	"archive/zip"
 	"bytes"
+	"errors"
 	"io"
+	"strings"
 	"testing"
 
 	"github.com/amlun/agentlens/internal/audit"
 	"github.com/amlun/agentlens/internal/store"
 	"github.com/egoist/mygo/ui"
 )
+
+func TestReportExportResultVisibleInPreview(t *testing.T) {
+	for _, outcome := range []struct {
+		name string
+		err  error
+		want string
+	}{
+		{"failure", errors.New("synthetic save failure"), "导出失败"},
+		{"success", nil, "审计报告已导出"},
+	} {
+		t.Run(outcome.name, func(t *testing.T) {
+			app := &App{view: viewAnalytics, report: reportPreviewState{Open: true, Redact: true, Report: syntheticShareReport()}}
+			request, started := app.beginReportExport(false)
+			if !started {
+				t.Fatal("ready preview did not start export")
+			}
+			app.finishReportExport(request, outcome.err)
+			tester := ui.NewTester(app.reportPreview, 760, 620)
+			if !tester.HasText(outcome.want) {
+				t.Fatalf("export %s is not visible in the active report preview", outcome.name)
+			}
+		})
+	}
+}
+
+func TestReportExportFeedbackKeepsControlsReachable(t *testing.T) {
+	for _, width := range []int{760, 980} {
+		app := readyReportApp()
+		request, _ := app.beginReportExport(false)
+		app.finishReportExport(request, errors.New(strings.Repeat("synthetic-directory/", 24)+"report.md: synthetic write failure"))
+		tester := ui.NewTester(app.reportPreview, width, 620)
+		for _, label := range []string{"← 返回", "脱敏后分享", "报告全文预览", "复制报告", "导出到文件", "导出分享包"} {
+			assertNativeControlWithinWindow(t, tester, label, float32(width), 620)
+		}
+		found := make(map[string]bool)
+		for range 24 {
+			tester.Key(0, ui.KeyTab)
+			for _, label := range []string{"复制报告", "导出到文件", "导出分享包"} {
+				if tester.Focused(label) {
+					found[label] = true
+				}
+			}
+		}
+		if len(found) != 3 {
+			t.Fatalf("width %d: export recovery actions are not reachable with Tab: %v", width, found)
+		}
+		tester.Key(0, ui.KeyEscape)
+		if app.report.Open || app.report.ExportError != "" {
+			t.Fatal("Escape did not dismiss preview and old feedback")
+		}
+	}
+}
 
 func TestAuditReportOverlayNarrowFormatAndEscape(t *testing.T) {
 	app := &App{report: reportPreviewState{
