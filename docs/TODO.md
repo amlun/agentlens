@@ -87,9 +87,16 @@
 - [x] 删除 CLI 专属包及渲染，移除 Makefile/README 命令；保留无参数桌面启动和旧参数退出提示，入口测试通过。
 - [x] 完整测试、`make check`、`make build` 和 `make release` 通过；生成并验证 arm64/amd64 本地 ad-hoc ZIP，未执行正式签名发布。
 
+## 6. 当前 MyGo 体验验收
+
+- [x] 修复统计页重复加载：同项目/时间范围在一分钟内复用已有结果，手动刷新或范围变更重新查询；使用进程内索引版本覆盖单条写入、进度更新、批量写入/删除和清空的缓存失效，不依赖批量进度通知。版本读取不查询 SQLite 或扫描日志，无变化扫描、被拒绝的进度写入及失败事务不使缓存失效。统计页的加载与错误状态独立于设置页；索引失败保留可重试入口。当前 MyGo 没有独立空间分析页，本项只验收现有统计与审计。
+- [x] 修复索引维护后的内容刷新：清空或重建时使旧统计、热点及在途响应失效，完成后更新索引状态和派生侧栏标记；避免旧设置/统计响应覆盖维护结果。维护期间切换到统计页、随后维护失败时显示重新加载入口，保留当前会话和时间线。清空说明明确后台同步仍会重建派生索引。只操作合成索引，不清理真实用户数据。
+- [x] 补充 10 项 MyGo 生命周期回归，覆盖缓存复用/到期/手动刷新、请求合并、筛选与旧响应隔离、单条写入/纯删除失效、索引与维护失败重试、重复/过期/关闭保护及 760/1280 宽度渲染；store 回归核对提交版本边界。复核发现的三处失效/恢复问题均先用测试复现，再修复；最终独立静态 review 未发现剩余 P1/P2 问题。`go test ./... -count=1`、相关 nativeui/bindings/store 竞态测试、`make check` 和 `make build` 通过；最后一处维护失败修复后再次通过全量测试和该路径竞态专项。本轮数据库结构、解析版本和分析版本不变。
+
 ## 每次交付检查
 
-- [x] 2026-12-07 按用户要求提交当前成果前，重新执行 `go test ./...`、`make check` 和 `make build`，均通过；测试使用 Go 缓存，构建未出现缓存写入错误。
+- [x] 2026-12-07 按用户要求提交当前成果前，重新执行 `go test ./...`、`make check` 和 `make build`，均通过；测试使用 Go 缓存，构建未出现缓存写入错误。已提交为 `19aff8e`（Add turn evidence reviews and share packages）。
+- [x] 2026-12-07 提交后完成上方 MyGo 统计缓存及索引维护刷新优化：最终 `go test ./... -count=1`、维护失败路径 `go test -race ./internal/nativeui -run 'TestAnalyticsMaintenanceFailureOffersRetryAfterNavigation|TestIndexMaintenanceFailureAndClosedAppRejectLateWork' -count=1`、`make check`（含 40 项 Python 测试）、`make build` 和 `git diff --check` 通过。此前相关包 `go test -race ./internal/nativeui ./internal/bindings ./internal/store -run 'Analytics|Index|SessionRefresh|NoOpSync|ProgressWrite' -count=1` 通过。Go 缓存访问受沙箱限制的命令经授权重跑；本轮未执行发布打包。
 - [x] 相关脱敏示例和测试已更新；本机日志仅做聚合结构审计，不加入仓库 fixture。
 - [x] 前一轮实现的最终 `go test ./...` 通过，包含原生侧栏与新错误证据/索引迁移回归。本机 Cursor opt-in 审计复跑通过：34,004 条源记录解析出 88,634 个事件，系统事件 41 个（补回 39 条任务结束错误），65,774 个工具仍为 unknown，未知记录和告警均为 0。
 - [x] 前一轮实现的最终 `make check` 和 `make build` 通过；包含 gofmt、go vet、40 项 Python 打包脚本测试、Go 脚本测试及 shell 语法检查，生产配置桌面二进制已构建。

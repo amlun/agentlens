@@ -133,16 +133,23 @@ type App struct {
 	status           *store.Status
 	theme            string
 
-	loading         bool
-	loadingList     bool
-	listRefreshing  bool
-	loadingSession  bool
-	message         string
-	errorText       string
-	listTicket      uint64
-	selectionTicket uint64
-	analyticsTicket uint64
-	settingsTicket  uint64
+	loading           bool
+	loadingList       bool
+	listRefreshing    bool
+	loadingSession    bool
+	message           string
+	errorText         string
+	listTicket        uint64
+	selectionTicket   uint64
+	analyticsTicket   uint64
+	settingsTicket    uint64
+	analyticsLoading  bool
+	analyticsError    string
+	analyticsDirty    bool
+	analyticsLoadedAt time.Time
+	analyticsRevision uint64
+	analyticsRequest  analyticsRequest
+	indexBusy         bool
 }
 
 type ruleEditorState struct {
@@ -224,35 +231,25 @@ func (a *App) event(name string, data any) {
 			return
 		}
 		window.Update(func() {
-			a.mu.Lock()
-			if a.closed {
-				a.mu.Unlock()
+			if !a.applyIndexPush(push) {
 				return
 			}
-			if a.status == nil {
-				a.status = &store.Status{}
-			}
-			a.status.Indexing, a.status.IndexDone, a.status.IndexTotal = push.Indexing, push.Done, push.Total
-			if push.Failed {
-				a.errorText = "索引过程未能完成；现有源日志仍保留。"
-			}
-			refresh := !push.Indexing && !push.Failed
-			a.mu.Unlock()
-			if refresh {
-				go func() {
-					status, err := a.backend.GetStoreStatus()
-					window.Update(func() {
-						a.mu.Lock()
-						defer a.mu.Unlock()
-						if err == nil {
-							a.status = &status
-							a.errorText = ""
-						}
-					})
-					a.refreshSessions(true)
-					a.loadAnalytics()
-				}()
-			}
+			a.mu.RLock()
+			ticket := a.settingsTicket
+			a.mu.RUnlock()
+			go func() {
+				status, err := a.backend.GetStoreStatus()
+				window.Update(func() {
+					a.mu.Lock()
+					defer a.mu.Unlock()
+					if !a.closed && !a.indexBusy && ticket == a.settingsTicket && err == nil {
+						a.status = &status
+						a.errorText = ""
+					}
+				})
+				a.refreshSessions(true)
+				a.refreshVisibleAnalytics()
+			}()
 		})
 		return
 	}
@@ -310,7 +307,7 @@ func (a *App) loadSessions() {
 func (a *App) beginSessionRefresh(background bool) (uint64, bool) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.closed {
+	if a.closed || a.indexBusy {
 		return 0, false
 	}
 	if a.listRefreshing {
@@ -377,7 +374,6 @@ func (a *App) openSession(path string) {
 	a.hasOlder = false
 	a.oldest = 0
 	a.loadingOlder = false
-	a.loading = true
 	a.timelinePaused = false
 	a.timelineDetached, a.timelineSeenSequence = false, 0
 	a.timelineNewEvents = 0
@@ -423,33 +419,28 @@ func (a *App) loadOlder() {
 }
 
 func (a *App) loadAnalytics() {
-	a.mu.Lock()
-	a.loading = true
-	a.errorText = ""
-	project, days := a.analyticsProject, a.analyticsDays
-	a.analyticsTicket++
-	ticket := a.analyticsTicket
-	a.mu.Unlock()
+	a.queryAnalytics(true)
+}
+
+func (a *App) queryAnalytics(force bool) {
+	request, start := a.beginAnalyticsLoad(force)
+	if !start {
+		return
+	}
 	go func() {
-		dash, err := a.backend.GetAnalytics(project, days)
+		dash, err := a.backend.GetAnalytics(request.project, request.days)
 		a.window.Update(func() {
-			a.mu.Lock()
-			defer a.mu.Unlock()
-			if ticket != a.analyticsTicket {
-				return
-			}
-			a.loading = false
-			if err != nil {
-				a.errorText = err.Error()
-				return
-			}
-			a.analytics = &dash
+			a.finishAnalyticsLoad(request, dash, err)
 		})
 	}()
 }
 
 func (a *App) loadSettings() {
 	a.mu.Lock()
+	if a.closed || a.indexBusy {
+		a.mu.Unlock()
+		return
+	}
 	a.loading = true
 	a.errorText = ""
 	a.settingsTicket++
@@ -461,7 +452,7 @@ func (a *App) loadSettings() {
 		a.window.Update(func() {
 			a.mu.Lock()
 			defer a.mu.Unlock()
-			if ticket != a.settingsTicket {
+			if a.closed || a.indexBusy || ticket != a.settingsTicket {
 				return
 			}
 			a.loading = false
@@ -569,21 +560,17 @@ func (a *App) resetRules() {
 }
 
 func (a *App) rebuildIndex() {
-	a.mu.Lock()
-	a.loading = true
-	a.errorText = ""
-	a.mu.Unlock()
+	ticket, start := a.beginIndexMaintenance()
+	if !start {
+		return
+	}
 	go func() {
 		status, err := a.backend.RebuildIndex()
 		a.window.Update(func() {
-			a.mu.Lock()
-			defer a.mu.Unlock()
-			a.loading = false
-			if err != nil {
-				a.errorText = err.Error()
-				return
+			if a.finishIndexMaintenance(ticket, status, err) {
+				a.refreshSessions(true)
+				a.refreshVisibleAnalytics()
 			}
-			a.status = &status
 		})
 	}()
 }
@@ -598,20 +585,15 @@ func (a *App) clearIndex() {
 		if err != nil || result.Button != 1 {
 			return
 		}
-		a.mu.Lock()
-		a.loading = true
-		a.errorText = ""
-		a.mu.Unlock()
+		ticket, start := a.beginIndexMaintenance()
+		if !start {
+			return
+		}
 		status, err := a.backend.ClearIndex()
 		a.window.Update(func() {
-			a.mu.Lock()
-			defer a.mu.Unlock()
-			a.loading = false
-			if err != nil {
-				a.errorText = err.Error()
-				return
+			if a.finishIndexMaintenance(ticket, status, err) {
+				a.refreshVisibleAnalytics()
 			}
-			a.status = &status
 		})
 	}()
 }
@@ -757,7 +739,7 @@ func (a *App) setView(next int) {
 	}
 	switch next {
 	case viewAnalytics:
-		a.loadAnalytics()
+		a.queryAnalytics(false)
 	case viewSettings:
 		a.loadSettings()
 	}

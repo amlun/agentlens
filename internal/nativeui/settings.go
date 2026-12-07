@@ -21,6 +21,7 @@ func (a *App) renderSettings(c *ui.Context) {
 	rules := append([]guardrails.Rule(nil), a.rules...)
 	status := a.status
 	loading, errText := a.loading, a.errorText
+	indexBusy := a.indexBusy
 	update, updateBusy, updateMessage, updateError := a.update, a.updateBusy, a.updateMessage, a.updateError
 	query, enabledFilter := a.ruleQuery, a.ruleEnabled
 	editor := a.ruleEditor
@@ -46,7 +47,11 @@ func (a *App) renderSettings(c *ui.Context) {
 		if loading {
 			ui.Row(c).Gap(8).Children(func() {
 				ui.Spinner(c)
-				ui.Text(c, "正在读取设置…").TextColor(t.TextMuted).FontSize(12)
+				message := "正在读取设置…"
+				if indexBusy {
+					message = "正在维护本机索引…"
+				}
+				ui.Text(c, message).TextColor(t.TextMuted).FontSize(12)
 			})
 		}
 		if errText != "" {
@@ -482,7 +487,7 @@ func (a *App) renderIndexSettings(c *ui.Context, status *store.Status, busy bool
 			ui.Button(c.Key("rebuild-index"), "重建索引").Disabled(busy || status.Indexing).OnClick(a.rebuildIndex)
 		})
 		inspectorCardDivider(c)
-		auditRow(c, "clear", "stop", "清空索引", "删除统计与规则命中缓存，下次打开时重新生成。", t.Danger, false, func() {
+		auditRow(c, "clear", "stop", "清空索引", "删除统计与规则命中缓存；后台同步时会重新生成。", t.Danger, false, func() {
 			auditTextButton(c, "clear-index", "清空索引").TextColor(t.Danger).Disabled(busy || status.Indexing).OnClick(a.clearIndex)
 		})
 	})

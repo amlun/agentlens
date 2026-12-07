@@ -835,6 +835,11 @@ func (a *App) queryAnalytics(project string, days int) (store.AnalyticsDashboard
 	return a.store.QueryAnalytics(project, days)
 }
 
+// GetAnalyticsRevision identifies committed changes without querying the index.
+func (a *App) GetAnalyticsRevision() uint64 {
+	return a.store.AnalyticsRevision()
+}
+
 // GetAnalytics aggregates the warehouse. Hotspot paths and project working
 // directories are home-abbreviated to match SessionView.Digest.Files paths.
 func (a *App) GetAnalytics(project string, days int) (store.AnalyticsDashboard, error) {
