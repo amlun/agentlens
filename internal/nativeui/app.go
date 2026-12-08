@@ -3,7 +3,6 @@ package nativeui
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -46,8 +45,6 @@ const (
 	settingsRules
 	settingsIndex
 )
-
-var errExportCanceled = errors.New("导出已取消")
 
 // App is the native Go workbench. It deliberately keeps the parser and index
 // behind bindings.App so the native and former web workbench share behavior.
@@ -120,6 +117,7 @@ type App struct {
 	selectedHotspot         *store.HotspotFile
 	report                  reportPreviewState
 	reportTicket            uint64
+	reportExportTicket      uint64
 
 	analytics        *store.AnalyticsDashboard
 	analyticsProject string
@@ -132,16 +130,23 @@ type App struct {
 	status           *store.Status
 	theme            string
 
-	loading         bool
-	loadingList     bool
-	listRefreshing  bool
-	loadingSession  bool
-	message         string
-	errorText       string
-	listTicket      uint64
-	selectionTicket uint64
-	analyticsTicket uint64
-	settingsTicket  uint64
+	loading           bool
+	loadingList       bool
+	listRefreshing    bool
+	loadingSession    bool
+	message           string
+	errorText         string
+	listTicket        uint64
+	selectionTicket   uint64
+	analyticsTicket   uint64
+	settingsTicket    uint64
+	analyticsLoading  bool
+	analyticsError    string
+	analyticsDirty    bool
+	analyticsLoadedAt time.Time
+	analyticsRevision uint64
+	analyticsRequest  analyticsRequest
+	indexBusy         bool
 }
 
 type ruleEditorState struct {
@@ -154,17 +159,21 @@ type ruleEditorState struct {
 }
 
 type reportPreviewState struct {
-	Open       bool
-	Loading    bool
-	Error      string
-	Redact     bool
-	JSON       bool
-	Report     *audit.Report
-	Scope      string
-	Path       string
-	Project    string
-	Days       int
-	ReturnView int
+	Open          bool
+	Loading       bool
+	Error         string
+	Redact        bool
+	JSON          bool
+	Format        string
+	Report        *audit.Report
+	Scope         string
+	Path          string
+	Project       string
+	Days          int
+	ReturnView    int
+	Exporting     bool
+	ExportError   string
+	ExportMessage string
 }
 
 func New() *App {
@@ -222,35 +231,25 @@ func (a *App) event(name string, data any) {
 			return
 		}
 		window.Update(func() {
-			a.mu.Lock()
-			if a.closed {
-				a.mu.Unlock()
+			if !a.applyIndexPush(push) {
 				return
 			}
-			if a.status == nil {
-				a.status = &store.Status{}
-			}
-			a.status.Indexing, a.status.IndexDone, a.status.IndexTotal = push.Indexing, push.Done, push.Total
-			if push.Failed {
-				a.errorText = "索引过程未能完成；现有源日志仍保留。"
-			}
-			refresh := !push.Indexing && !push.Failed
-			a.mu.Unlock()
-			if refresh {
-				go func() {
-					status, err := a.backend.GetStoreStatus()
-					window.Update(func() {
-						a.mu.Lock()
-						defer a.mu.Unlock()
-						if err == nil {
-							a.status = &status
-							a.errorText = ""
-						}
-					})
-					a.refreshSessions(true)
-					a.loadAnalytics()
-				}()
-			}
+			a.mu.RLock()
+			ticket := a.settingsTicket
+			a.mu.RUnlock()
+			go func() {
+				status, err := a.backend.GetStoreStatus()
+				window.Update(func() {
+					a.mu.Lock()
+					defer a.mu.Unlock()
+					if !a.closed && !a.indexBusy && ticket == a.settingsTicket && err == nil {
+						a.status = &status
+						a.errorText = ""
+					}
+				})
+				a.refreshSessions(true)
+				a.refreshVisibleAnalytics()
+			}()
 		})
 		return
 	}
@@ -308,7 +307,7 @@ func (a *App) loadSessions() {
 func (a *App) beginSessionRefresh(background bool) (uint64, bool) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.closed {
+	if a.closed || a.indexBusy {
 		return 0, false
 	}
 	if a.listRefreshing {
@@ -375,7 +374,6 @@ func (a *App) openSession(path string) {
 	a.hasOlder = false
 	a.oldest = 0
 	a.loadingOlder = false
-	a.loading = true
 	a.timelinePaused = false
 	a.timelineDetached, a.timelineSeenSequence = false, 0
 	a.timelineNewEvents = 0
@@ -421,33 +419,28 @@ func (a *App) loadOlder() {
 }
 
 func (a *App) loadAnalytics() {
-	a.mu.Lock()
-	a.loading = true
-	a.errorText = ""
-	project, days := a.analyticsProject, a.analyticsDays
-	a.analyticsTicket++
-	ticket := a.analyticsTicket
-	a.mu.Unlock()
+	a.queryAnalytics(true)
+}
+
+func (a *App) queryAnalytics(force bool) {
+	request, start := a.beginAnalyticsLoad(force)
+	if !start {
+		return
+	}
 	go func() {
-		dash, err := a.backend.GetAnalytics(project, days)
+		dash, err := a.backend.GetAnalytics(request.project, request.days)
 		a.window.Update(func() {
-			a.mu.Lock()
-			defer a.mu.Unlock()
-			if ticket != a.analyticsTicket {
-				return
-			}
-			a.loading = false
-			if err != nil {
-				a.errorText = err.Error()
-				return
-			}
-			a.analytics = &dash
+			a.finishAnalyticsLoad(request, dash, err)
 		})
 	}()
 }
 
 func (a *App) loadSettings() {
 	a.mu.Lock()
+	if a.closed || a.indexBusy {
+		a.mu.Unlock()
+		return
+	}
 	a.loading = true
 	a.errorText = ""
 	a.settingsTicket++
@@ -459,7 +452,7 @@ func (a *App) loadSettings() {
 		a.window.Update(func() {
 			a.mu.Lock()
 			defer a.mu.Unlock()
-			if ticket != a.settingsTicket {
+			if a.closed || a.indexBusy || ticket != a.settingsTicket {
 				return
 			}
 			a.loading = false
@@ -567,21 +560,17 @@ func (a *App) resetRules() {
 }
 
 func (a *App) rebuildIndex() {
-	a.mu.Lock()
-	a.loading = true
-	a.errorText = ""
-	a.mu.Unlock()
+	ticket, start := a.beginIndexMaintenance()
+	if !start {
+		return
+	}
 	go func() {
 		status, err := a.backend.RebuildIndex()
 		a.window.Update(func() {
-			a.mu.Lock()
-			defer a.mu.Unlock()
-			a.loading = false
-			if err != nil {
-				a.errorText = err.Error()
-				return
+			if a.finishIndexMaintenance(ticket, status, err) {
+				a.refreshSessions(true)
+				a.refreshVisibleAnalytics()
 			}
-			a.status = &status
 		})
 	}()
 }
@@ -596,89 +585,17 @@ func (a *App) clearIndex() {
 		if err != nil || result.Button != 1 {
 			return
 		}
-		a.mu.Lock()
-		a.loading = true
-		a.errorText = ""
-		a.mu.Unlock()
-		status, err := a.backend.ClearIndex()
-		a.window.Update(func() {
-			a.mu.Lock()
-			defer a.mu.Unlock()
-			a.loading = false
-			if err != nil {
-				a.errorText = err.Error()
-				return
-			}
-			a.status = &status
-		})
-	}()
-}
-
-func (a *App) exportSessionReport(asJSON bool) {
-	a.mu.RLock()
-	path := a.selected
-	a.mu.RUnlock()
-	if path == "" {
-		return
-	}
-	go func() {
-		report, err := a.backend.BuildSessionAuditReport(path, true)
-		if err == nil {
-			err = a.saveReport(report, "agentlens-session-audit", asJSON)
-		}
-		a.reportResult(err)
-	}()
-}
-
-func (a *App) exportProjectReport(asJSON bool) {
-	a.mu.RLock()
-	project, days := a.analyticsProject, a.analyticsDays
-	a.mu.RUnlock()
-	go func() {
-		report, err := a.backend.BuildProjectAuditReport(project, days, true)
-		if err == nil {
-			err = a.saveReport(report, "agentlens-project-audit", asJSON)
-		}
-		a.reportResult(err)
-	}()
-}
-
-func (a *App) saveReport(report audit.Report, name string, asJSON bool) error {
-	ext := ".md"
-	filter := mygo.FileFilter{Name: "Markdown", Extensions: []string{"md"}}
-	data := []byte(report.Markdown)
-	if asJSON {
-		ext = ".json"
-		filter = mygo.FileFilter{Name: "JSON", Extensions: []string{"json"}}
-		data = []byte(report.JSON)
-	}
-	path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
-		Parent: a.window, Title: "导出审计报告", DefaultPath: name + ext,
-		Filters: []mygo.FileFilter{filter}, CreateDirectories: true,
-	})
-	if err != nil || path == "" {
-		if err == nil {
-			return errExportCanceled
-		}
-		return err
-	}
-	return os.WriteFile(path, data, 0o600)
-}
-
-func (a *App) reportResult(err error) {
-	if errors.Is(err, errExportCanceled) {
-		return
-	}
-	a.window.Update(func() {
-		a.mu.Lock()
-		defer a.mu.Unlock()
-		if err != nil {
-			a.errorText = err.Error()
+		ticket, start := a.beginIndexMaintenance()
+		if !start {
 			return
 		}
-		a.message = "审计报告已导出"
-		a.errorText = ""
-	})
+		status, err := a.backend.ClearIndex()
+		a.window.Update(func() {
+			if a.finishIndexMaintenance(ticket, status, err) {
+				a.refreshVisibleAnalytics()
+			}
+		})
+	}()
 }
 
 func (a *App) checkForUpdate() {
@@ -750,7 +667,7 @@ func (a *App) setView(next int) {
 	}
 	switch next {
 	case viewAnalytics:
-		a.loadAnalytics()
+		a.queryAnalytics(false)
 	case viewSettings:
 		a.loadSettings()
 	}

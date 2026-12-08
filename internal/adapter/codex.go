@@ -26,6 +26,8 @@ type CodexParser struct {
 	completions  []scriptCompletion
 	session      model.Session
 	currentTurn  string
+	boundaryTurn string
+	boundaryFor  string
 	lineNo       uint64
 	turns        map[string]int
 	seenID       map[string]struct{}
@@ -72,22 +74,35 @@ func (p *CodexParser) feed(line []byte, lineNo uint64) ([]model.Event, error) {
 	if err := json.Unmarshal(line, &rec); err != nil || rec == nil {
 		warning := fmt.Sprintf("line %d: invalid JSON object", lineNo)
 		p.session.Warnings = append(p.session.Warnings, warning)
-		event := p.event(lineNo, time.Time{}, "", model.ParseWarning, "invalid", "parse", "Invalid JSON object", nil)
+		event := p.event(lineNo, time.Time{}, p.currentTurn, model.ParseWarning, "invalid", "parse", "Invalid JSON object", nil)
 		p.session.Events = append(p.session.Events, event)
 		return []model.Event{event}, nil
 	}
 
 	topType := str(rec["type"])
+	payload := object(rec["payload"])
+	ts := parseTime(str(rec["timestamp"]))
+	var closedTurn string
 	if topType == "turn_context" {
-		p.currentTurn = str(object(rec["payload"])["turn_id"])
+		closedTurn = p.selectTurn(str(payload["turn_id"]), ts)
+	} else if topType == "event_msg" && str(payload["type"]) == "task_started" {
+		started := parseTime(str(payload["started_at"]))
+		if started.IsZero() {
+			started = ts
+		}
+		closedTurn = p.selectTurn(first(str(payload["turn_id"]), p.currentTurn), started)
 	}
 	if topType == "token_usage_record" {
 		p.recordUsage(object(rec["payload"]))
 	}
 	if topType == "turn_context" {
-		p.updateTurn(object(rec["payload"]), "")
+		p.updateTurn(payload, "", ts)
 	}
 	agent, events := p.decode(rec, lineNo)
+	if closedTurn != "" {
+		boundary := p.event(lineNo, ts, closedTurn, model.Lifecycle, topType+"/implicit_end", "implicit_end", "task_ended", nil)
+		events = append([]model.Event{boundary}, events...)
+	}
 	if agent != "" {
 		if p.session.Agent != "" && p.session.Agent != agent {
 			return nil, fmt.Errorf("mixed session formats in %s", p.session.Path)
@@ -114,14 +129,13 @@ func (p *CodexParser) feed(line []byte, lineNo uint64) ([]model.Event, error) {
 		}
 	}
 	if topType == "event_msg" {
-		payload := object(rec["payload"])
 		switch str(payload["type"]) {
 		case "task_started":
-			p.updateTurn(payload, "running")
+			p.updateTurn(payload, "running", ts)
 		case "task_complete":
-			p.updateTurn(payload, "completed")
+			p.updateTurn(payload, "completed", ts)
 		case "turn_aborted":
-			p.updateTurn(payload, "aborted")
+			p.updateTurn(payload, "aborted", ts)
 		}
 	}
 	p.session.Events = append(p.session.Events, events...)
@@ -149,7 +163,40 @@ func (p *CodexParser) recordUsage(payload record) {
 	p.session.Usage.Basis = "summed_usage"
 }
 
-func (p *CodexParser) updateTurn(payload record, status string) {
+// Selecting another Turn closes an unfinished predecessor without guessing
+// its outcome. A following task_started can supply the boundary timestamp
+// when the preceding turn_context did not include one.
+func (p *CodexParser) selectTurn(id string, at time.Time) (closed string) {
+	if id == "" {
+		return ""
+	}
+	if id != p.currentTurn {
+		p.boundaryTurn, p.boundaryFor = "", ""
+		if index, ok := p.turns[p.currentTurn]; ok {
+			previous := &p.session.Turns[index]
+			if previous.Status == "" || previous.Status == "running" {
+				previous.Status, previous.EndedAt = "unknown", at
+				closed = previous.ID
+				if at.IsZero() {
+					p.boundaryTurn, p.boundaryFor = previous.ID, id
+				}
+			}
+		}
+		p.currentTurn = id
+	}
+	if p.boundaryFor == id && !at.IsZero() {
+		if index, ok := p.turns[p.boundaryTurn]; ok {
+			previous := &p.session.Turns[index]
+			if previous.Status == "unknown" && previous.EndedAt.IsZero() {
+				previous.EndedAt = at
+			}
+		}
+		p.boundaryTurn, p.boundaryFor = "", ""
+	}
+	return closed
+}
+
+func (p *CodexParser) updateTurn(payload record, status string, at time.Time) {
 	id := first(str(payload["turn_id"]), p.currentTurn)
 	if id == "" {
 		return
@@ -161,6 +208,7 @@ func (p *CodexParser) updateTurn(payload record, status string) {
 		index = len(p.session.Turns) - 1
 	}
 	turn := &p.session.Turns[index]
+	previousStatus := turn.Status
 	turn.RootID = first(str(payload["root_turn_id"]), turn.RootID, id)
 	turn.Model = first(str(payload["model"]), turn.Model)
 	turn.CWD = first(str(payload["cwd"]), turn.CWD, p.session.CWD)
@@ -169,13 +217,18 @@ func (p *CodexParser) updateTurn(payload record, status string) {
 	}
 	if ts := parseTime(str(payload["started_at"])); !ts.IsZero() && turn.StartedAt.IsZero() {
 		turn.StartedAt = ts
+	} else if status == "running" && turn.StartedAt.IsZero() {
+		turn.StartedAt = at
 	}
-	if ts := parseTime(str(payload["completed_at"])); !ts.IsZero() {
-		turn.EndedAt = ts
-	}
-	if status == "aborted" && turn.EndedAt.IsZero() {
-		if ts := parseTime(str(payload["timestamp"])); !ts.IsZero() {
-			turn.EndedAt = ts
+	if ended := parseTime(str(payload["completed_at"])); !ended.IsZero() {
+		turn.EndedAt = ended
+	} else if (status == "aborted" || status == "completed") && (turn.EndedAt.IsZero() || previousStatus == "unknown") {
+		ended := parseTime(str(payload["timestamp"]))
+		if ended.IsZero() {
+			ended = at
+		}
+		if !ended.IsZero() {
+			turn.EndedAt = ended
 		}
 	}
 }

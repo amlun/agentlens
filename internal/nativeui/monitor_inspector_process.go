@@ -115,7 +115,10 @@ func (a *App) renderTurnInspector(c *ui.Context, session *bindings.SessionView) 
 					monitorProperty(c, "模型", turn.Model)
 				}
 				if turn.StartedAt != "" {
-					monitorProperty(c, "开始", turn.StartedAt)
+					ui.Text(c, "开始 · "+monitorListTimestamp(turn.StartedAt)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted).Tooltip(monitorListTimeTooltip(turn.StartedAt, "任务开始"))
+				}
+				if turn.EndedAt != "" {
+					ui.Text(c, "结束 · "+monitorListTimestamp(turn.EndedAt)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted).Tooltip(monitorListTimeTooltip(turn.EndedAt, "任务结束"))
 				}
 				if turn.Failed > 0 {
 					ui.Textf(c, "这一轮 %d 次失败", turn.Failed).FontSize(11).TextColor(t.Danger)
@@ -226,23 +229,8 @@ func (a *App) renderRiskInspector(c *ui.Context, session *bindings.SessionView) 
 		inspectorCaption(c, "日志解析覆盖", "")
 		inspectorCard(c, "risk-coverage").Children(func() {
 			ui.Box(c).Height(3)
-			inspectorKeyValue(c, "records", "已扫描记录", fmt.Sprint(session.Coverage.Records), p.Text)
-			inspectorKeyValue(c, "ignored", "已归并记录", fmt.Sprint(session.Coverage.Ignored), p.Text)
-			unknownInk := p.Text
-			if session.Coverage.Unknown > 0 {
-				unknownInk = inspectorToneFor(c, t.Warning).Ink
-			}
-			inspectorKeyValue(c, "unknown", "未识别记录", fmt.Sprint(session.Coverage.Unknown), unknownInk)
+			inspectorParsingCoverage(c, session)
 			ui.Box(c).Height(3)
-			for index, warning := range session.Warnings {
-				if index == 0 {
-					inspectorCardDivider(c)
-				}
-				ui.Row(c).FillWidth().MinWidth(0).Padding(8, inspectorCardPadding).Gap(8).AlignItems(ui.Start).Children(func() {
-					monitorIcon(c, monitorWarning, inspectorToneFor(c, t.Warning).Ink)
-					ui.Text(c, warning).Grow(1).MinWidth(0).Wrap().FontSize(12).TextColor(inspectorToneFor(c, t.Warning).Ink)
-				})
-			}
 		})
 	})
 }

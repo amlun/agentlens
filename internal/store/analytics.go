@@ -17,6 +17,18 @@ const (
 	maxFindings = 100
 )
 
+// AnalyticsRevision changes after each committed index mutation, including
+// watched-session writes and deletion-only scans without progress events.
+// It is process-local and reading it never queries SQLite or session logs.
+func (s *Store) AnalyticsRevision() uint64 {
+	return s.analyticsRevision.Load()
+}
+
+func (s *Store) invalidateAnalyticsCacheLocked() {
+	s.analyticsCache = nil
+	s.analyticsRevision.Add(1)
+}
+
 type DailyBucket struct {
 	Date     string  `json:"date"` // YYYY-MM-DD, local time
 	Sessions int     `json:"sessions"`

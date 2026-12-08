@@ -1,0 +1,5 @@
+{"role":"user","generation_id":"synthetic-turn","session_id":"synthetic-session","message":{"content":"<user_query>Review a synthetic example</user_query>"}}
+{"role":"assistant","message":{"content":[{"type":"synthetic_future_block"}]}}
+{"type":"synthetic_future_record"}
+{"role":"tool","message":{"content":"Synthetic unpaired output"}}
+{"type":"turn_ended"}

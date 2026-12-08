@@ -1,0 +1,40 @@
+package nativeui
+
+import (
+	"fmt"
+
+	"github.com/amlun/agentlens/internal/audit"
+)
+
+func reportSelectedFormat(state reportPreviewState) string {
+	if state.Format != "" {
+		return state.Format
+	}
+	if state.JSON {
+		return "json"
+	}
+	return "markdown"
+}
+
+func reportExportData(report audit.Report, format string) ([]byte, string, string, error) {
+	var content, ext, label string
+	switch format {
+	case "markdown":
+		content, ext, label = report.Markdown, ".md", "Markdown"
+	case "json":
+		content, ext, label = report.JSON, ".json", "JSON"
+	case "html":
+		content, ext, label = report.HTML, ".html", "HTML"
+	case "manifest":
+		content, ext, label = report.Manifest, ".json", "证据清单 JSON"
+	case "zip":
+		data, err := audit.BuildShareArchive(report)
+		return data, ".zip", "证据分享包 ZIP", err
+	default:
+		return nil, "", "", fmt.Errorf("未知报告格式：%s", format)
+	}
+	if content == "" {
+		return nil, ext, label, fmt.Errorf("报告尚未生成，请重新生成预览")
+	}
+	return []byte(content), ext, label, nil
+}

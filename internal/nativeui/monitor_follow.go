@@ -93,9 +93,9 @@ func (a *App) setLatestTimelineLocked(events []bindings.Event, hasOlder bool) {
 	}
 }
 
-// TrackScroll exposes actual wheel/trackpad/scrollbar movement. Set the end only
-// while following, before layout, so fresh content follows in the same frame.
-// No timer, synthetic animation, or repeated ScrollIntoView steals the viewport.
+// TrackScroll exposes actual wheel/trackpad/scrollbar movement. Follow decisions
+// happen before rendering; the timeline's end anchor reveals after layout. Never
+// feed an unbounded offset into every build: tooltip anchors need real bounds.
 func (a *App) prepareTimelineScroll() *ui.ScrollState {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -114,7 +114,6 @@ func (a *App) prepareTimelineScroll() *ui.ScrollState {
 	}
 	a.timelineLastScrollY, a.timelineLastScrollMax = a.timelineScroll.Y, a.timelineScroll.MaxY
 	if !a.timelinePaused {
-		a.timelineScroll.Y = math.MaxFloat32
 		a.timelineNewEvents = 0
 	}
 	a.timelineScrollReady = true

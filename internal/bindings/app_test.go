@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/amlun/agentlens/internal/analyze"
+	"github.com/amlun/agentlens/internal/audit"
 	"github.com/amlun/agentlens/internal/guardrails"
 	"github.com/amlun/agentlens/internal/model"
 	"github.com/amlun/agentlens/internal/session"
@@ -35,6 +36,71 @@ func TestCurrentTurnCollectsPathsAndFailures(t *testing.T) {
 	}
 	if len(view.Turns[0].Failures) != 1 || view.Turns[0].Failures[0].EventID != "e1" || view.Turns[0].Failures[0].Evidence != "exit_code 1" {
 		t.Fatalf("failures: %#v", view.Turns[0].Failures)
+	}
+}
+
+func TestSessionViewMapsReviewEvidencePerTurn(t *testing.T) {
+	s := model.Session{
+		Turns: []model.Turn{{ID: "task-a", Status: "completed", StartedAt: time.Unix(10, 0), EndedAt: time.Unix(20, 0)}, {ID: "task-b", Status: "completed"}},
+		Events: []model.Event{
+			{ID: "a-request", TurnID: "task-a", Type: model.UserMessage, Text: "Review the first task", Source: model.SourceReference{Line: 1}},
+			{ID: "a-reply", TurnID: "task-a", Type: model.AssistantMessage, Text: "Completed the first task", Source: model.SourceReference{Line: 12}},
+			{ID: "a-warning", TurnID: "task-a", Type: model.ParseWarning, Source: model.SourceReference{Line: 13}},
+			{ID: "b-request", TurnID: "task-b", Type: model.UserMessage, Text: "Review the second task", Source: model.SourceReference{Line: 20}},
+			{ID: "b-write", TurnID: "task-b", Type: model.ToolEvent, Source: model.SourceReference{Line: 21}, Tool: &model.ToolOperation{Name: "write_file", State: model.Succeeded, Paths: []model.PathTouch{{Path: "src/b.go", Direction: model.PathWrite}}}},
+		},
+	}
+	for i := 0; i < 10; i++ {
+		s.Events = append(s.Events, model.Event{
+			ID: fmt.Sprintf("a-write-%d", i), TurnID: "task-a", Type: model.ToolEvent,
+			Source: model.SourceReference{Line: uint64(i + 2)},
+			Tool:   &model.ToolOperation{Name: "write_file", State: model.Succeeded, Paths: []model.PathTouch{{Path: fmt.Sprintf("src/a%d.go", i), Direction: model.PathWrite}}},
+		})
+	}
+	want := analyze.ComputeTurnReviews(s)
+	view := sessionView(s, SessionSummary{})
+	if len(view.Turns) != len(want) {
+		t.Fatalf("got %d turn DTOs, want %d", len(view.Turns), len(want))
+	}
+	for index, expected := range want {
+		got := view.Turns[index]
+		if got.ID != expected.TurnID || got.Review.Status != string(expected.Status) || got.Review.Summary != expected.Summary || got.Review.MessageCount != expected.MessageCount {
+			t.Fatalf("turn %d review mismatch: got=%+v want=%+v", index, got, expected)
+		}
+		if got.ID == "task-a" && (got.Objective != "Review the first task" || got.Status != "completed" || got.StartedAt != formatTime(time.Unix(10, 0)) || got.EndedAt != formatTime(time.Unix(20, 0)) || got.Review.MessageCount != 2) {
+			t.Fatalf("Turn metadata incomplete: %+v", got)
+		}
+		if len(got.Review.Checks) != len(expected.Checks) {
+			t.Fatalf("turn %q checks=%d, want %d", got.ID, len(got.Review.Checks), len(expected.Checks))
+		}
+		for checkIndex, expectedCheck := range expected.Checks {
+			gotCheck := got.Review.Checks[checkIndex]
+			if gotCheck.ID != expectedCheck.ID || gotCheck.Status != string(expectedCheck.Status) || gotCheck.Title != expectedCheck.Title || gotCheck.Detail != expectedCheck.Detail {
+				t.Fatalf("turn %q check %d mismatch: got=%+v want=%+v", got.ID, checkIndex, gotCheck, expectedCheck)
+			}
+			if gotCheck.EvidenceCount != expectedCheck.EvidenceCount {
+				t.Fatalf("turn %q check %q evidence total=%d, want %d", got.ID, gotCheck.ID, gotCheck.EvidenceCount, expectedCheck.EvidenceCount)
+			}
+			if len(gotCheck.Evidence) > 8 {
+				t.Fatalf("turn %q check %q exposed %d evidence items, want at most 8", got.ID, gotCheck.ID, len(gotCheck.Evidence))
+			}
+			if len(gotCheck.Evidence) != len(expectedCheck.Evidence) {
+				t.Fatalf("turn %q check %q evidence count=%d, want %d", got.ID, gotCheck.ID, len(gotCheck.Evidence), len(expectedCheck.Evidence))
+			}
+			for evidenceIndex, expectedEvidence := range expectedCheck.Evidence {
+				gotEvidence := gotCheck.Evidence[evidenceIndex]
+				if gotEvidence.EventID != expectedEvidence.EventID || gotEvidence.Line != expectedEvidence.Line {
+					t.Fatalf("turn %q check %q evidence mismatch: got=%+v want=%+v", got.ID, gotCheck.ID, gotEvidence, expectedEvidence)
+				}
+				if got.ID == "task-a" && strings.HasPrefix(gotEvidence.EventID, "b-") || got.ID == "task-b" && strings.HasPrefix(gotEvidence.EventID, "a-") {
+					t.Fatalf("review evidence crossed turn boundary: turn=%q evidence=%q", got.ID, gotEvidence.EventID)
+				}
+			}
+		}
+	}
+	changeCheck := view.Turns[0].Review.Checks[1]
+	if changeCheck.ID != "changes" || changeCheck.EvidenceCount != 10 || len(changeCheck.Evidence) != 8 {
+		t.Fatalf("expected 8 visible evidence items and total 10 for changes, got %+v", changeCheck)
 	}
 }
 
@@ -329,8 +395,9 @@ func TestClipMarksRawLineTruncation(t *testing.T) {
 
 func depthSession() model.Session {
 	home, _ := os.UserHomeDir()
-	longCmd := "cd /repo && go test ./internal/bindings/... -run '" + strings.Repeat("X", 300) + "'"
+	longCmd := "go test ./internal/bindings/... -run '" + strings.Repeat("X", 300) + "'"
 	return model.Session{
+		CWD:   "/synthetic/repo",
 		Turns: []model.Turn{{ID: "t1", Status: "completed"}, {ID: "t2", Status: "running"}},
 		Events: []model.Event{
 			{ID: "dev", TurnID: "t1", Type: model.SystemMessage, Text: "developer policy"},
@@ -987,8 +1054,11 @@ func TestAuditReports(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if report.Scope != "session" || !report.Redacted || !strings.Contains(report.Markdown, "审计摘要") {
-		t.Fatalf("session report: %+v", report)
+	if report.Scope != "session" || !report.Redacted || !strings.Contains(report.Markdown, "任务审查") || report.HTML == "" || report.Manifest == "" {
+		t.Fatal("session report is missing the redacted review or share formats")
+	}
+	if _, err := audit.BuildShareArchive(report); err != nil {
+		t.Fatalf("session share archive: %v", err)
 	}
 	if _, err := app.BuildSessionAuditReport("", true); err == nil {
 		t.Fatal("expected path validation error")
@@ -1000,7 +1070,7 @@ func TestAuditReports(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if project.Scope != "project" || project.Redacted || project.Markdown == "" || project.JSON == "" {
+	if project.Scope != "project" || project.Redacted || project.Markdown == "" || project.JSON == "" || project.HTML == "" || project.Manifest == "" {
 		t.Fatalf("project report: %+v", project)
 	}
 }

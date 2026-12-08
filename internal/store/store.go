@@ -18,6 +18,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	_ "modernc.org/sqlite" // pure-Go SQLite driver
@@ -54,7 +55,8 @@ type Store struct {
 	indexDone  int
 	indexTotal int
 
-	analyticsCache map[string]AnalyticsDashboard
+	analyticsCache    map[string]AnalyticsDashboard
+	analyticsRevision atomic.Uint64
 }
 
 // IndexedSummary is the cached per-session result shown in the session list.
@@ -1104,7 +1106,7 @@ func (s *Store) commitBatch(recs []staged, summaries []session.Summary, fp strin
 		return nil, err
 	}
 	if changed {
-		s.analyticsCache = nil
+		s.invalidateAnalyticsCacheLocked()
 	}
 	return skipped, nil
 }
@@ -1182,7 +1184,7 @@ func (s *Store) writeIndexed(rec indexed) error {
 	if err := tx.Commit(); err != nil {
 		return err
 	}
-	s.analyticsCache = nil
+	s.invalidateAnalyticsCacheLocked()
 	return nil
 }
 
@@ -1214,7 +1216,7 @@ func (s *Store) clearLocked() error {
 	if err = tx.Commit(); err != nil {
 		return err
 	}
-	s.analyticsCache = nil
+	s.invalidateAnalyticsCacheLocked()
 	return nil
 }
 

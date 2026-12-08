@@ -212,12 +212,27 @@ func (a *App) renderTimeline(c *ui.Context) {
 			}
 		})
 		ui.Divider(c)
-		ui.Scroll(c.Key("monitor-timeline-scroll")).Role(ui.RoleListBox).Label("时间线阅读区").Fill().MinWidth(0).TrackScroll(a.prepareTimelineScroll()).Padding(6, 12, 14).Children(func() {
+		reading := ui.Scroll(c.Key("monitor-timeline-scroll")).Role(ui.RoleListBox).Label("时间线阅读区").Fill().MinWidth(0)
+		if reading.FocusWithin() && c.KeyDown(ui.KeyTab) {
+			// Keyboard traversal must reveal its target before following new
+			// content. Returning to latest moves focus to the toolbar button.
+			a.pauseTimelineFollow()
+		}
+		reading.TrackScroll(a.prepareTimelineScroll()).Padding(6, 12, 14).Children(func() {
 			if len(session.Turns) > 1 {
 				ui.ScrollHorizontal(c).FillWidth().Height(27).Children(func() {
 					for index, turn := range session.Turns {
 						active := selectedTurnID != "" && selectedTurnID == turn.ID
-						monitorQuietButton(c.Key("jump-turn-"+turn.ID), fmt.Sprintf("T%d", index+1)).Padding(3, 7).Background(colorWhen(active, p.Tint, ui.Transparent)).Radius(7).TextColor(colorWhen(active, p.Accent, p.Muted)).Tooltip(turn.Objective).OnClick(func() { state.collapsed[turn.ID] = false; a.jumpToTurn(turn.ID) })
+						accessLabel := fmt.Sprintf("定位任务 T%d", index+1)
+						if strings.TrimSpace(turn.Objective) != "" {
+							accessLabel += "：" + turn.Objective
+						}
+						current := ui.CurrentNone
+						if active {
+							current = ui.CurrentLocation
+						}
+						button := monitorQuietButton(c.Key("jump-turn-"+turn.ID), fmt.Sprintf("T%d", index+1)).Current(current).Label(accessLabel).Padding(3, 7).Background(colorWhen(active, p.Tint, ui.Transparent)).Radius(7).TextColor(colorWhen(active, p.Accent, p.Muted)).OnClick(func() { state.collapsed[turn.ID] = false; a.jumpToTurn(turn.ID) })
+						monitorTurnTooltip(c.Key("jump-turn-tip-"+turn.ID), button, turn.Objective)
 					}
 				})
 			}
@@ -270,6 +285,15 @@ func (a *App) renderTimeline(c *ui.Context) {
 					label = "没有匹配事件"
 				}
 				monitorFocusEmpty(c, label, "", 160)
+			}
+			// Following is decided from the actual user scroll before layout.
+			// Reveal the end only in that mode, so tooltip anchors keep finite
+			// coordinates and manual reading never inherits an end request.
+			a.mu.RLock()
+			following := !a.timelinePaused
+			a.mu.RUnlock()
+			if following {
+				ui.Box(c.Key("timeline-tail-anchor")).Height(14).Margin(0, 0, -14).ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollEnd})
 			}
 		})
 		a.renderTimelineFollow(c)

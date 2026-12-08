@@ -132,32 +132,6 @@ func inspectorOverviewRule(c *ui.Context) {
 	ui.Box(c).FillWidth().Height(1).Background(designPalette(c).Rim)
 }
 
-// Deliberately not ui.Collapsible: a quiet, wrapping header works at narrow
-// inspector widths and does not introduce an animated content height.
-func inspectorOverviewDisclosure(c *ui.Context, key, title, note string, content func()) {
-	p := designPalette(c)
-	box := ui.Column(c.Key("overview-disclosure-" + key)).FillWidth().MinWidth(0).Gap(8)
-	open := ui.Local(box, "open", func() bool { return false })
-	box.Children(func() {
-		monitorQuietButton(c.Key("overview-toggle-"+key), "").Label(title).FillWidth().MinWidth(0).Padding(3, 0).Radius(3).OnClick(func() { *open = !*open }).Children(func() {
-			ui.Row(c).FillWidth().MinWidth(0).Gap(6).AlignItems(ui.Center).Children(func() {
-				icon := monitorChevronRight
-				if *open {
-					icon = monitorChevronDown
-				}
-				ui.Icon(c, icon).Size(12, 12).Shrink(0).TextColor(p.Muted)
-				ui.Text(c, title).Grow(1).MinWidth(0).Wrap().FontSize(13).TextColor(p.Text)
-				if note != "" {
-					ui.Text(c, note).Shrink(0).FontSize(11).TextColor(p.Muted)
-				}
-			})
-		})
-		if *open {
-			ui.Column(c.Key("overview-disclosed-" + key)).FillWidth().MinWidth(0).Gap(8).Children(content)
-		}
-	})
-}
-
 func (a *App) inspectorOverviewObjective(c *ui.Context, session *bindings.SessionView) {
 	p := designPalette(c)
 	objective := session.Digest.Objective
@@ -240,12 +214,15 @@ func (a *App) inspectorOverviewChecks(c *ui.Context, session *bindings.SessionVi
 		} else {
 			inspectorCheckRow(c, "failures", failureGlyph, inspectorStateColor(c, failureState), failures, "")
 		}
-		if session.Summary.IndexStatus == "partial" || session.Summary.IndexStatus == "failed" {
+		if session.Coverage.Records > 0 || session.Coverage.Unknown > 0 || len(session.Warnings) > 0 || session.Summary.IndexStatus == "partial" || session.Summary.IndexStatus == "failed" {
 			inspectorCardDivider(c)
-			inspectorCheckRow(c, "coverage", "warning", inspectorStateColor(c, "pending"), "部分解析 · 统计仅覆盖已识别的会话证据", "")
-		} else if session.Coverage.Unknown > 0 {
-			inspectorCardDivider(c)
-			inspectorCheckRow(c, "coverage", "info", p.Muted, fmt.Sprintf("有 %d 条未识别记录 · 检查提示中可核对解析覆盖", session.Coverage.Unknown), "")
+			label, glyph, color := fmt.Sprintf("日志解析 · 扫描 %d 条记录", session.Coverage.Records), "info", p.Muted
+			if session.Summary.IndexStatus == "partial" || session.Summary.IndexStatus == "failed" {
+				label, glyph, color = "部分解析 · 统计仅覆盖已识别的会话证据", "warning", inspectorStateColor(c, "pending")
+			} else if session.Coverage.Unknown > 0 {
+				label = fmt.Sprintf("日志解析 · %d 个未识别项", session.Coverage.Unknown)
+			}
+			inspectorDisclosureRow(c, "coverage", glyph, label, "", color, func() { inspectorParsingCoverage(c, session) })
 		}
 	})
 }
@@ -381,10 +358,10 @@ func (a *App) inspectorOverviewTurns(c *ui.Context, session *bindings.SessionVie
 				ui.Text(c, "模型 · "+turn.Model).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 			}
 			if turn.StartedAt != "" {
-				ui.Text(c, "开始 · "+turn.StartedAt).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+				ui.Text(c, "开始 · "+monitorListTimestamp(turn.StartedAt)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted).Tooltip(monitorListTimeTooltip(turn.StartedAt, "任务开始"))
 			}
 			if turn.EndedAt != "" {
-				ui.Text(c, "结束 · "+turn.EndedAt).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+				ui.Text(c, "结束 · "+monitorListTimestamp(turn.EndedAt)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted).Tooltip(monitorListTimeTooltip(turn.EndedAt, "任务结束"))
 			}
 			if turn.ID != "" {
 				monitorQuietButton(c.Key("overview-turn-jump-"+turn.ID), fmt.Sprintf("定位任务 T%d", index+1)).Padding(2, 0).Radius(3).TextColor(p.Accent).OnClick(func() { a.jumpToTurn(turn.ID) })

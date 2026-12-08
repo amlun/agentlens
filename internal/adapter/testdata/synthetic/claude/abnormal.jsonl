@@ -1,0 +1,3 @@
+{"type":"user","uuid":"synthetic-turn","sessionId":"synthetic-session","message":{"content":"Review a synthetic example"}}
+{malformed synthetic record
+{"type":"assistant","uuid":"synthetic-call-message","message":{"content":[{"type":"tool_use","id":"synthetic-call","name":"Bash","input":{"command":"go test ./..."}}]}}

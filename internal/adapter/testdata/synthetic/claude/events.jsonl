@@ -1,0 +1,7 @@
+{"type":"summary","sessionId":"synthetic-session","summary":"Synthetic session context"}
+{"type":"user","uuid":"synthetic-turn","sessionId":"synthetic-session","message":{"content":"Review a synthetic example"}}
+{"type":"assistant","uuid":"synthetic-think","message":{"content":[{"type":"thinking","thinking":"Synthetic reasoning summary"}]}}
+{"type":"assistant","uuid":"synthetic-call-message","message":{"content":[{"type":"tool_use","id":"synthetic-call","name":"Bash","input":{"command":"go test ./..."}}]}}
+{"type":"user","uuid":"synthetic-result","toolUseResult":{"exitCode":0},"message":{"content":[{"type":"tool_result","tool_use_id":"synthetic-call","content":"Synthetic test output","is_error":false}]}}
+{malformed synthetic record
+{"type":"assistant","uuid":"synthetic-reply","message":{"content":[{"type":"text","text":"Synthetic response"}],"stop_reason":"end_turn"}}

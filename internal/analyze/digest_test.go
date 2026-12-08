@@ -227,8 +227,8 @@ func TestDigestFailureResolvedThenBrokenAgain(t *testing.T) {
 }
 
 func TestDigestFailureResolvedByRunnerFamily(t *testing.T) {
-	s := model.Session{Events: []model.Event{
-		toolEvent("a", 5, "t1", cmd("cd /repo && go test ./internal/bindings/... -v", model.Failed)),
+	s := model.Session{CWD: "/synthetic/repo", Events: []model.Event{
+		toolEvent("a", 5, "t1", cmd("go test ./internal/bindings/... -v", model.Failed)),
 		toolEvent("b", 9, "t1", cmd("go test ./...", model.Succeeded)),
 	}}
 	d := ComputeDigest(s)
@@ -354,13 +354,13 @@ func TestDigestFailureNotResolvedByDifferentRunner(t *testing.T) {
 	}
 }
 
-func TestDigestFailureResolvedByExactNormalizedCommandAfterCd(t *testing.T) {
+func TestDigestFailureNotResolvedByDroppingCd(t *testing.T) {
 	s := model.Session{Events: []model.Event{
 		toolEvent("a", 5, "t1", cmd("cd  /repo   &&  make deploy --dry", model.Failed)),
 		toolEvent("b", 7, "t1", cmd("make   deploy --dry", model.Succeeded)),
 	}}
 	d := ComputeDigest(s)
-	if d.ResolvedFailures != 1 || d.Failures[0].ResolvedByEventID != "b" {
+	if d.ResolvedFailures != 0 || d.UnresolvedFailures != 1 || d.Failures[0].ResolvedByEventID != "" {
 		t.Fatalf("digest: %+v", d)
 	}
 }

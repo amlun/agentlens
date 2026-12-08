@@ -422,14 +422,14 @@ func (a *App) GetEvent(path, id string) (Event, error) {
 			}
 			if event.Tool != nil && event.Tool.Outcome != nil {
 				seen := map[uint64]bool{event.Source.Line: true, event.Tool.ResultLine: true}
-				for _, ref := range event.Tool.Outcome.EvidenceRefs {
+				forEachOutcomeEvidence(event.Tool.Outcome, func(ref model.OutcomeEvidence) {
 					if ref.Line == 0 || seen[ref.Line] {
-						continue
+						return
 					}
 					seen[ref.Line] = true
 					raw, clipped := clip(rawMap[ref.Line], maxRawLineRunes)
 					dto.EvidenceRawLines = append(dto.EvidenceRawLines, RawEvidenceLine{Line: ref.Line, RawLine: raw, Truncated: clipped})
-				}
+				})
 			}
 			return dto, nil
 		}
@@ -833,6 +833,11 @@ func (a *App) queryAnalytics(project string, days int) (store.AnalyticsDashboard
 		}
 	}
 	return a.store.QueryAnalytics(project, days)
+}
+
+// GetAnalyticsRevision identifies committed changes without querying the index.
+func (a *App) GetAnalyticsRevision() uint64 {
+	return a.store.AnalyticsRevision()
 }
 
 // GetAnalytics aggregates the warehouse. Hotspot paths and project working

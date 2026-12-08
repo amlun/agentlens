@@ -108,7 +108,7 @@ func TestInspectorOverviewFullSessionFactsAndDisclosure(t *testing.T) {
 	inspectorOverviewClick(t, tt, "文件影响")
 	inspectorOverviewRequireText(t, tt, "synthetic/deep/path/config.go", "读 5 · 写 2 · 删 1", "文件明细已截断；读 / 改文件计数仍来自完整会话")
 	inspectorOverviewClick(t, tt, "任务记录")
-	inspectorOverviewRequireText(t, tt, "合成早期任务目标", "合成后续任务目标", "T2 · 已中止 · 41 工具", "开始 · 2026-01-01T00:00:00Z", "结束 · 2026-01-01T00:01:00Z")
+	inspectorOverviewRequireText(t, tt, "合成早期任务目标", "合成后续任务目标", "T2 · 已中止 · 41 工具", "开始 · "+monitorListTimestamp(app.session.Turns[0].StartedAt), "结束 · "+monitorListTimestamp(app.session.Turns[0].EndedAt))
 	inspectorOverviewClick(t, tt, "未恢复失败 4 · 已恢复失败 11")
 	inspectorOverviewRequireText(t, tt, "未恢复 · 未观察到后续通过", "已恢复 · 后续有通过证据", "失败明细已截断；未恢复 / 已恢复计数仍来自完整会话")
 	after, _ := json.Marshal(app.session)
@@ -225,6 +225,51 @@ func TestInspectorOverviewEvidenceAndTurnJumps(t *testing.T) {
 			inspectorOverviewClick(t, tt, tc.label)
 			if app.selectedID != tc.want || app.detail == nil || app.detail.ID != tc.want || !app.timelinePaused {
 				t.Fatalf("wrong evidence jump: selected=%q detail=%+v paused=%t", app.selectedID, app.detail, app.timelinePaused)
+			}
+		})
+	}
+}
+
+func TestInspectorOverviewOmitsTurnReview(t *testing.T) {
+	for _, width := range []int{240, 280, 360} {
+		t.Run(fmt.Sprintf("width-%d", width), func(t *testing.T) {
+			app := inspectorOverviewFixture()
+			app.session.Current = "turn-new"
+			app.session.Turns[0].Review = bindings.TurnReview{
+				Status: "verified", Summary: "早期任务有验证证据",
+				Checks: []bindings.TurnReviewCheck{{ID: "verification", Status: "verified", Title: "验证", Detail: "早期任务验证通过"}},
+			}
+			app.session.Turns[1].Review = bindings.TurnReview{
+				MessageCount: 3, Status: "missing_evidence", Summary: "任务修改后缺少验证结果",
+				FileCount: 1, VerificationCount: 1, OperationCount: 1,
+				Checks: []bindings.TurnReviewCheck{{
+					ID: "verification", Status: "missing_evidence", Title: "验证", Detail: "修改后没有明确成功的验证", EvidenceCount: 4,
+					Evidence: []bindings.TurnReviewEvidence{{EventID: "file-event", Line: 82}},
+				}},
+			}
+			before, _ := json.Marshal(app.session)
+			tt := inspectorOverviewTester(app, width, 760, ui.Preferences{ReduceMotion: true})
+			for _, selected := range []int{-1, 0, 1} {
+				if selected >= 0 {
+					app.selectedID, app.detail = app.events[selected].ID, &app.events[selected]
+				}
+				tt.Frame()
+				inspectorOverviewRequireText(t, tt, "任务目标", "关键指标", "检查结论", "任务记录", "75%", "150", "变更后未验证")
+				for _, removed := range []string{
+					"当前任务审查", "T2 · 3 条消息", "早期任务有验证证据", "任务修改后缺少验证结果", "修改后没有明确成功的验证",
+					"定位任务", "查看证据 · 第 82 行", "本任务文件", "验证记录", "调用与重试",
+				} {
+					if tt.HasText(removed) {
+						t.Errorf("overview retained removed task review %q for selection %d", removed, selected)
+					}
+					if _, ok := tt.AccessByRole(ui.RoleButton, removed); ok {
+						t.Errorf("overview retained removed task review control %q", removed)
+					}
+				}
+			}
+			after, _ := json.Marshal(app.session)
+			if string(before) != string(after) {
+				t.Fatal("overview modified task analysis data")
 			}
 		})
 	}

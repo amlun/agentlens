@@ -300,13 +300,13 @@ func TestCalmDialogLayoutsAndSingleReportDisclosure(t *testing.T) {
 				app := &App{theme: theme, report: reportPreviewState{Open: true, Scope: "project", Project: "/tmp/demo", Redact: redacted, Report: &audit.Report{Redacted: redacted, Markdown: "# 合成报告\n\n估算费用 $0.12", GeneratedAt: "2026-11-28T12:00:00Z"}}}
 				tester := ui.NewTester(func(c *ui.Context) { app.applyWorkbenchTheme(c); app.reportPreview(c) }, width, 850)
 				tester.Advance(500 * time.Millisecond)
-				for _, label := range []string{"项目审查报告", "脱敏路径与敏感文件名", "← 返回", "复制报告", "导出到文件"} {
+				for _, label := range []string{"项目审查报告", "脱敏后分享", "← 返回", "复制报告", "导出到文件", "导出分享包"} {
 					assertNativeControlWithinWindow(t, tester, label, float32(width), 850)
 				}
-				if strings.Count(strings.Join(tester.Texts(), "\n"), "脱敏不会删除这些正文") != 1 || !tester.HasText("成本为估算") {
+				if strings.Count(strings.Join(tester.Texts(), "\n"), "提示词、命令、输出、路径和敏感文件名") != 1 || !tester.HasText("成本为估算") {
 					t.Fatal("report repeats or loses redaction and estimate disclosure")
 				}
-				if !redacted && !tester.HasText("脱敏已关闭，报告含绝对路径与敏感文件名") {
+				if !redacted && !tester.HasText("脱敏已关闭，报告包含原文") {
 					t.Fatal("unredacted report does not expose sharing risk")
 				}
 				if redacted {

@@ -134,6 +134,9 @@ func (p *CursorParser) Feed(line []byte, lineNo uint64) ([]model.Event, error) {
 	}
 	switch str(row["type"]) {
 	case "turn_ended", "turn_end", "turn.completed":
+		if message := str(row["error"]); message != "" {
+			p.emit(model.SystemMessage, message, "turn_ended/error", ts, nil)
+		}
 		p.finishTurn(ts, str(row["status"]))
 		return p.session.Events[before:], nil
 	case "error":
@@ -171,6 +174,9 @@ func (p *CursorParser) userMessage(row record, ts time.Time, line uint64) {
 		return
 	}
 	turnID := first(str(row["generation_id"]), str(row["generationId"]), fmt.Sprintf("cursor-turn:%d", line))
+	if turnID != p.currentTurn {
+		p.closeUnknown(ts)
+	}
 	p.currentTurn = turnID
 	if _, exists := p.turns[turnID]; !exists {
 		p.turns[turnID] = len(p.session.Turns)
@@ -244,6 +250,14 @@ func (p *CursorParser) toolRequest(block record, ts time.Time, line uint64, inde
 	p.emit(model.ToolEvent, "", "assistant/tool_use", ts, tool)
 }
 
+func (p *CursorParser) closeUnknown(ts time.Time) {
+	i, ok := p.turns[p.currentTurn]
+	if !ok || p.session.Turns[i].Status != "unknown" {
+		return
+	}
+	p.session.Turns[i].EndedAt = ts
+}
+
 func (p *CursorParser) ensureTurn(row record, ts time.Time, line uint64) {
 	if p.currentTurn != "" {
 		return
@@ -273,11 +287,14 @@ func cursorTurnStatus(recorded string) (status, lifecycle string) {
 		return "failed", "task_failed"
 	case "aborted", "cancelled", "canceled":
 		return "aborted", "turn_aborted"
-	case "", "success", "completed", "complete":
+	case "success", "completed", "complete":
 		return "completed", "task_complete"
+	case "":
+		// turn_ended confirms the task stopped, but without an explicit status
+		// it does not establish whether the task succeeded or failed.
+		return "unknown", "task_ended"
 	default:
-		// turn_ended confirms the task stopped, while an unfamiliar status is
-		// not enough evidence to claim success or failure.
+		// An unfamiliar status is not enough evidence to claim success or failure.
 		return "unknown", "task_ended"
 	}
 }

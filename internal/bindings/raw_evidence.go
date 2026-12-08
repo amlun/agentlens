@@ -32,11 +32,9 @@ func readEventRaw(path string, event model.Event) (map[uint64]string, error) {
 			ref.Line = event.Tool.ResultLine
 		}
 		add(ref)
-		if event.Tool.Outcome != nil {
-			for _, e := range event.Tool.Outcome.EvidenceRefs {
-				add(model.SourceReference{Line: e.Line, Offset: e.Offset, Length: e.Length, Digest: e.Digest})
-			}
-		}
+		forEachOutcomeEvidence(event.Tool.Outcome, func(e model.OutcomeEvidence) {
+			add(model.SourceReference{Line: e.Line, Offset: e.Offset, Length: e.Length, Digest: e.Digest})
+		})
 	}
 	f, err := os.Open(path)
 	if err != nil {
@@ -83,4 +81,14 @@ func readEventRaw(path string, event model.Event) (map[uint64]string, error) {
 		}
 	}
 	return out, nil
+}
+
+func forEachOutcomeEvidence(outcome *model.ToolOutcome, visit func(model.OutcomeEvidence)) {
+	if outcome == nil {
+		return
+	}
+	for _, ref := range outcome.EvidenceRefs {
+		visit(ref)
+	}
+	forEachOutcomeEvidence(outcome.Execution, visit)
 }

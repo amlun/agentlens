@@ -69,6 +69,6 @@ func (s *Store) IndexProgress(sess model.Session, sum, base session.Summary, fp 
 	if err = tx.Commit(); err != nil {
 		return false, err
 	}
-	s.analyticsCache = nil
+	s.invalidateAnalyticsCacheLocked()
 	return true, nil
 }

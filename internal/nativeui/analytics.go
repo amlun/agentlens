@@ -14,7 +14,7 @@ func (a *App) renderAnalytics(c *ui.Context) {
 	t := c.Theme()
 	p := designPalette(c)
 	a.mu.RLock()
-	dash, loading, errText := a.analytics, a.loading, a.errorText
+	dash, loading, errText := a.analytics, a.analyticsLoading || a.indexBusy, a.analyticsError
 	project, days, page, level := a.analyticsProject, a.analyticsDays, a.analyticsPage, a.analyticsLevel
 	selectedHotspot := a.selectedHotspot
 	if selectedHotspot != nil {

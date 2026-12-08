@@ -627,11 +627,18 @@ func TestForecastSpinLoopFailures(t *testing.T) {
 	if f == nil || f.Level != "high" || !strings.Contains(f.Trigger, "3") {
 		t.Fatalf("spin failures: %+v", f)
 	}
-	// A later success of the same command resolves it.
+	// A later repo-wide success recovers these failures. Keep the request
+	// different so the independent repeated-operation rule is not triggered.
 	ok := session("/w", failedShell(1, "go test ./x"), failedShell(2, "go test ./x"), failedShell(3, "go test ./x"),
-		shellEvent("ok", 30, "cd /w && go test ./x", model.Succeeded))
+		shellEvent("ok", 30, "go test ./...", model.Succeeded))
 	if f := forecast(eval(t, ok, "running", DefaultRules()), "spin_loop"); f != nil {
 		t.Fatalf("resolved failures must not forecast: %+v", f)
+	}
+	// A command that changes directory has no proven shared verification
+	// scope, even if its suffix matches the failed requests.
+	ok.Events[len(ok.Events)-1] = shellEvent("different-context", 30, "cd /other && go test ./x", model.Succeeded)
+	if f := forecast(eval(t, ok, "running", DefaultRules()), "spin_loop"); f == nil {
+		t.Fatal("directory-changing success hid unresolved failures")
 	}
 }
 
