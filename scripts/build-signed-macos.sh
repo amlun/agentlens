@@ -59,6 +59,13 @@ export AGENTLENS_NOTARY_KEYCHAIN="$keychain_path"
 export CGO_ENABLED=0
 # MyGo notarizes/staples the app before building and notarizing/stapling its DMG.
 # Do not pass -skip-dmg, -skip-notarize or -upload for official releases.
+# Updater keys make MyGo write update-darwin-*.json and the tar.gz each manifest
+# names. package-macos.py verifies that feed and stages it with the DMGs.
+# ZIP installers are not staged.
+if [[ -z "${MYGO_UPDATER_PUBLIC_KEY:-}" || -z "${MYGO_UPDATER_PRIVATE_KEY:-}" ]]; then
+  echo "Signed releases publish the MyGo update feed and require both updater keys" >&2
+  exit 1
+fi
 go tool mygo build -platform darwin/arm64,darwin/amd64 -o build/native
 python3 scripts/package-macos.py --input build/native --output build/release-assets \
   --architectures arm64 amd64 --version "$version" --mode notarized

@@ -11,7 +11,7 @@ Use Go 1.27.3 or later. Python 3 is used only for website packaging and utility 
 - `go test ./...` runs all Go tests.
 - `make dev` starts the MyGo desktop development loop.
 - `make build` builds a trimmed production-style executable in `.work/bin/`.
-- `make release` creates verified local arm64 and amd64 ZIPs in `build/`, replacing only those packages and cleaning intermediate apps.
+- `make release` creates verified local arm64 and amd64 ZIPs in `build/`, replacing only those packages and cleaning intermediate apps. Those local ZIPs are not GitHub Release assets; tag releases publish DMGs, the MyGo update feed, and `SHA256SUMS`.
 - `make package-macos PLATFORM=darwin/universal` creates an app and DMG in `.work/native/`.
 - `make run` starts the desktop application; the prototype CLI commands are retired.
 - `make website-package` creates the static website ZIP.

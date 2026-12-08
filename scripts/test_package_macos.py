@@ -86,15 +86,43 @@ class MacOSTests(unittest.TestCase):
         self.mode = "notarized"
         bundle(self.input / "darwin-amd64", "amd64")
         for arch in ("arm64", "amd64"):
-            (self.input / f"darwin-{arch}/agentlens-1.2.3-{arch}.dmg").write_bytes(b"synthetic dmg " + arch.encode())
-        self.stage(["arm64", "amd64"], team_id=TEAM)
-        self.assertEqual(len(list(self.output.iterdir())), 9)
+            directory = self.input / f"darwin-{arch}"
+            (directory / f"agentlens-1.2.3-{arch}.dmg").write_bytes(b"synthetic dmg " + arch.encode())
+            (directory / f"agentlens-1.2.3-darwin-{arch}.tar.gz").write_bytes(b"signed archive " + arch.encode())
+            (directory / f"update-darwin-{arch}.json").write_text('{"arch":"%s"}' % arch)
+            (directory / f"AgentLens-darwin-{arch}.zip").write_bytes(b"not a release asset")
+        with patch.object(macos, "run", side_effect=self.fake_run):
+            macos.stage(self.input, self.output, ["arm64", "amd64"], "1.2.3", "notarized", TEAM, "synthetic-public-key")
+        expected = {
+            "AgentLens-darwin-arm64.dmg", "AgentLens-darwin-arm64-v1.2.3.dmg",
+            "AgentLens-darwin-amd64.dmg", "AgentLens-darwin-amd64-v1.2.3.dmg",
+            "agentlens-1.2.3-darwin-arm64.tar.gz", "agentlens-1.2.3-darwin-amd64.tar.gz",
+            "update-darwin-arm64.json", "update-darwin-amd64.json", "SHA256SUMS",
+        }
+        self.assertEqual({p.name for p in self.output.iterdir()}, expected)
         for arch in ("arm64", "amd64"):
-            for extension in ("dmg", "zip"):
-                prefix = self.output / f"AgentLens-darwin-{arch}"
-                self.assertEqual(Path(str(prefix) + "." + extension).read_bytes(), Path(str(prefix) + "-v1.2.3." + extension).read_bytes())
-        self.assertEqual(sum(call[:3] == ["xcrun", "stapler", "validate"] for call in self.calls), 8)
+            stable = self.output / f"AgentLens-darwin-{arch}.dmg"
+            versioned = self.output / f"AgentLens-darwin-{arch}-v1.2.3.dmg"
+            self.assertEqual(stable.read_bytes(), versioned.read_bytes())
+            self.assertEqual((self.output / f"agentlens-1.2.3-darwin-{arch}.tar.gz").read_bytes(), b"signed archive " + arch.encode())
+            self.assertEqual((self.output / f"update-darwin-{arch}.json").read_text(), '{"arch":"%s"}' % arch)
+        listed = [line.split("  ", 1)[1] for line in (self.output / "SHA256SUMS").read_text().splitlines()]
+        self.assertEqual(listed, [
+            "AgentLens-darwin-amd64-v1.2.3.dmg", "AgentLens-darwin-amd64.dmg",
+            "AgentLens-darwin-arm64-v1.2.3.dmg", "AgentLens-darwin-arm64.dmg",
+            "agentlens-1.2.3-darwin-amd64.tar.gz", "agentlens-1.2.3-darwin-arm64.tar.gz",
+            "update-darwin-amd64.json", "update-darwin-arm64.json",
+        ])
+        self.assertEqual(sum(call[:3] == ["xcrun", "stapler", "validate"] for call in self.calls), 6)
         self.assertEqual(sum(call[:2] == ["hdiutil", "detach"] for call in self.calls), 2)
+        self.assertEqual(sum(call[:2] == ["go", "run"] and call[2].endswith("verify-updates.go") for call in self.calls), 2)
+
+    def test_notarized_release_requires_update_feed(self):
+        self.mode = "notarized"
+        (self.input / "darwin-arm64/agentlens-1.2.3-arm64.dmg").write_bytes(b"synthetic dmg")
+        with patch.object(macos, "run", side_effect=self.fake_run), self.assertRaisesRegex(ValueError, "update feed"):
+            macos.stage(self.input, self.output, ["arm64"], "1.2.3", "notarized", TEAM, "")
+        self.assertFalse(self.output.exists())
 
     def test_failed_codesign_cannot_stage(self):
         def failed(*args):
