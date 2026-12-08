@@ -62,7 +62,7 @@ make release      # 在 build/ 生成 Apple Silicon 和 Intel ZIP
 | --- | --- |
 | [CI](.github/workflows/main-macos.yml) | `main` / `dev` 的 push、Pull Request 和手动运行时检查格式、运行测试并构建，再打包 ad-hoc 签名的 Apple 芯片和 Intel ZIP 作为 Artifact。不创建标签或 GitHub Release，也不做 Apple 公证。 |
 | [Website](.github/workflows/website.yml) | `website/`、官网打包脚本或该工作流有改动时，用 Python 3 检查静态页面。不上传产物，也不部署；线上官网由 Vercel 部署。 |
-| [Release](.github/workflows/release.yml) | 推送 `v*` 标签时校验稳定版本号和 Apple 凭据，为两种架构签名、公证，并只发布版本化 DMG、官网使用的稳定 DMG 别名和 `SHA256SUMS`。凭据不全时直接失败，不会降级成未签名包。 |
+| [Release](.github/workflows/release.yml) | 推送 `v*` 标签时校验稳定版本号和 Apple 凭据，为两种架构签名、公证，并发布版本化 DMG、官网使用的稳定 DMG 别名、应用内更新清单及其签名 tar.gz 和 `SHA256SUMS`。不上传 ZIP。凭据不全时直接失败，不会降级成未签名包。 |
 
 Apple 凭据和完整发布步骤见 [发布指南](.github/RELEASING.md)。
 

@@ -66,7 +66,7 @@ jobs:
           MYGO_UPDATER_PUBLIC_KEY: ${{ secrets.MYGO_UPDATER_PUBLIC_KEY }}
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
         run: bash scripts/build-signed-macos.sh
-      # Only verified DMGs and SHA256SUMS, not the raw MyGo directory, reach publish.
+      # Verified DMGs, the update feed, and SHA256SUMS reach publish. Not the raw MyGo directory.
       - uses: actions/upload-artifact@v7
         with:
           name: AgentLens-darwin-${{ github.ref_name }}
@@ -86,7 +86,7 @@ jobs:
         with:
           name: AgentLens-darwin-${{ github.ref_name }}
           path: release-assets
-      - name: Require DMG-only assets and verify checksums
+      - name: Require DMGs, update feed, and checksums
         working-directory: release-assets
         env:
           RELEASE_TAG: ${{ github.ref_name }}
@@ -101,15 +101,23 @@ jobs:
             echo "release assets must be regular files" >&2
             exit 1
           fi
+          if find . -maxdepth 1 -type f -name '*.zip' -print -quit | grep -q .; then
+            echo "refusing to publish ZIP installers or AgentLens-website.zip" >&2
+            exit 1
+          fi
           expected=$(printf '%s\n' \
             "AgentLens-darwin-amd64-v${version}.dmg" \
             "AgentLens-darwin-amd64.dmg" \
             "AgentLens-darwin-arm64-v${version}.dmg" \
             "AgentLens-darwin-arm64.dmg" \
+            "agentlens-${version}-darwin-amd64.tar.gz" \
+            "agentlens-${version}-darwin-arm64.tar.gz" \
+            "update-darwin-amd64.json" \
+            "update-darwin-arm64.json" \
             "SHA256SUMS" | LC_ALL=C sort)
           actual=$(find . -maxdepth 1 -type f -printf '%f\n' | LC_ALL=C sort)
           if [[ "$actual" != "$expected" ]]; then
-            echo "refusing to publish assets outside the DMG-only set" >&2
+            echo "refusing to publish assets outside the DMG and update-feed set" >&2
             printf 'expected:\n%s\nactual:\n%s\n' "$expected" "$actual" >&2
             exit 1
           fi
@@ -119,12 +127,12 @@ jobs:
             || { echo "Intel stable and versioned DMGs differ" >&2; exit 1; }
           sha256sum --strict --check SHA256SUMS
           sums=$(awk '{print $2}' SHA256SUMS | LC_ALL=C sort)
-          dmgs=$(printf '%s\n' "$expected" | grep -v '^SHA256SUMS$')
-          if [[ "$sums" != "$dmgs" ]]; then
-            echo "SHA256SUMS must list exactly the four DMGs" >&2
+          listed=$(printf '%s\n' "$expected" | grep -v '^SHA256SUMS$')
+          if [[ "$sums" != "$listed" ]]; then
+            echo "SHA256SUMS must list exactly the DMGs and the update feed" >&2
             exit 1
           fi
-      - name: Create draft, upload verified DMGs, then publish
+      - name: Create draft, upload verified DMGs and update feed, then publish
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.ref_name }}

@@ -45,4 +45,4 @@ AGENTLENS_SCREENSHOT_DIR="$PWD/website/assets" go test ./internal/nativeui -run 
 - Apple Silicon：`AgentLens-darwin-arm64.dmg`
 - Intel Mac：`AgentLens-darwin-amd64.dmg`
 
-链接从 GitHub Releases 的最新正式版本下载。对应正式版本上传完成之前，稳定资产链接可能不可用；此时可以通过“所有版本”入口查看已有发布。签名、公证、校验清单与版本命名说明见 [发布指南](../.github/RELEASING.md)。
+链接从 GitHub Releases 的最新正式版本下载。同一 Release 还带有版本化 DMG、`update-darwin-arm64.json`、`update-darwin-amd64.json` 和清单指向的签名 tar.gz，供应用内更新使用；页面按钮只用上面两个稳定 DMG 名。对应正式版本上传完成之前，稳定资产链接可能不可用；此时可以通过“所有版本”入口查看已有发布。签名、公证、校验清单与版本命名说明见 [发布指南](../.github/RELEASING.md)。

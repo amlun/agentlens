@@ -146,6 +146,8 @@ def stage(input_dir, output, arches, version, mode, team_id="", public_key=""):
         if mode == "notarized":
             suffix = "" if arch == "universal" else f"-{arch}"
             verify_dmg(directory / f"agentlens-{version}{suffix}.dmg", arch, version, team_id)
+    if mode == "notarized" and not public_key:
+        raise ValueError("notarized release requires MYGO_UPDATER_PUBLIC_KEY so the signed update feed is published")
     output.mkdir(parents=True, exist_ok=True)
     for arch in arches:
         directory = input_dir / f"darwin-{arch}"
@@ -158,21 +160,24 @@ def stage(input_dir, output, arches, version, mode, team_id="", public_key=""):
             dmg = directory / f"agentlens-{version}{suffix}.dmg"
             shutil.copy2(dmg, output / f"{basename}-v{version}.dmg")
             shutil.copy2(dmg, output / f"{basename}.dmg")
+            # In-app updates read update-darwin-<arch>.json from the GitHub
+            # Release and download the tar.gz named in that manifest.
+            run("go", "run", ROOT / "scripts/verify-updates.go", "-directory", directory,
+                "-version", version, "-arch", arch, "-public-key", public_key)
+            for name in (f"agentlens-{version}-darwin-{arch}.tar.gz", f"update-darwin-{arch}.json"):
+                shutil.copy2(directory / name, output / name)
     checksums(output)
     if mode == "notarized":
-        # GitHub Releases ship each arch's versioned DMG, the unversioned
-        # alias the website links, and SHA256SUMS. MyGo's in-app updater
-        # also needs update-darwin-<arch>.json plus the tar.gz that JSON
-        # names; those are not part of this asset set, even when a key is set.
         expected = {"SHA256SUMS"}
         for arch in arches:
             base = f"AgentLens-darwin-{arch}"
-            expected.update({f"{base}.dmg", f"{base}-v{version}.dmg"})
+            expected.update({
+                f"{base}.dmg", f"{base}-v{version}.dmg",
+                f"update-darwin-{arch}.json", f"agentlens-{version}-darwin-{arch}.tar.gz",
+            })
         actual = {path.name for path in output.iterdir()}
         if actual != expected:
-            raise ValueError("notarized release assets must be versioned and stable DMGs plus SHA256SUMS")
-        if public_key:
-            print("Updater keys are set; leaving update-darwin JSON and tar.gz out of the release assets")
+            raise ValueError("notarized release assets must be DMGs plus the signed update feed and SHA256SUMS")
     print(f"Verified and staged {mode} assets in {output}")
 
 

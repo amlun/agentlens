@@ -4,7 +4,7 @@
 
 `main-macos.yml` 检查 `main` / `dev` 的 push、Pull Request 和手动运行。它取消已被新提交取代的 CI，检查 gofmt、vet、Go 测试及离线打包测试，构建 production 可执行文件和两种 macOS 架构。CI 仅使用 **ad-hoc 本地签名**，上传 Actions artifact，不创建标签或 GitHub Release，也不声称通过 Apple 公证或其他 Mac 上的 Gatekeeper 检查。
 
-`release.yml` 由 `v*` 标签触发，仅接受严格的数字稳定标签，例如 `v1.2.3`。带前导零、预发布后缀或 build metadata 的标签都会拒绝。正式发布必须配置完整 Apple 签名与公证密钥，缺少时立即失败，不自动降级为 unsigned 包。正式发布不取消同一标签正在执行的运行。只有最后的 publish job 拥有 `contents: write`；其他 job 只读，checkout 不保留凭据。GitHub Release 只上传两种架构的版本化 DMG、官网使用的稳定 DMG 别名，以及覆盖这些 DMG 的 `SHA256SUMS`。
+`release.yml` 由 `v*` 标签触发，仅接受严格的数字稳定标签，例如 `v1.2.3`。带前导零、预发布后缀或 build metadata 的标签都会拒绝。正式发布必须配置完整 Apple 签名与公证密钥，缺少时立即失败，不自动降级为 unsigned 包。正式发布不取消同一标签正在执行的运行。只有最后的 publish job 拥有 `contents: write`；其他 job 只读，checkout 不保留凭据。GitHub Release 上传两种架构的版本化 DMG、官网使用的稳定 DMG 别名、MyGo 应用内更新清单和清单指向的签名 tar.gz，以及覆盖这些文件的 `SHA256SUMS`。不上传 ZIP。
 
 独立的 Website checks workflow 仅用 Python 3 运行校验工具测试并检查静态 `website/`，不打包、上传产物或部署；线上官网由 Vercel 部署。应用 job 使用 Node 24 是因为 MyGo 0.10 需要 Bun 或 Node 22.6+ 来读取 `mygo.config.ts`，不是应用或官网需要 JavaScript 运行时。
 
@@ -27,9 +27,9 @@
 
 `MYGO_UPDATER_PUBLIC_KEY` 和 `MYGO_UPDATER_PRIVATE_KEY` 必须同时配置或同时留空。使用 `go tool mygo keygen -o /a/private/directory` 生成真实密钥对；Secret 分别填写 `mygo-update.pub` 和 `mygo-update.key` 的文本。这些文本已经是 Base64 密钥，不要再次编码。后续发布必须保留同一密钥对：已安装应用信任嵌入的公钥，不能直接接受更换后的签名密钥。
 
-密钥成对存在时，`mygo.config.ts` 导出 MyGo 0.10 的 `updates` 字段：`publicKey`、`github: "amlun/agentlens"`、`tagPrefix: "v"` 和 `deltas: 0`。`mygo build` 会在 `build/native/darwin-*` 写入该架构的更新清单和签名归档。私钥不导出到配置。`deltas: 0` 避免构建时下载历史发布。
+正式签名发布必须同时配置这一对密钥。`mygo.config.ts` 导出 MyGo 0.10 的 `updates` 字段：`publicKey`、`github: "amlun/agentlens"`、`tagPrefix: "v"` 和 `deltas: 0`。`mygo build` 在 `build/native/darwin-*` 写入该架构的更新清单和签名归档。私钥不导出到配置。`deltas: 0` 避免构建时下载历史发布。
 
-这些更新文件不进入 GitHub Release。MyGo 应用内更新从最新 Release 的 `releases/latest/download/update-darwin-<arch>.json` 读取清单，再按清单里的 `url` 下载同一 Release 上的 `agentlens-<version>-darwin-<arch>.tar.gz`，校验 Ed25519 签名后替换应用。清单和 tar.gz 必须一起存在，安装才能完成。本发布只提供 DMG，staging 把两类文件都留在 `build/native`。`scripts/verify-updates.go` 仍可用标准库检查这种归档；发布路径不再调用它，也不上传它检查的文件。因此只含 DMG 的 Release 上，“检查更新”找不到清单。没有密钥对时，构建不生成这些文件，应用内更新保持关闭。
+应用内更新从最新 Release 的 `releases/latest/download/update-darwin-<arch>.json` 读取清单，再按清单里的 `url` 下载同一 Release 上的 `agentlens-<version>-darwin-<arch>.tar.gz`，校验 Ed25519 签名后替换应用。清单和 tar.gz 必须一起上传，安装才能完成。staging 在复制前用 `scripts/verify-updates.go` 检查签名、版本、URL、大小和归档内容。缺少密钥或任一更新文件时，公证 staging 失败，不会发布只有 DMG 的 Release。没有密钥对的本地 ad-hoc 构建不生成这些文件，应用内更新保持关闭。
 
 ## MyGo 0.10 构建与验证
 
@@ -66,12 +66,16 @@ AgentLens-darwin-arm64-v1.2.3.dmg
 AgentLens-darwin-arm64.dmg
 AgentLens-darwin-amd64-v1.2.3.dmg
 AgentLens-darwin-amd64.dmg
+agentlens-1.2.3-darwin-arm64.tar.gz
+update-darwin-arm64.json
+agentlens-1.2.3-darwin-amd64.tar.gz
+update-darwin-amd64.json
 SHA256SUMS
 ```
 
-稳定别名与对应版本化 DMG 逐字节一致。`SHA256SUMS` 使用相对文件名列出这四个 DMG，不包含自身。publish job 下载构建产物后拒绝任何其他文件名、目录或符号链接，核对两种别名一致，再执行 `sha256sum --strict --check SHA256SUMS`。通过后才创建 draft 并上传。
+稳定别名与对应版本化 DMG 逐字节一致。`SHA256SUMS` 使用相对文件名列出上面四个 DMG 和四份更新文件，不包含自身。publish job 下载构建产物后拒绝 ZIP（含 `AgentLens-website.zip`）、其他文件名、目录或符号链接，核对两种 DMG 别名一致，再执行 `sha256sum --strict --check SHA256SUMS`。通过后才创建 draft 并上传。
 
-不上传 ZIP、tar.gz、`AgentLens-website.zip` 或 `update-darwin-*.json`。官网由 Vercel 部署；Website workflow 只检查静态页面。本地 `make release` 的 ad-hoc ZIP 留在 `build/`，不是 GitHub Release 资产。
+官网由 Vercel 部署；Website workflow 只检查静态页面。本地 `make release` 的 ad-hoc ZIP 留在 `build/`，不是 GitHub Release 资产。
 
 官网稳定下载入口：
 
@@ -86,7 +90,7 @@ SHA256SUMS
 1. 审阅准备发布的 commit，保护 release 标签并限制推送者。带标签的代码会使用签名凭据执行，需核对 Secrets 完整且更新密钥对未改变。
 2. 在 macOS 运行 `make check`、`make test`、`make build`，并验证下方的本地 ad-hoc 包。离线打包测试可单独运行 `make scripts-test`。
 3. 选择未使用的数字版本。只有决定并获授权发布时，才创建和推送标签，例如 `git tag v1.2.3 <commit>`、`git push origin v1.2.3`。修改 workflow 本身不等于授权或执行标签推送。
-4. 检查 Release workflow：先校验 Secrets，再签名、公证及验证双架构 DMG，最后核对 DMG 名单、创建 draft、上传这五个文件，再设为公开 latest。
+4. 检查 Release workflow：先校验 Secrets，再签名、公证及验证双架构 DMG 和更新 feed，最后核对资产名单、创建 draft、上传这九个文件，再设为公开 latest。
 5. 下载正式产物，在同一目录运行 `shasum -a 256 -c SHA256SUMS`，并在目标架构测试安装。
 
 已发布 Release 不覆盖，上传也不使用 `--clobber`。若失败或取消留下包含部分资产的 draft，先检查原因，再明确处理该未发布 draft 或冲突资产后重跑。不要移动已发布标签到其他 commit；缺少证书或公证失败是正式发布阻塞，不能静默发布 unsigned 替代包。
