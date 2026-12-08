@@ -66,7 +66,7 @@ jobs:
           MYGO_UPDATER_PUBLIC_KEY: ${{ secrets.MYGO_UPDATER_PUBLIC_KEY }}
           MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
         run: bash scripts/build-signed-macos.sh
-      # Only verified/staged assets, not the raw MyGo directory, reach publish.
+      # Only verified DMGs and SHA256SUMS, not the raw MyGo directory, reach publish.
       - uses: actions/upload-artifact@v7
         with:
           name: AgentLens-darwin-${{ github.ref_name }}
@@ -74,58 +74,57 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  package-website:
-    name: Validate and package static website
-    needs: validate
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Offline website packaging tests
-        run: python3 -B -m unittest discover -s scripts -p 'test_package_website.py'
-      - name: Validate static website and exact ZIP contents
-        run: python3 scripts/package-website.py --output build/website-assets/AgentLens-website.zip
-      - uses: actions/upload-artifact@v7
-        with:
-          name: AgentLens-website-${{ github.ref_name }}
-          path: build/website-assets/AgentLens-website.zip
-          if-no-files-found: error
-          retention-days: 14
-
   publish:
     name: Publish verified release assets
-    needs: [validate, package-app, package-website]
+    needs: [validate, package-app]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
           name: AgentLens-darwin-${{ github.ref_name }}
           path: release-assets
-      - name: Verify downloaded app asset checksums
+      - name: Require DMG-only assets and verify checksums
         working-directory: release-assets
-        run: sha256sum --strict --check SHA256SUMS
-      - uses: actions/download-artifact@v8
-        with:
-          name: AgentLens-website-${{ github.ref_name }}
-          path: release-assets
-      - name: Recheck website ZIP against this tag's static source
-        run: python3 scripts/package-website.py --verify-archive release-assets/AgentLens-website.zip
-      - name: Include website in final SHA256SUMS
-        working-directory: release-assets
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          sha256sum AgentLens-website.zip >> SHA256SUMS
-          LC_ALL=C sort -k2 SHA256SUMS -o SHA256SUMS
+          version="${RELEASE_TAG#v}"
+          if [[ "$RELEASE_TAG" != "v${version}" || ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "release tag must be numeric vX.Y.Z" >&2
+            exit 1
+          fi
+          if find . -mindepth 1 \( -type d -o -type l \) | grep -q .; then
+            echo "release assets must be regular files" >&2
+            exit 1
+          fi
+          expected=$(printf '%s\n' \
+            "AgentLens-darwin-amd64-v${version}.dmg" \
+            "AgentLens-darwin-amd64.dmg" \
+            "AgentLens-darwin-arm64-v${version}.dmg" \
+            "AgentLens-darwin-arm64.dmg" \
+            "SHA256SUMS" | LC_ALL=C sort)
+          actual=$(find . -maxdepth 1 -type f -printf '%f\n' | LC_ALL=C sort)
+          if [[ "$actual" != "$expected" ]]; then
+            echo "refusing to publish assets outside the DMG-only set" >&2
+            printf 'expected:\n%s\nactual:\n%s\n' "$expected" "$actual" >&2
+            exit 1
+          fi
+          cmp -s "AgentLens-darwin-arm64.dmg" "AgentLens-darwin-arm64-v${version}.dmg" \
+            || { echo "Apple Silicon stable and versioned DMGs differ" >&2; exit 1; }
+          cmp -s "AgentLens-darwin-amd64.dmg" "AgentLens-darwin-amd64-v${version}.dmg" \
+            || { echo "Intel stable and versioned DMGs differ" >&2; exit 1; }
           sha256sum --strict --check SHA256SUMS
-      - name: Create draft, upload all verified assets, then publish
+          sums=$(awk '{print $2}' SHA256SUMS | LC_ALL=C sort)
+          dmgs=$(printf '%s\n' "$expected" | grep -v '^SHA256SUMS$')
+          if [[ "$sums" != "$dmgs" ]]; then
+            echo "SHA256SUMS must list exactly the four DMGs" >&2
+            exit 1
+          fi
+      - name: Create draft, upload verified DMGs, then publish
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.ref_name }}

@@ -158,15 +158,21 @@ def stage(input_dir, output, arches, version, mode, team_id="", public_key=""):
             dmg = directory / f"agentlens-{version}{suffix}.dmg"
             shutil.copy2(dmg, output / f"{basename}-v{version}.dmg")
             shutil.copy2(dmg, output / f"{basename}.dmg")
-            versioned_zip = output / f"{basename}-v{version}.zip"
-            archive_app(directory / "AgentLens.app", versioned_zip, arch, version, mode, team_id)
-            shutil.copy2(versioned_zip, output / f"{basename}.zip")
-            if public_key:
-                run("go", "run", ROOT / "scripts/verify-updates.go", "-directory", directory,
-                    "-version", version, "-arch", arch, "-public-key", public_key)
-                for name in (f"agentlens-{version}-darwin-{arch}.tar.gz", f"update-darwin-{arch}.json"):
-                    shutil.copy2(directory / name, output / name)
     checksums(output)
+    if mode == "notarized":
+        # GitHub Releases ship each arch's versioned DMG, the unversioned
+        # alias the website links, and SHA256SUMS. MyGo's in-app updater
+        # also needs update-darwin-<arch>.json plus the tar.gz that JSON
+        # names; those are not part of this asset set, even when a key is set.
+        expected = {"SHA256SUMS"}
+        for arch in arches:
+            base = f"AgentLens-darwin-{arch}"
+            expected.update({f"{base}.dmg", f"{base}-v{version}.dmg"})
+        actual = {path.name for path in output.iterdir()}
+        if actual != expected:
+            raise ValueError("notarized release assets must be versioned and stable DMGs plus SHA256SUMS")
+        if public_key:
+            print("Updater keys are set; leaving update-darwin JSON and tar.gz out of the release assets")
     print(f"Verified and staged {mode} assets in {output}")
 
 
