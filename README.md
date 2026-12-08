@@ -60,7 +60,7 @@ make release      # 在 build/ 生成 Apple Silicon 和 Intel ZIP
 
 | 工作流 | 作用 |
 | --- | --- |
-| [CI](.github/workflows/main-macos.yml) | `main` / `dev` 的 push、Pull Request 和手动运行时检查格式、运行测试并构建，再打包 ad-hoc 签名的 Apple 芯片和 Intel ZIP 作为 Artifact。不创建标签或 GitHub Release，也不做 Apple 公证。 |
+| [CI](.github/workflows/main-macos.yml) | `main` / `dev` 的 push、Pull Request 和手动运行时检查格式、运行测试并构建可执行文件。不打包 ZIP，不上传 Artifact，也不创建标签或 GitHub Release。 |
 | [Website](.github/workflows/website.yml) | `website/`、官网打包脚本或该工作流有改动时，用 Python 3 检查静态页面。不上传产物，也不部署；线上官网由 Vercel 部署。 |
 | [Release](.github/workflows/release.yml) | 推送 `v*` 标签时校验稳定版本号和 Apple 凭据，为两种架构签名、公证，并发布 GitHub Release。凭据不全时直接失败，不会降级成未签名包。 |
 

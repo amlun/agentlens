@@ -2,7 +2,7 @@
 
 ## CI 与正式发布
 
-`main-macos.yml` 检查 `main` / `dev` 的 push、Pull Request 和手动运行。它取消已被新提交取代的 CI，检查 gofmt、vet、Go 测试及离线打包测试，构建 production 可执行文件和两种 macOS 架构。CI 仅使用 **ad-hoc 本地签名**，上传 Actions artifact，不创建标签或 GitHub Release，也不声称通过 Apple 公证或其他 Mac 上的 Gatekeeper 检查。
+`main-macos.yml` 检查 `main` / `dev` 的 push、Pull Request 和手动运行。它取消已被新提交取代的 CI，检查 gofmt、vet、Go 测试及离线打包测试，并构建 production 可执行文件。CI 不运行 `make release`，不打包产品 ZIP，也不上传 Actions artifact。签名、公证与发布只在推送 `v*` 标签时由 `release.yml` 完成。
 
 `release.yml` 由 `v*` 标签触发，仅接受严格的数字稳定标签，例如 `v1.2.3`。带前导零、预发布后缀或 build metadata 的标签都会拒绝。正式发布必须配置完整 Apple 签名与公证密钥，缺少时立即失败，不自动降级为 unsigned 包。正式发布不取消同一标签正在执行的运行。只有最后的 publish job 拥有 `contents: write`；其他 job 只读，checkout 不保留凭据。
 
@@ -122,4 +122,4 @@ make website-package
 
 日常 `make release` 在临时目录内构建和验证，清空签名、公证与 updater 环境变量，使用 ad-hoc identity `-`，输出 `build/AgentLens-darwin-arm64.zip` 和 `build/AgentLens-darwin-amd64.zip`。两个 ZIP 都验证成功后才替换旧包；失败保留上次成功的产物。临时 `.app` 自动清理，SHA256 打印到终端，不生成第三份文件。
 
-`native-build`、`package-macos` 和 `macos-artifacts` 是显式高级目标，不属于默认双包流程。正式签名、公证、稳定下载别名与更新 feed 仍由标签发布脚本负责，不因本地目录简化改变。不能将本地 / CI 包称为已公证，也不要用绕过 Gatekeeper 的指引代替正式签名。
+`native-build`、`package-macos` 和 `macos-artifacts` 是显式高级目标，不属于默认双包流程。正式签名、公证、稳定下载别名与更新 feed 仍由标签发布脚本负责，不因本地目录简化改变。不能将本地 ad-hoc 包称为已公证，也不要用绕过 Gatekeeper 的指引代替正式签名。
