@@ -65,6 +65,7 @@ func (a *App) renderSettings(c *ui.Context) {
 			a.renderIndexSettings(c, status, loading)
 		default:
 			a.renderAppearanceSettings(c, theme, update, updateBusy, updateMessage, updateError)
+			a.renderAttentionSettings(c)
 		}
 	}, func() { a.auditPageFooter(c) })
 	if page == settingsRules && editor != nil && editor.Open {
