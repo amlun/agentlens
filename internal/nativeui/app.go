@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/amlun/agentlens/internal/attention"
 	"github.com/amlun/agentlens/internal/audit"
 	"github.com/amlun/agentlens/internal/bindings"
 	"github.com/amlun/agentlens/internal/guardrails"
@@ -49,14 +50,19 @@ const (
 // App is the native Go workbench. It deliberately keeps the parser and index
 // behind bindings.App so the native and former web workbench share behavior.
 type App struct {
-	mu        sync.RWMutex
-	watchMu   sync.Mutex
-	closeOnce sync.Once
-	closeErr  error
-	backend   *bindings.App
-	window    *mygo.Window
-	pollStop  chan struct{}
-	closed    bool
+	mu                  sync.RWMutex
+	watchMu             sync.Mutex
+	closeOnce           sync.Once
+	closeErr            error
+	backend             *bindings.App
+	window              *mygo.Window
+	pollStop            chan struct{}
+	closed              bool
+	attention           *attention.Observer
+	attentionCancel     context.CancelFunc
+	attentionDone       chan struct{}
+	attentionError      string
+	pendingNotification string
 
 	view                    int
 	query                   string
@@ -200,6 +206,12 @@ func (a *App) Close() error {
 			close(a.pollStop)
 		}
 		a.mu.Unlock()
+		if a.attentionCancel != nil {
+			a.attentionCancel()
+		}
+		if a.attentionDone != nil {
+			<-a.attentionDone
+		}
 		a.watchMu.Lock()
 		defer a.watchMu.Unlock()
 		if a.backend != nil {
@@ -929,6 +941,11 @@ func Run(appVersion string) error {
 	if appVersion != "" && appVersion != "0.0.0" {
 		mygo.App.SetVersion(appVersion)
 	}
+	lifecycle := &windowLifecycle{}
+	mygo.App.OnBeforeQuit(lifecycle.beforeQuit)
+	mygo.App.OnQuitCanceled(lifecycle.quitCanceled)
+	mygo.App.OnNotificationClick(state.notificationClick)
+	mygo.App.OnActivate(lifecycle.activate)
 	mygo.App.WhenReady(func() {
 		window := mygo.NewWindow(mygo.WindowOptions{
 			Title:                "AgentLens",
@@ -943,10 +960,16 @@ func Run(appVersion string) error {
 			BackgroundColor:      "light-dark(#f7f9fb, #141b23)",
 			Content:              ui.View(state.viewContent),
 		})
+		lifecycle.hide, lifecycle.show = window.Hide, window.Show
+		window.OnClose(lifecycle.close)
+		state.startAttention()
 		state.start(window)
+		if state.pendingNotification != "" {
+			state.notificationClick(state.pendingNotification)
+		}
 		window.Show()
 	})
-	mygo.App.OnWindowAllClosed(mygo.App.Quit)
+	mygo.App.OnWindowAllClosed(keepRunningWithoutWindows)
 	mygo.App.OnQuit(func() {
 		_ = state.Close()
 	})

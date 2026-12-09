@@ -13,7 +13,7 @@
   <a href="https://awesomemygo.dev/apps/agentlens"><img src="https://awesomemygo.dev/badge.svg" alt="Listed on Awesome MyGo"></a>
 </p>
 
-用 Go 和 [MyGo](https://github.com/egoist/mygo) 写的本机会话查看器，支持 Codex、Claude Code 和 Cursor。支持 macOS 13+，默认读取 `~/.codex/sessions`、`~/.claude/projects`（支持 `CLAUDE_CONFIG_DIR`）和 `~/.cursor/projects`。只读日志，不上传会话内容。当前支持的 Cursor transcript 缺少工具输出和命令退出码，执行结果保留未知；Hooks / SDK 是独立的数据来源，详见[日志格式与解析边界](docs/log-formats.md)。
+用 Go 和 [MyGo](https://github.com/egoist/mygo) 写的本机会话查看器，用来看 Codex、Claude Code 和 Cursor 在本机留下的会话。需要 macOS 13 及以上。默认读取 `~/.codex/sessions`、`~/.claude/projects`（可用 `CLAUDE_CONFIG_DIR` 改位置）和 `~/.cursor/projects`。Cursor 的日志里没有工具输出和命令退出码，所以那边的执行结果显示为未知，细节见[日志格式](docs/log-formats.md)。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="website/assets/monitor-dark.png">
@@ -22,11 +22,7 @@
 
 ## 下载
 
-仓库还没有 GitHub Release。正式发布之后，安装包列在 [Releases](https://github.com/amlun/agentlens/releases)。
-
-正式的 Developer ID 签名和 Apple 公证包，由推送 `v*` 标签触发 [Release 工作流](.github/workflows/release.yml)。标签须是严格的数字稳定版本，例如 `v1.2.3`。缺少签名或公证凭据时工作流直接失败，不会改发未签名包。步骤和凭据见 [发布指南](.github/RELEASING.md)。
-
-在此之前可以在 macOS 上从源码构建。`make release` 生成的 ZIP 只做 **ad-hoc 本地签名**，未经 Apple 公证，也不创建 GitHub Release，不能当作已通过 Gatekeeper 的正式包。
+安装包见 [Releases](https://github.com/amlun/agentlens/releases)。想自己编译的话，看下面的[从源码构建](#从源码构建)。
 
 ## 功能
 
@@ -35,6 +31,8 @@
 | **会话** | 按项目浏览会话，搜索消息、命令和文件路径。 |
 | **日志** | 实时跟随日志，查看历史记录、已记录的工具输入输出和原始日志。 |
 | **审查** | 查看 Token、估算费用、验证结果和文件热点，导出审查报告。 |
+| **事中提醒** | Agent 跑着的时候，用 macOS 通知提醒破坏性命令、估算成本达到预算，以及任务结束后还需要看一眼的结论。点通知会打开对应的会话证据。 |
+| **后台运行** | 关掉窗口后继续在后台看日志、发提醒。点 Dock 图标会重新打开窗口，用 Cmd+Q 或菜单退出才会结束。 |
 | **界面** | 支持深浅主题、键盘操作和本地时间显示。 |
 
 ## 从源码构建
@@ -52,17 +50,15 @@ make build        # 生成 .work/bin/agentlens
 make release      # 在 build/ 生成 Apple Silicon 和 Intel ZIP
 ```
 
-本地包使用 ad-hoc 签名，未经 Apple 公证。正式发布见 [发布指南](.github/RELEASING.md)，官网部署见 [website/README.md](website/README.md)。
-
-分享截图或报告前，请检查是否包含提示词、命令、路径等私人信息。
+本地 `make release` 打出来的 ZIP 用 ad-hoc 签名。正式发布的签名和公证步骤见 [发布指南](.github/RELEASING.md)，官网部署见 [website/README.md](website/README.md)。
 
 ## 持续集成与发布
 
 | 工作流 | 作用 |
 | --- | --- |
-| [CI](.github/workflows/main-macos.yml) | `main` / `dev` 的 push、Pull Request 和手动运行时检查格式、运行测试并构建可执行文件。不打包 ZIP，不上传 Artifact，也不创建标签或 GitHub Release。 |
-| [Website](.github/workflows/website.yml) | `website/`、官网打包脚本或该工作流有改动时，用 Python 3 检查静态页面。不上传产物，也不部署；线上官网由 Vercel 部署。 |
-| [Release](.github/workflows/release.yml) | 推送 `v*` 标签时校验稳定版本号和 Apple 凭据，为两种架构签名、公证，并发布版本化 DMG、官网使用的稳定 DMG 别名、应用内更新清单及其签名 tar.gz 和 `SHA256SUMS`。不上传 ZIP。凭据不全时直接失败，不会降级成未签名包。 |
+| [CI](.github/workflows/main-macos.yml) | `main` 和 `dev` 有提交、有 Pull Request，或手动运行时，检查格式、跑测试并构建可执行文件。 |
+| [Website](.github/workflows/website.yml) | `website/` 有改动时检查静态页面。线上官网由 Vercel 部署。 |
+| [Release](.github/workflows/release.yml) | 推送 `v*` 标签时，为 Apple Silicon 和 Intel 签名、公证，并发布 DMG 和更新清单。 |
 
 Apple 凭据和完整发布步骤见 [发布指南](.github/RELEASING.md)。
 
