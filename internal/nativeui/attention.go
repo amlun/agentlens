@@ -122,7 +122,7 @@ func (a *App) renderAttentionSettings(c *ui.Context) {
 	}
 	p := observer.Preferences()
 	auditSection(c, "attention", "事中提醒", "", func() {
-		auditRow(c, "attention-enabled", "rules", "发送事中提醒", "仅在应用进程运行时有效，关闭窗口仍继续观察。只读观察，不拦截 Agent；通知不含提示词、命令和路径。", designPalette(c).Accent, true, func() {
+		auditRow(c, "attention-enabled", "rules", "发送事中提醒", "关闭窗口后仍继续观察。", designPalette(c).Accent, true, func() {
 			enabled := p.Enabled
 			if ui.Switch(c.Key("attention-enabled"), &enabled).Label("发送事中提醒").Changed() {
 				if err := observer.UpdatePreferences(func(p *attention.AttentionPreferences) { p.Enabled = enabled }); err != nil {
@@ -139,7 +139,7 @@ func (a *App) renderAttentionSettings(c *ui.Context) {
 			}
 		})
 		if p.Denied {
-			ui.Text(c, "系统已拒绝通知权限，已停止发送和授权尝试。请在 macOS 系统设置中允许 AgentLens 通知，并在此确认。").Wrap()
+			ui.Text(c, "系统已拒绝通知权限。请在 macOS 系统设置中允许 AgentLens 通知，然后在这里确认。").Wrap()
 			ui.Button(c.Key("attention-permission-restored"), "已在系统设置允许通知").OnClick(func() {
 				if err := observer.UpdatePreferences(func(p *attention.AttentionPreferences) { p.Denied = false }); err != nil {
 					a.setAttentionError("权限状态保存失败。")
