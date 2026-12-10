@@ -1,6 +1,6 @@
 # AgentLens TODO
 
-按 [演进路线图](evolution-roadmap.md) 维护，更新于 2026-12-09。完成或调整范围时同步修改本文件。
+按 [演进路线图](evolution-roadmap.md) 维护，更新于 2026-12-10。完成或调整范围时同步修改本文件。
 
 状态：`[ ]` 未完成，`[-]` 进行中，`[x]` 已验证完成，`[!]` 来源限制或待决策，`[~]` 已取消。取消不表示原缺陷已修复。
 
@@ -57,7 +57,7 @@
 
 - [x] 独立于当前选中会话与派生索引的增量观察；逐条捕获明确结束记录，保留同一轮询中多个 Turn 的结束结论；隐式边界、EOF、未完成行和 Freshness 不作完成证据。运行中的新破坏性证据及单会话估算成本预算提醒使用内置规则，停用规则不重放。
 - [x] 启动历史基线、逐 Turn/证据去重、0600 原子本机记录和重启后的通知点击映射；正文使用固定 Agent/结论文案，不含日志原文。Cursor 工具结果保持未知；权限拒绝记录在本机，磁盘失败时本进程也停止授权尝试。
-- [-] MyGo v0.10.0 通知、现有设置开关、权限说明和通知到 `openSessionAt` 的定位已接入；360/760 宽度、Tab/Space 与点击定位集成回归通过。某个来源读取失败时，仍发送同一轮里其他会话已经生成的提醒。无新增一级导航或菜单栏图标。
+- [-] MyGo v0.10.0 通知、现有设置开关、权限说明和通知到 `openSessionAt` 的定位已接入；启动时独立读取系统授权状态并在尚未决定时请求 alert/sound/badge 权限，不展示占位通知。系统授权后清除本机拒绝标记；待授权及瞬时发送失败的提醒保留并重试，关闭提醒时清除待发送项。360/760 宽度、Tab/Space、点击定位、Linux 假权限后端与重试回归通过。macOS 原生授权及打包应用实机验收仍待完成。无新增一级导航或菜单栏图标。
 - [-] 关闭窗口改为隐藏并继续观察；Dock 激活恢复窗口，Cmd+Q/菜单/App.Quit 允许真正关闭，OnQuit 取消通知等待后停止监听与索引。关闭、激活、退出及取消退出的真实回调单元测试通过；macOS 原生事件、授权允许/拒绝、打包应用通知、冷启动点击及退出清理仍需实机验收。
 - [x] README 的下载说明指向已发布的 Releases，并链到从源码构建。功能表写明事中提醒和关闭窗口后的后台运行。
 
@@ -70,3 +70,4 @@
 - 验证仅使用合成数据与独立内存索引；截图仅含合成会话或报告。原生验收方法和限制集中于 [分享包说明](share-package.md#原生验收)。
 
 - 2026-12-09 事中提醒（Linux，仅合成数据）：`make check`、`make build` 通过。`go test ./... -count=1` 中 `internal/attention` 及除 `internal/nativeui` 外的包通过；新增的 `TestNotificationColdClickRoutesToStoredEvidence`、设置开关和窗口生命周期回调测试通过。`internal/nativeui` 仍有 `TestCompactListOutcomeRailAndPassiveRegions` 与 `TestCompactListLongSummaryRecoveryAndConnections` 失败，这两项在干净的 origin/main 上同样失败。macOS 通知权限、点击、冷启动、Dock 和原生退出未做实机验收。
+- 2026-12-10 通知授权与待发送重试修复：`internal/attention` 通过；权限/设置/通知定位聚焦测试通过；Linux CGO 关闭构建及 Darwin arm64 CGO 关闭交叉编译通过。完整 `internal/nativeui` 与 `go test ./internal/attention ./internal/nativeui -count=1` 仅复现 `TestCompactListOutcomeRailAndPassiveRegions`、`TestCompactListLongSummaryRecoveryAndConnections` 两项既有布局失败。macOS 授权弹窗与通知投递仍需在打包应用实机验收。

@@ -29,8 +29,10 @@ type AttentionPreferences struct {
 	Denied    bool
 }
 type attentionState struct {
-	Preferences AttentionPreferences
-	Seen        map[string]Attention
+	Preferences  AttentionPreferences
+	Seen         map[string]Attention
+	Pending      map[string]Attention
+	PendingOrder []string
 }
 type attentionLog struct {
 	reader         *tail.Reader
@@ -50,7 +52,7 @@ type Observer struct {
 }
 
 func NewObserver(path string) (*Observer, error) {
-	o := &Observer{path: path, logs: map[string]*attentionLog{}, state: attentionState{Preferences: AttentionPreferences{Enabled: true}, Seen: map[string]Attention{}}}
+	o := &Observer{path: path, logs: map[string]*attentionLog{}, state: attentionState{Preferences: AttentionPreferences{Enabled: true}, Seen: map[string]Attention{}, Pending: map[string]Attention{}}}
 	data, err := os.ReadFile(path)
 	if err == nil {
 		if err = json.Unmarshal(data, &o.state); err != nil {
@@ -61,6 +63,9 @@ func NewObserver(path string) (*Observer, error) {
 	}
 	if o.state.Seen == nil {
 		o.state.Seen = map[string]Attention{}
+	}
+	if o.state.Pending == nil {
+		o.state.Pending = map[string]Attention{}
 	}
 	return o, nil
 }
@@ -73,9 +78,14 @@ func (o *Observer) SetPreferences(p AttentionPreferences) error {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	old := o.state.Preferences
+	oldPending := cloneAttentionMap(o.state.Pending)
+	oldOrder := append([]string(nil), o.state.PendingOrder...)
 	o.state.Preferences = p
+	prunePending(&o.state)
 	if err := o.save(); err != nil {
 		o.state.Preferences = old
+		o.state.Pending = oldPending
+		o.state.PendingOrder = oldOrder
 		return err
 	}
 	return nil
@@ -118,7 +128,6 @@ func (o *Observer) Scan(paths []string, rules []guardrails.Rule) ([]Attention, e
 	o.scanMu.Lock()
 	defer o.scanMu.Unlock()
 	baseline := !o.started
-	var pending []Attention
 	var problems []error
 	for _, path := range paths {
 		log := o.logs[path]
@@ -150,8 +159,9 @@ func (o *Observer) Scan(paths []string, rules []guardrails.Rule) ([]Attention, e
 				}
 				o.state.Seen[n.ID] = n
 				isCost := n.ID == attentionID(path, n.TurnID, "cost", "")
-				if (newEvidence[n.EventID] || isCost) && allowed[n.ID] && !baseline && !suppress && o.state.Preferences.Enabled && !o.state.Preferences.Denied {
-					pending = append(pending, n)
+				if (newEvidence[n.EventID] || isCost) && allowed[n.ID] && !baseline && !suppress && o.state.Preferences.Enabled {
+					o.state.PendingOrder = append(o.state.PendingOrder, n.ID)
+					o.state.Pending[n.ID] = n
 				}
 			}
 		}
@@ -208,10 +218,24 @@ func (o *Observer) Scan(paths []string, rules []guardrails.Rule) ([]Attention, e
 	// Suppressed conclusions are seen too: changing settings never replays history.
 	o.mu.Lock()
 	defer o.mu.Unlock()
+	pruneDisabledRules(&o.state, rules)
 	if err := o.save(); err != nil {
 		return nil, err
 	}
 	o.started = true
+	var pending []Attention
+	if o.state.Preferences.Enabled && !o.state.Preferences.Denied {
+		for _, id := range o.state.PendingOrder {
+			n, ok := o.state.Pending[id]
+			if !ok {
+				continue
+			}
+			if n.OptIn && !o.state.Preferences.NotifyEnd {
+				continue
+			}
+			pending = append(pending, n)
+		}
+	}
 	return pending, errors.Join(problems...)
 }
 func attentionID(path, turn, kind, event string) string {
@@ -371,12 +395,72 @@ func explicitAttentionEnd(e model.Event) bool {
 	return false
 }
 
-// MarkDenied never retries authorization in this process, even if disk fails.
+// MarkDenied records the system's denied state; permission checks are owned by the app.
 func (o *Observer) MarkDenied() error {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	o.state.Preferences.Denied = true
 	return o.save()
+}
+
+// CompleteDelivery removes a note only after the system accepts it.
+func (o *Observer) CompleteDelivery(id string) error {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	n, ok := o.state.Pending[id]
+	if !ok {
+		return nil
+	}
+	delete(o.state.Pending, id)
+	order := o.state.PendingOrder[:0]
+	for _, pendingID := range o.state.PendingOrder {
+		if pendingID != id {
+			order = append(order, pendingID)
+		}
+	}
+	o.state.PendingOrder = order
+	if err := o.save(); err != nil {
+		o.state.Pending[id] = n
+		o.state.PendingOrder = append(o.state.PendingOrder, id)
+		return err
+	}
+	return nil
+}
+
+func prunePending(state *attentionState) {
+	order := state.PendingOrder[:0]
+	for id, n := range state.Pending {
+		if !state.Preferences.Enabled || (n.OptIn && !state.Preferences.NotifyEnd) {
+			delete(state.Pending, id)
+		}
+	}
+	for _, id := range state.PendingOrder {
+		if _, ok := state.Pending[id]; ok {
+			order = append(order, id)
+		}
+	}
+	state.PendingOrder = order
+}
+
+func pruneDisabledRules(state *attentionState, rules []guardrails.Rule) {
+	enabled := make(map[string]bool, len(rules))
+	for _, rule := range rules {
+		enabled[rule.ID] = rule.Enabled && rule.BuiltIn
+	}
+	for id, n := range state.Pending {
+		if n.RuleID != "" && !enabled[n.RuleID] {
+			delete(state.Pending, id)
+		}
+	}
+	prunePending(state)
+}
+
+func cloneAttentionMap(in map[string]Attention) map[string]Attention {
+	out := make(map[string]Attention, len(in))
+	for id, n := range in {
+		out[id] = n
+	}
+	return out
 }
 
 // UpdatePreferences changes only the intended setting, preserving a concurrent
@@ -385,9 +469,14 @@ func (o *Observer) UpdatePreferences(change func(*AttentionPreferences)) error {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	old := o.state.Preferences
+	oldPending := cloneAttentionMap(o.state.Pending)
+	oldOrder := append([]string(nil), o.state.PendingOrder...)
 	change(&o.state.Preferences)
+	prunePending(&o.state)
 	if err := o.save(); err != nil {
 		o.state.Preferences = old
+		o.state.Pending = oldPending
+		o.state.PendingOrder = oldOrder
 		return err
 	}
 	return nil

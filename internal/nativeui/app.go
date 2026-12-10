@@ -50,19 +50,20 @@ const (
 // App is the native Go workbench. It deliberately keeps the parser and index
 // behind bindings.App so the native and former web workbench share behavior.
 type App struct {
-	mu                  sync.RWMutex
-	watchMu             sync.Mutex
-	closeOnce           sync.Once
-	closeErr            error
-	backend             *bindings.App
-	window              *mygo.Window
-	pollStop            chan struct{}
-	closed              bool
-	attention           *attention.Observer
-	attentionCancel     context.CancelFunc
-	attentionDone       chan struct{}
-	attentionError      string
-	pendingNotification string
+	mu                     sync.RWMutex
+	watchMu                sync.Mutex
+	closeOnce              sync.Once
+	closeErr               error
+	backend                *bindings.App
+	window                 *mygo.Window
+	pollStop               chan struct{}
+	closed                 bool
+	attention              *attention.Observer
+	notificationPermission *notificationPermissionManager
+	attentionCancel        context.CancelFunc
+	attentionDone          chan struct{}
+	attentionError         string
+	pendingNotification    string
 
 	view                    int
 	query                   string
@@ -191,6 +192,7 @@ func New() *App {
 		expandedClusters: map[string]bool{},
 		report:           reportPreviewState{Redact: true},
 	}
+	a.notificationPermission = newNotificationPermissionManager(newSystemNotificationPermissionBackend(), a.notificationPermissionChanged)
 	mygo.Theme.SetSource(mygo.ThemeSource(a.theme))
 	a.backend = bindings.NewApp(func(name string, data any) {
 		a.event(name, data)
@@ -962,7 +964,9 @@ func Run(appVersion string) error {
 		})
 		lifecycle.hide, lifecycle.show = window.Hide, window.Show
 		window.OnClose(lifecycle.close)
+		state.prepareNotificationPermission()
 		state.startAttention()
+		state.startNotificationPermission()
 		state.start(window)
 		if state.pendingNotification != "" {
 			state.notificationClick(state.pendingNotification)
