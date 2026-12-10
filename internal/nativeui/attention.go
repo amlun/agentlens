@@ -16,10 +16,16 @@ import (
 func (a *App) startAttention() {
 	path, err := themePreferencePath()
 	if err == nil {
-		a.attention, err = attention.NewObserver(filepath.Join(filepath.Dir(path), "attention.json"))
+		var observer *attention.Observer
+		observer, err = attention.NewObserver(filepath.Join(filepath.Dir(path), "attention.json"))
+		if err == nil {
+			a.mu.Lock()
+			a.attention = observer
+			a.mu.Unlock()
+		}
 	}
 	if err != nil {
-		a.attentionError = "无法读取本机提醒记录，提醒未启动。"
+		a.setAttentionError("无法读取本机提醒记录，提醒未启动。")
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -45,8 +51,7 @@ func (a *App) startAttention() {
 			notes, err := a.attention.Scan(paths, rules)
 			if err != nil {
 				// A source failure still returns notes from healthy sessions.
-				// Those notes are already recorded as seen, so dropping them
-				// here would lose the notification permanently.
+				// Those notes stay pending until delivery is accepted.
 				a.setAttentionError("部分提醒来源无法读取，或提醒记录无法保存。")
 			}
 			for _, n := range notes {
@@ -55,6 +60,9 @@ func (a *App) startAttention() {
 				}
 				prefs := a.attention.Preferences()
 				if !prefs.Enabled || prefs.Denied {
+					break
+				}
+				if a.notificationPermission != nil && !a.notificationPermission.CanDeliver() {
 					break
 				}
 				if n.OptIn && !prefs.NotifyEnd {
@@ -70,13 +78,21 @@ func (a *App) startAttention() {
 				}
 				err = mygo.NewNotification(mygo.NotificationOptions{ID: n.ID, Title: "AgentLens", Body: n.Body}).ShowContext(ctx)
 				if errors.Is(err, mygo.ErrNotificationsDenied) {
-					if saveErr := a.attention.MarkDenied(); saveErr != nil {
+					if a.notificationPermission != nil {
+						a.notificationPermission.resolve(notificationPermissionDenied)
+					} else if saveErr := a.attention.MarkDenied(); saveErr != nil {
 						a.setAttentionError("系统拒绝通知；权限状态保存失败。")
 					}
 					break
 				}
-				if err != nil && ctx.Err() == nil {
-					a.setAttentionError("系统通知未发送；macOS 需要打包后的应用。")
+				if err != nil {
+					if ctx.Err() == nil {
+						a.setAttentionError("系统通知未发送，稍后重试。")
+					}
+					continue
+				}
+				if err := a.attention.CompleteDelivery(n.ID); err != nil {
+					a.setAttentionError("提醒发送记录保存失败，可能会再次发送。")
 				}
 			}
 		}
@@ -141,9 +157,7 @@ func (a *App) renderAttentionSettings(c *ui.Context) {
 		if p.Denied {
 			ui.Text(c, "系统已拒绝通知权限。请在 macOS 系统设置中允许 AgentLens 通知，然后在这里确认。").Wrap()
 			ui.Button(c.Key("attention-permission-restored"), "已在系统设置允许通知").OnClick(func() {
-				if err := observer.UpdatePreferences(func(p *attention.AttentionPreferences) { p.Denied = false }); err != nil {
-					a.setAttentionError("权限状态保存失败。")
-				}
+				a.refreshNotificationPermission()
 			})
 		}
 		if message != "" {

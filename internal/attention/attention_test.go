@@ -67,6 +67,9 @@ func TestStartupMultipleEndsAndPersistentClickTargets(t *testing.T) {
 		if strings.Contains(n.Body, "PRIVATE") || strings.Contains(n.Body, path) || !strings.Contains(n.Body, "无法判断") {
 			t.Fatalf("unsafe/inaccurate body: %q", n.Body)
 		}
+		if err := o.CompleteDelivery(n.ID); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if n := scan(t, o, []string{path}, rules); len(n) != 0 {
 		t.Fatal("duplicate poll", n)
@@ -233,6 +236,12 @@ func TestRunningHistoricalDangerIsSeenAndNewEvidenceIsNotCollapsed(t *testing.T)
 	appendLog(t, path, danger("new-one"), danger("new-two"))
 	if n := scan(t, o, []string{path}, rules); len(n) != 2 {
 		t.Fatal("distinct evidence in same task was collapsed", n)
+	} else {
+		for _, note := range n {
+			if err := o.CompleteDelivery(note.ID); err != nil {
+				t.Fatal(err)
+			}
+		}
 	}
 	for i := range rules {
 		if rules[i].ID == guardrails.RuleDestructiveCommand {
@@ -305,9 +314,57 @@ func TestUsageOnlyAppendAlertsBeforeEndAndCostDeduplicates(t *testing.T) {
 	if len(n) != 1 || !strings.Contains(n[0].Body, "估算") || n[0].TurnID != "running" {
 		t.Fatal("usage-only cost did not alert running turn", n)
 	}
+	if err := o.CompleteDelivery(n[0].ID); err != nil {
+		t.Fatal(err)
+	}
 	appendLog(t, path, usage)
 	if n := scan(t, o, []string{path}, rules); len(n) != 0 {
 		t.Fatal("cost replay", n)
+	}
+}
+
+func TestUndeliveredAttentionRetriesUntilAcceptedOrDisabled(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "codex.jsonl")
+	ledger := filepath.Join(dir, "ledger")
+	o := observer(t, ledger)
+	rules := guardrails.DefaultRules()
+	appendLog(t, path, `{"type":"turn_context","payload":{"turn_id":"running"}}`, `{"type":"event_msg","payload":{"type":"task_started","turn_id":"running"}}`)
+	scan(t, o, []string{path}, rules)
+	appendLog(t, path, `{"type":"token_usage_record","payload":{"thread_token_usage":{"input_tokens":1000000,"output_tokens":0}}}`)
+	notes := scan(t, o, []string{path}, rules)
+	if len(notes) != 1 {
+		t.Fatalf("new attention missing: %+v", notes)
+	}
+	// Simulate a transient system notification failure: no delivery acknowledgement.
+	if retry := scan(t, o, []string{path}, rules); len(retry) != 1 || retry[0].ID != notes[0].ID {
+		t.Fatalf("undelivered note was not retried: %+v", retry)
+	}
+	restarted := observer(t, ledger)
+	if retry := scan(t, restarted, []string{path}, rules); len(retry) != 1 || retry[0].ID != notes[0].ID {
+		t.Fatalf("undelivered note did not survive restart: %+v", retry)
+	}
+	if err := restarted.CompleteDelivery(notes[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	if retry := scan(t, restarted, []string{path}, rules); len(retry) != 0 {
+		t.Fatalf("accepted note was retried: %+v", retry)
+	}
+
+	// A separate undelivered note is discarded when reminders are disabled.
+	appendLog(t, path, `{"type":"turn_context","payload":{"turn_id":"next"}}`, `{"type":"event_msg","payload":{"type":"task_started","turn_id":"next"}}`, `{"type":"token_usage_record","payload":{"thread_token_usage":{"input_tokens":2000000,"output_tokens":0}}}`)
+	disabled := scan(t, restarted, []string{path}, rules)
+	if len(disabled) != 1 {
+		t.Fatalf("second attention missing: %+v", disabled)
+	}
+	if err := restarted.UpdatePreferences(func(p *AttentionPreferences) { p.Enabled = false }); err != nil {
+		t.Fatal(err)
+	}
+	if err := restarted.UpdatePreferences(func(p *AttentionPreferences) { p.Enabled = true }); err != nil {
+		t.Fatal(err)
+	}
+	if retry := scan(t, restarted, []string{path}, rules); len(retry) != 0 {
+		t.Fatalf("disabled reminder was replayed: %+v", retry)
 	}
 }
 
