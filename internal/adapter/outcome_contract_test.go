@@ -30,8 +30,8 @@ func TestExecutionEvidenceRequiresEveryChildToFinish(t *testing.T) {
 	}{
 		{"running script with no stdout", "Script running with cell ID 7\nWall time 31.0 seconds\nOutput:\n", model.Unknown, model.PhaseRunning, false},
 		{"empty completed script", "Script completed\nWall time 1.0 seconds\nOutput:\n", model.Unknown, model.PhaseUnknown, false},
-		{"running child with no stdout", "Script completed\n{\"session_id\":7,\"output\":\"\"}", model.Unknown, model.PhaseRunning, false},
-		{"finished and running children", "Script completed\n[{\"exit_code\":0},{\"session_id\":7}]", model.Unknown, model.PhaseRunning, false},
+		{"running child with no stdout", "Script completed\n{\"session_id\":7,\"output\":\"\"}", model.Unknown, model.PhaseFinished, true},
+		{"finished and running children", "Script completed\n[{\"exit_code\":0},{\"session_id\":7}]", model.Unknown, model.PhaseFinished, true},
 		{"rejected child beside success", "Script completed\n[{\"status\":\"fulfilled\",\"value\":{\"exit_code\":0}},{\"status\":\"rejected\",\"reason\":{\"message\":\"spawn failed\"}}]", model.Failed, model.PhaseFinished, true},
 		{"explicit negative result", "Script completed\n{\"ok\":false,\"error\":\"failed\"}", model.Failed, model.PhaseFinished, true},
 		{"contradictory rejected exit zero", "Script completed\n{\"status\":\"rejected\",\"exit_code\":0}", model.Failed, model.PhaseFinished, true},

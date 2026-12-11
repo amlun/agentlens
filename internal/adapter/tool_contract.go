@@ -122,7 +122,7 @@ func toolResult(state model.OperationState, evidence string) *model.ToolOutcome 
 // separate, so an empty apply_patch result or a side-channel chunk cannot turn
 // into a passed command or erase a known process failure.
 func codexScriptOutcome(output string, approval bool) *model.ToolOutcome {
-	first, _, _ := strings.Cut(output, "\n")
+	first, _, _ := strings.Cut(strings.TrimSpace(output), "\n")
 	first = strings.TrimSuffix(strings.TrimSpace(first), "\r")
 	execution, observed := decodeCodexExecution(output, approval)
 	if first == "Script completed" {
@@ -152,8 +152,11 @@ func codexScriptOutcome(output string, approval bool) *model.ToolOutcome {
 		}
 		return out
 	}
-	if strings.HasPrefix(first, "Script error:") {
+	if strings.HasPrefix(first, "Script error:") || scriptFailed(output) {
 		out := toolResult(model.Failed, "script error")
+		if scriptFailed(output) {
+			out.Evidence = "script failed"
+		}
 		out.EvidenceKind = model.EvidenceProtocolError
 		return out
 	}

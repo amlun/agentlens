@@ -6,6 +6,10 @@
 
 ## 当前事项
 
+- [x] 修正 Codex Script failed 与 session_id / CommandExecution process_id 退出证据关联；保留 PID 复用歧义、缺失退出码和空输出为 unknown，不改 Claude Code / Cursor 规则。
+
+- [x] 补齐 Codex 调用与结果之间的运行时退出关联，以及空 JSON / 非进程元数据数组旁的退出证据；保留未知非空子结果与未完成会话的保守判定，聚焦回归通过。
+
 - [-] 事中系统提醒实现已加入，核心合成回归、点击定位和窗口生命周期回调测试通过；`make check` 与 `make build` 通过。`go test ./...` 仅剩两处紧凑列表布局失败，干净的 origin/main 上同样失败。macOS 实机验收尚未完成，见第 6 节及本次验证记录。
 
 - [!] Cursor 工具结果关联：当前只读 transcript 缺少输出、退出码及明确调用 ID，工具状态继续 unknown，影响跨消息关联与 Turn 调用结论。Hooks / SDK 为独立来源候选；接入前需明确产品范围，并验证对应版本的会话/任务/调用身份、成功/失败/拒绝/超时、并行/子代理及截断语义。不按时间或参数相似合并，不回填历史输出，不自动配置采集。调研和来源见 [日志格式说明](log-formats.md)。
@@ -71,3 +75,7 @@
 
 - 2026-12-09 事中提醒（Linux，仅合成数据）：`make check`、`make build` 通过。`go test ./... -count=1` 中 `internal/attention` 及除 `internal/nativeui` 外的包通过；新增的 `TestNotificationColdClickRoutesToStoredEvidence`、设置开关和窗口生命周期回调测试通过。`internal/nativeui` 仍有 `TestCompactListOutcomeRailAndPassiveRegions` 与 `TestCompactListLongSummaryRecoveryAndConnections` 失败，这两项在干净的 origin/main 上同样失败。macOS 通知权限、点击、冷启动、Dock 和原生退出未做实机验收。
 - 2026-12-10 通知授权与待发送重试修复：`internal/attention` 通过；权限/设置/通知定位聚焦测试通过；Linux CGO 关闭构建及 Darwin arm64 CGO 关闭交叉编译通过。完整 `internal/nativeui` 与 `go test ./internal/attention ./internal/nativeui -count=1` 仅复现 `TestCompactListOutcomeRailAndPassiveRegions`、`TestCompactListLongSummaryRecoveryAndConnections` 两项既有布局失败。macOS 授权弹窗与通知投递仍需在打包应用实机验收。
+
+- 2026-12-11 Codex 退出判定：合成回归覆盖 Script failed 优先、邻块零码隔离、session_id / process_id 延迟关联、PID 复用与歧义、截断和纯文本轮询、缺失退出证据、空输出、Unknown process id 及 wait 完成；adapter/model/correlate 测试通过。解析器版本 17 使旧索引重算。容器缺少 make；直接执行等价的 gofmt 检查、go vet ./...、41 项 Python 测试、scripts Go 测试、bash -n 和生产构建均通过。随后用本机真实 Codex 会话核对了判定结果；Claude Code / Cursor 判定规则不变。
+
+- 2026-12-11 Codex 剩余退出关联修复：`go test ./internal/adapter/ ./internal/model/ ./internal/correlate/ -count=1` 通过；`make` 不可用，直接运行等价 gofmt 检查、`go vet ./...`、41 项 Python 测试、scripts Go 测试、`bash -n` 和生产构建均通过，`git diff --check` 通过。仅在本机重解析所列 7 个真实会话的 8 个目标调用，结果均符合预期（1 个 exit 1 失败、7 个 exit 0 成功）；仅输出文件名、行号、状态和退出码，未保存会话内容或加入 fixture。

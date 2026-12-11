@@ -87,6 +87,8 @@ type executionSummary struct {
 	failureCode *int64
 	pending     map[string]bool
 	finished    map[string]bool
+	resolve     func(string) *model.ToolOutcome
+	refs        []model.OutcomeEvidence
 }
 
 func (s *executionSummary) fail(evidence string) {
@@ -98,13 +100,38 @@ func (s *executionSummary) fail(evidence string) {
 func (s *executionSummary) inspect(value any) {
 	switch v := value.(type) {
 	case []any:
-		if len(v) == 0 {
-			s.incomplete = true
+		// Catalogs and other metadata arrays are not execution aggregates.
+		// Once an array contains execution records, inspect every child so
+		// unknown nonempty siblings still prevent aggregate success.
+		if !hasExecutionRecord(v) {
+			return
 		}
 		for _, child := range v {
 			s.inspect(child)
 		}
 	case map[string]any:
+		if len(v) == 0 {
+			return
+		}
+		if id := sessionID(v); id != "" && s.resolve != nil {
+			runtime := s.resolve(id)
+			if _, ok := v["exit_code"]; !ok || v["exit_code"] == nil {
+				if runtime != nil {
+					s.refs = append(s.refs, runtime.EvidenceRefs...)
+					if runtime.Complete {
+						v["status"] = "completed"
+						if runtime.State == model.Failed {
+							v["status"] = "failed"
+						}
+					}
+					if runtime.ExitCode != nil {
+						v["exit_code"] = json.Number(strconv.FormatInt(*runtime.ExitCode, 10))
+					} else if runtime.State == model.Failed {
+						v["status"] = "failed"
+					}
+				}
+			}
+		}
 		status, _ := v["status"].(string)
 		status = strings.ToLower(status)
 		switch status {
@@ -183,10 +210,31 @@ func (s *executionSummary) inspect(value any) {
 			}
 			return
 		}
-		s.incomplete = true // {}, ok:true, and unknown shapes carry no terminal evidence
+		s.incomplete = true // Nonempty unknown shapes carry no terminal evidence.
 	default:
 		s.incomplete = true
 	}
+}
+
+func hasExecutionRecord(value any) bool {
+	switch v := value.(type) {
+	case []any:
+		for _, child := range v {
+			if hasExecutionRecord(child) {
+				return true
+			}
+		}
+	case map[string]any:
+		for _, key := range []string{"exit_code", "session_id", "process_id", "status", "ok"} {
+			if _, present := v[key]; present {
+				return true
+			}
+		}
+		if _, indexed := v["i"]; indexed {
+			return hasExecutionRecord(v["result"])
+		}
+	}
+	return false
 }
 
 func sessionID(v map[string]any) string {
@@ -206,14 +254,21 @@ func codexExecutionOutcome(output string, approvalRequested bool) *model.ToolOut
 }
 
 func decodeCodexExecution(output string, approvalRequested bool) (*model.ToolOutcome, bool) {
+	return decodeCodexExecutionWithRuntime(output, approvalRequested, nil)
+}
+
+func decodeCodexExecutionWithRuntime(output string, approvalRequested bool, resolve func(string) *model.ToolOutcome) (*model.ToolOutcome, bool) {
 	out := unknownOutcome(model.OutcomeExecution)
 	output = strings.TrimSpace(output)
-	if strings.HasPrefix(output, "Script error:") {
+	if strings.HasPrefix(output, "Script error:") || scriptFailed(output) {
 		out.State = model.Failed
 		out.Phase = model.PhaseFinished
 		out.Complete = true
 		out.EvidenceKind = model.EvidenceProtocolError
 		out.Evidence = "script error"
+		if scriptFailed(output) {
+			out.Evidence = "script failed"
+		}
 		return out, false
 	}
 	first, body, _ := strings.Cut(output, "\n")
@@ -240,7 +295,7 @@ func decodeCodexExecution(output string, approvalRequested bool) (*model.ToolOut
 		}
 		break
 	}
-	summary := executionSummary{pending: map[string]bool{}, finished: map[string]bool{}}
+	summary := executionSummary{pending: map[string]bool{}, finished: map[string]bool{}, resolve: resolve}
 	if strings.TrimSpace(body) == "" {
 		summary.incomplete = true
 	}
@@ -260,7 +315,7 @@ func decodeCodexExecution(output string, approvalRequested bool) (*model.ToolOut
 		summary.inspect(value)
 		body = body[decoder.InputOffset():]
 	}
-	out.Complete = !running && !summary.running && !summary.incomplete && len(summary.pending) == 0
+	out.Complete = (summary.processSeen || summary.failure != "") && !running && !summary.running && !summary.incomplete && len(summary.pending) == 0
 	if running || summary.running || len(summary.pending) > 0 {
 		out.Phase = model.PhaseRunning
 	} else if out.Complete {
@@ -281,6 +336,13 @@ func decodeCodexExecution(output string, approvalRequested bool) (*model.ToolOut
 		out.EvidenceKind = model.EvidenceExitCode
 		out.Evidence = "exit_code 0"
 	}
+	if completed && len(summary.pending) > 0 && !summary.running && resolve != nil {
+		out.Phase, out.Complete = model.PhaseFinished, true
+		if out.State == model.Unknown {
+			out.Evidence = "missing process-exit evidence"
+		}
+	}
+	out.EvidenceRefs = append(out.EvidenceRefs, summary.refs...)
 	return out, summary.processSeen
 }
 
@@ -320,4 +382,9 @@ func nativeExecutionOutcome(output string) *model.ToolOutcome {
 		return nil
 	}
 	return nil
+}
+
+func scriptFailed(output string) bool {
+	first, _, _ := strings.Cut(strings.TrimSpace(output), "\n")
+	return strings.TrimSpace(first) == "Script failed"
 }

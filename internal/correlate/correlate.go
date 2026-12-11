@@ -305,6 +305,16 @@ func isPendingCall(event model.Event) bool {
 // CompleteCall applies an adapter-proven continuation to an already paired,
 // running tool. The adapter supplies the explicit identity link and evidence.
 func (c *Cursor) CompleteCall(callID string, outcome *model.ToolOutcome, output string, resultLine uint64, sources ...model.SourceReference) bool {
+	return c.completeCall(callID, outcome, output, resultLine, false, sources...)
+}
+
+// RefineCall also updates paired calls whose finished result lacked process evidence.
+// Only an adapter with an explicit protocol identity should use this method.
+func (c *Cursor) RefineCall(callID string, outcome *model.ToolOutcome, output string, resultLine uint64, sources ...model.SourceReference) bool {
+	return c.completeCall(callID, outcome, output, resultLine, true, sources...)
+}
+
+func (c *Cursor) completeCall(callID string, outcome *model.ToolOutcome, output string, resultLine uint64, refine bool, sources ...model.SourceReference) bool {
 	index, ok := c.calls[callID]
 	if !ok || outcome == nil || outcome.Phase != model.PhaseFinished {
 		return false
@@ -313,7 +323,7 @@ func (c *Cursor) CompleteCall(callID string, outcome *model.ToolOutcome, output 
 		return false
 	}
 	event := clone(c.out.Events[index])
-	if event.Tool == nil || event.Tool.Outcome == nil || event.Tool.Outcome.Phase != model.PhaseRunning {
+	if event.Tool == nil || event.Tool.Outcome == nil || (!refine && event.Tool.Outcome.Phase != model.PhaseRunning) {
 		return false
 	}
 	event.Tool.Outcome = outcome.Clone()

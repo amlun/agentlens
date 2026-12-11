@@ -12,7 +12,7 @@ import (
 )
 
 // Bump when canonical decoding or source-to-operation mapping changes.
-const ParserVersion = "16"
+const ParserVersion = "17"
 
 // StreamParser is the common contract used by the watcher. New agents can
 // implement this contract without changing tailing, rendering, or analysis.
