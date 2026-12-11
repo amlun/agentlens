@@ -10,34 +10,38 @@
   <img src="https://img.shields.io/badge/macOS-Apple%20%E8%8A%AF%E7%89%87%20%7C%20Intel-1f2023?logo=apple" alt="macOS">
   <img src="https://img.shields.io/badge/Go-1.27.3%2B-00ADD8?logo=go&logoColor=white" alt="Go">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-188438.svg" alt="MIT"></a>
+</p>
+
+<p align="center">
   <a href="https://awesomemygo.dev/apps/agentlens"><img src="https://awesomemygo.dev/badge.svg" alt="Listed on Awesome MyGo"></a>
 </p>
 
-用 Go 和 [MyGo](https://github.com/egoist/mygo) 构建的 macOS 会话查看器，支持 Codex、Claude Code 和 Cursor。需要 macOS 13 及以上。默认读取 `~/.codex/sessions`、`~/.claude/projects`（可用 `CLAUDE_CONFIG_DIR` 改位置）和 `~/.cursor/projects`。Cursor 日志仅记录工具请求，执行结果显示为未知，详见[日志格式](docs/log-formats.md)。
+AgentLens 是用 Go 和 [MyGo](https://github.com/egoist/mygo) 做的 macOS 会话查看器，用来查看 Codex、Claude Code 和 Cursor 的会话。需要 macOS 13 及以上。
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="website/assets/monitor-dark.png">
-  <img src="website/assets/monitor-light.png" alt="AgentLens 工作台，示例数据">
-</picture>
+默认读取 `~/.codex/sessions`、`~/.claude/projects` 和 `~/.cursor/projects`。Claude Code 的目录可以用 `CLAUDE_CONFIG_DIR` 指定。Cursor 日志只有工具请求，执行结果会显示为未知，格式见[日志格式](docs/log-formats.md)。
+
+<p align="center"><img src="website/assets/monitor-light.png" alt="AgentLens 浅色主题，示例数据"></p>
+
+<p align="center"><img src="website/assets/monitor-dark.png" alt="AgentLens 深色主题，示例数据"></p>
 
 ## 下载
 
-安装包见 [Releases](https://github.com/amlun/agentlens/releases)。源码构建见[从源码构建](#从源码构建)。
+安装包在 [Releases](https://github.com/amlun/agentlens/releases)。从源码构建见[从源码构建](#从源码构建)。
 
 ## 功能
 
 | | |
 | --- | --- |
 | **会话** | 按项目浏览会话，搜索消息、命令和文件路径。 |
-| **日志** | 实时跟随日志，查看历史记录、已记录的工具输入输出和原始日志。 |
-| **审查** | 查看 Token、估算费用、验证结果和文件热点，导出审查报告。 |
-| **事中提醒** | 通过 macOS 通知提醒破坏性命令、估算成本超预算和待核查的任务结论。点击通知查看会话证据。 |
-| **后台运行** | 关闭窗口后继续跟随日志和发送提醒。点击 Dock 图标打开窗口，Cmd+Q 或菜单退出应用。 |
-| **界面** | 支持深浅主题、键盘操作和本地时间显示。 |
+| **日志** | 实时跟随日志，查看历史记录、工具输入输出和原始日志。 |
+| **审查** | 查看 Token 用量、估算费用、验证结果和文件热点，并导出审查报告。 |
+| **事中提醒** | 出现破坏性命令、估算费用超出预算，或任务结论需要核查时，发送 macOS 通知。点击通知打开对应的会话证据。 |
+| **后台运行** | 关闭窗口后继续跟随日志并发送提醒。点 Dock 图标重新打开窗口，用 Cmd+Q 或菜单退出。 |
+| **界面** | 支持浅色和深色主题、键盘操作，时间按本地时区显示。 |
 
 ## 从源码构建
 
-需要 Go **1.27.3+**。`make dev` 和打包还需要 Bun 或 Node.js 22.6+；macOS 打包需要 Python 3 和 Xcode 命令行工具。
+需要 Go **1.27.3+**。`make dev` 和打包还需要 Bun，或 Node.js 22.6 及以上。macOS 打包需要 Python 3 和 Xcode 命令行工具。
 
 ```sh
 git clone https://github.com/amlun/agentlens.git
@@ -50,17 +54,17 @@ make build        # 生成 .work/bin/agentlens
 make release      # 在 build/ 生成 Apple Silicon 和 Intel ZIP
 ```
 
-本地 `make release` 生成 ad-hoc 签名的 ZIP。正式发布的签名和公证步骤见 [发布指南](.github/RELEASING.md)，官网部署见 [website/README.md](website/README.md)。
+本地执行 `make release` 会生成 ad-hoc 签名的 ZIP。正式发布时的签名和公证见[发布指南](.github/RELEASING.md)，官网部署见 [website/README.md](website/README.md)。
 
 ## 持续集成与发布
 
 | 工作流 | 作用 |
 | --- | --- |
-| [CI](.github/workflows/main-macos.yml) | `main` 和 `dev` 有提交、有 Pull Request，或手动运行时，检查格式、跑测试并构建可执行文件。 |
-| [Website](.github/workflows/website.yml) | `website/` 有改动时检查静态页面。线上官网由 Vercel 部署。 |
-| [Release](.github/workflows/release.yml) | 推送 `v*` 标签时，为 Apple Silicon 和 Intel 签名、公证，并发布 DMG 和更新清单。 |
+| [CI](.github/workflows/main-macos.yml) | 向 `main` 或 `dev` 提交、打开 Pull Request，或手动运行时，检查格式、运行测试并构建可执行文件。 |
+| [Website](.github/workflows/website.yml) | `website/` 有改动时检查静态页面。官网由 Vercel 部署。 |
+| [Release](.github/workflows/release.yml) | 推送 `v*` 标签时，为 Apple Silicon 和 Intel 签名并公证，然后发布 DMG 和更新清单。 |
 
-Apple 凭据和完整发布步骤见 [发布指南](.github/RELEASING.md)。
+Apple 凭据和完整发布步骤见[发布指南](.github/RELEASING.md)。
 
 ## License
 
