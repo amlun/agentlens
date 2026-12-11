@@ -148,7 +148,7 @@ func monitorEventResultHint(event bindings.Event) string {
 		return fmt.Sprintf("结果见 #L%d", event.Tool.ResultLine)
 	}
 	if event.Tool != nil && strings.EqualFold(event.Agent, "cursor") && event.Tool.StateEvidence == "Cursor transcript records the request only" {
-		return "Cursor 转录只记录工具请求，没有记录工具输出；不据此判断执行成功或失败。"
+		return "Cursor 转录仅记录工具请求，执行结果未知。"
 	}
 	return ""
 }

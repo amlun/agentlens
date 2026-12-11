@@ -107,7 +107,7 @@ func (a *App) renderAppearanceSettings(c *ui.Context, theme string, update *mygo
 		}
 	})
 	auditSection(c, "privacy", "隐私与数据", "", func() {
-		auditRow(c, "local", "local", "本地数据边界", "解析、索引与规则都在本机完成，源日志保持不变。", designSemanticColor(c, "verify"), false, nil)
+		auditRow(c, "local", "local", "本地数据边界", "解析、索引与规则计算均在本机完成。", designSemanticColor(c, "verify"), false, nil)
 		inspectorCardDivider(c)
 		auditRow(c, "share", "export", "分享前核对", "日志含提示词、命令、代码和路径，导出报告前先预览并确认脱敏范围。", p.Amber, false, nil)
 	})
@@ -177,7 +177,7 @@ func (a *App) renderRuleSettings(c *ui.Context, rules []guardrails.Rule, queryVa
 		}
 	}
 	ui.Column(c).FillWidth().Gap(18).Children(func() {
-		auditSection(c, "rules-toolbar", "规则只为本机日志生成提示，不修改 Agent 配置或拦截操作", fmt.Sprintf("%d / %d 已启用", enabled, len(rules)), func() {
+		auditSection(c, "rules-toolbar", "审查规则", fmt.Sprintf("%d / %d 已启用", enabled, len(rules)), func() {
 			ui.Row(c).FillWidth().MinWidth(0).Wrap().Padding(12, 14).Gap(8).AlignItems(ui.Center).Children(func() {
 				if ui.SearchField(c.Key("rule-query"), &queryValue).Label("查找审查规则").Placeholder("搜索名称、说明或正则").Grow(1).MinWidth(180).Height(28).FontSize(12).Changed() {
 					a.mu.Lock()
@@ -446,7 +446,7 @@ func (a *App) renderIndexSettings(c *ui.Context, status *store.Status, busy bool
 	p := designPalette(c)
 	if status == nil {
 		auditSection(c, "index-missing", "本机索引", "", func() {
-			auditRow(c, "index-missing", "layers", "索引状态暂不可用", "可以重新读取，源日志不受影响。", p.Muted, false, func() {
+			auditRow(c, "index-missing", "layers", "索引状态暂不可用", "可重新读取索引状态。", p.Muted, false, func() {
 				ui.Button(c.Key("reload-index-status"), "重新读取状态").OnClick(a.loadSettings)
 			})
 		})

@@ -308,7 +308,7 @@ func (c *Cursor) CompleteCall(callID string, outcome *model.ToolOutcome, output 
 	return c.completeCall(callID, outcome, output, resultLine, false, sources...)
 }
 
-// RefineCall also updates paired calls whose finished result lacked process evidence.
+// RefineCall, unlike CompleteCall, also updates paired calls that have already finished.
 // Only an adapter with an explicit protocol identity should use this method.
 func (c *Cursor) RefineCall(callID string, outcome *model.ToolOutcome, output string, resultLine uint64, sources ...model.SourceReference) bool {
 	return c.completeCall(callID, outcome, output, resultLine, true, sources...)

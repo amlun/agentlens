@@ -37,7 +37,7 @@ func BuildSessionReport(s model.Session, summary session.Summary, digest analyze
 	payload["coverage"] = map[string]any{
 		"status": store.SessionIndexStatus(s), "records": s.Coverage.Records, "ignored": s.Coverage.Ignored, "unknown": s.Coverage.Unknown,
 		"unknownTypes": nonNil(s.Coverage.UnknownTypes), "warnings": nonNil(s.Warnings),
-		"countingNote": "records 为非空源记录数；unknown/ignored 可按内容块或投影计数，不用于计算记录覆盖百分比",
+		"countingNote": "records 为非空源记录数；unknown/ignored 按记录、内容块或投影计数",
 	}
 	manifest := decodeObject(marshal(sessionManifest(s, reviews)))
 	if redact {
@@ -61,7 +61,7 @@ func BuildProjectReport(dash store.AnalyticsDashboard, redact bool) Report {
 	payload["turnReviews"] = []any{}
 	manifest := map[string]any{
 		"aggregateOnly": true, "format": "index", "turns": []any{},
-		"note": "仅包含索引聚合，未读取源日志；不提供逐任务来源证据或日志覆盖百分比",
+		"note": "数据来源：本机索引聚合",
 	}
 	if redact {
 		payload = redactShareValue(payload, "").(map[string]any)
@@ -225,7 +225,7 @@ func redactedMarkdown(report Report, payload map[string]any) string {
 		md.WriteString("\n" + sessionFooter + "\n")
 	} else {
 		dashboard, _ := payload["dashboard"].(map[string]any)
-		fmt.Fprintf(&md, "- 会话总数：%v\n- 已完整解析 / 部分 / 失败：%v / %v / %v\n- 未恢复失败：%v\n\n仅包含索引聚合，不提供逐任务来源证据。存在部分或失败会话时，不能据此判断无风险；无完整变更会话可评估时不计算验证闭环率。\n", dashboard["totalSessions"], dashboard["readySessions"], dashboard["partialSessions"], dashboard["failedSessions"], dashboard["unresolvedFailures"])
+		fmt.Fprintf(&md, "- 会话总数：%v\n- 已完整解析 / 部分 / 失败：%v / %v / %v\n- 未恢复失败：%v\n\n数据来源：本机索引聚合。验证闭环率仅统计完整解析的变更会话。\n", dashboard["totalSessions"], dashboard["readySessions"], dashboard["partialSessions"], dashboard["failedSessions"], dashboard["unresolvedFailures"])
 		md.WriteString("\n" + projectFooter + "\n")
 	}
 	return md.String()
@@ -332,7 +332,7 @@ func sessionManifest(s model.Session, reviews []analyze.TurnReview) map[string]a
 	return map[string]any{
 		"aggregateOnly": false, "format": s.Agent,
 		"coverage": map[string]any{"records": s.Coverage.Records, "ignored": s.Coverage.Ignored, "unknown": s.Coverage.Unknown, "unknownTypes": nonNil(s.Coverage.UnknownTypes), "warnings": nonNil(s.Warnings)},
-		"turns":    turns, "note": "仅包含来源引用与日志摘要，不包含原始日志；引用本身不证明代码正确，unknown 为未识别项次数，不是记录覆盖率",
+		"turns":    turns, "note": "包含来源引用与日志摘要；原始日志已省略。unknown 为未识别项次数",
 	}
 }
 

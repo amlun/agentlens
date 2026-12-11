@@ -238,7 +238,7 @@ func TestProjectShareFormatsAreAggregateOnlyAndRedacted(t *testing.T) {
 			}
 		}
 	}
-	if decodeObject(report.Manifest)["aggregateOnly"] != true || !strings.Contains(report.Markdown, "仅包含索引聚合") {
+	if decodeObject(report.Manifest)["aggregateOnly"] != true || !strings.Contains(report.Markdown, "数据来源：本机索引聚合") {
 		t.Fatal("project export claims raw evidence")
 	}
 	if _, err := BuildShareArchive(report); err != nil {

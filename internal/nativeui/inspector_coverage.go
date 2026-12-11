@@ -19,7 +19,7 @@ func inspectorParsingCoverage(c *ui.Context, session *bindings.SessionView) {
 	}
 	inspectorKeyValue(c, "unknown", "未识别项", fmt.Sprint(session.Coverage.Unknown), unknownInk)
 	ui.Column(c).FillWidth().MinWidth(0).Padding(6, inspectorCardPadding).Gap(6).Children(func() {
-		ui.Text(c, "未识别项和忽略项按记录或内容块计数，不能据此推算解析百分比。").FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+		ui.Text(c, "未识别项和忽略项按记录或内容块计数。").FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 		for _, kind := range session.Coverage.UnknownTypes {
 			ui.Text(c, "未支持类型 · "+kind).FillWidth().Wrap().Font(workbenchMonoFont).FontSize(11).TextColor(unknownInk)
 		}

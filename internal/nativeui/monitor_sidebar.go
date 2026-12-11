@@ -40,7 +40,7 @@ func (a *App) renderSessionSidebar(c *ui.Context) {
 		ui.Column(c).FillWidth().Padding(14, 12, 10).Gap(9).Children(func() {
 			ui.Row(c).FillWidth().Gap(7).AlignItems(ui.Center).Children(func() {
 				ui.Text(c, "会话").Grow(1).Bold().FontSize(14).TextColor(p.Text)
-				ui.Text(c, "本地").FontSize(11).TextColor(p.Muted).Tooltip("来源：本机 Codex、Claude Code 和 Cursor 会话日志，只读接入。")
+				ui.Text(c, "本地").FontSize(11).TextColor(p.Muted).Tooltip("来源：本机 Codex、Claude Code 和 Cursor 会话日志")
 				monitorIconButton(c.Key("refresh-sessions"), "重新扫描本地会话", monitorRefresh).Disabled(loading).OnClick(a.loadSessions)
 			})
 			a.sessionSourcePicker(c, source)

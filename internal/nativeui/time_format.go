@@ -43,7 +43,7 @@ func monitorListTimestamp(value string) string {
 
 func monitorListTimeTooltip(value, subject string) string {
 	if parseTime(value).IsZero() {
-		return "未记录" + subject + "时间；不推测时间。"
+		return "未记录" + subject + "时间。"
 	}
 	return "记录的" + subject + "时间：" + monitorListTimestamp(value) + "（本地）\n原始记录：" + value
 }

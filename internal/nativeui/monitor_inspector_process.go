@@ -147,10 +147,10 @@ func (a *App) renderRiskInspector(c *ui.Context, session *bindings.SessionView) 
 					} else if risk.RiskLevel == "p2" {
 						glyph = "info"
 					}
-					inspectorPill(c, "risk-level", monitorRiskLabel(risk.RiskLevel), glyph, monitorRiskColor(c, risk.RiskLevel)).Tooltip("未命中不代表安全；规则匹配不是行为拦截。")
+					inspectorPill(c, "risk-level", monitorRiskLabel(risk.RiskLevel), glyph, monitorRiskColor(c, risk.RiskLevel))
 					ui.Box(c).Grow(1)
 					if risk.FindingCount > 0 {
-						ui.Textf(c, "%d 条 · %d/100", risk.FindingCount, risk.RiskScore).Shrink(0).SingleLine().Font(workbenchMonoFont).FontSize(11).TextColor(p.Muted).Tooltip("规则命中总数与风险分，不是安全评分或认证")
+						ui.Textf(c, "%d 条 · %d/100", risk.FindingCount, risk.RiskScore).Shrink(0).SingleLine().Font(workbenchMonoFont).FontSize(11).TextColor(p.Muted).Tooltip("规则命中总数与风险分")
 					}
 				})
 				if risk.FindingCount > 0 {
@@ -190,7 +190,7 @@ func (a *App) renderRiskInspector(c *ui.Context, session *bindings.SessionView) 
 					ui.Text(c, "建议："+forecast.Suggestion).FillWidth().Wrap().FontSize(12).LineHeight(1.5).TextColor(p.Text)
 				}
 				if forecast.ActionCmd != "" {
-					a.copyRow(c, "仅复制，不会执行", forecast.ActionCmd)
+					a.copyRow(c, "仅复制", forecast.ActionCmd)
 				}
 				ui.Row(c).FillWidth().Wrap().Gap(4).Children(func() {
 					for _, evidenceID := range forecast.EvidenceIDs {

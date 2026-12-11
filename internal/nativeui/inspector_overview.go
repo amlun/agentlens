@@ -266,7 +266,7 @@ func inspectorOverviewUsage(c *ui.Context, session *bindings.SessionView) {
 	if session.Risk.Cost.PricingNote != "" || session.Risk.Cost.TotalUSD != 0 {
 		cost = fmt.Sprintf("$%.4f", session.Risk.Cost.TotalUSD)
 	}
-	ui.Text(c, "估算费用 "+cost+" · 非账单").FillWidth().Wrap().FontSize(13).TextColor(p.Text)
+	ui.Text(c, "估算费用 "+cost).FillWidth().Wrap().FontSize(13).TextColor(p.Text)
 	if session.Risk.Cost.PricingNote != "" {
 		ui.Text(c, session.Risk.Cost.PricingNote).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 	}
@@ -294,7 +294,7 @@ func inspectorOverviewPhases(c *ui.Context, phases bindings.PhaseCounts, selectP
 			ui.Textf(c, "%d 次", phase.count).Font(workbenchMonoFont).FontSize(13).TextColor(p.Text)
 		})
 	}
-	ui.Text(c, "按命令与工具名分类，不代表执行结果").FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+	ui.Text(c, "按命令与工具名分类").FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 }
 
 func (a *App) inspectorOverviewFiles(c *ui.Context, session *bindings.SessionView) {
@@ -324,7 +324,7 @@ func (a *App) inspectorOverviewFiles(c *ui.Context, session *bindings.SessionVie
 			}
 		})
 	}
-	ui.Text(c, "读写次数是日志中的操作，不是磁盘检查").FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+	ui.Text(c, "日志中的读写操作次数").FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 	if session.Digest.FilesTruncated {
 		ui.Text(c, "文件明细已截断；读 / 改文件计数仍来自完整会话").FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 	}

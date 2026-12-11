@@ -137,7 +137,7 @@ func (a *App) renderMessageInspector(c *ui.Context, session *bindings.SessionVie
 			ui.Text(c, "此消息没有正文，原始记录可在来源中查看。").FillWidth().Wrap().Padding(0, 2).FontSize(13).TextColor(p.Muted)
 		}
 		if detail.Truncated || detail.RawLineTruncated || detail.ResultRawLineTruncated {
-			ui.Text(c, "部分内容过长，已截断展示；复制保留已载入原文，源日志保持不变。").FillWidth().Wrap().Padding(0, 2).FontSize(11).TextColor(inspectorToneFor(c, inspectorStateColor(c, "pending")).Ink)
+			ui.Text(c, "内容过长，已截断展示；复制保留已载入原文。").FillWidth().Wrap().Padding(0, 2).FontSize(11).TextColor(inspectorToneFor(c, inspectorStateColor(c, "pending")).Ink)
 		}
 		inspectorCaption(c, "来源与关联", "")
 		inspectorCard(c, "message-source").Children(func() {

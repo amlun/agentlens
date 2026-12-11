@@ -211,7 +211,7 @@ func (a *App) presentationEvidenceBlock(c *ui.Context, title, value string, limi
 
 func (a *App) copyRow(c *ui.Context, label, value string) {
 	p := designPalette(c)
-	monitorQuietButton(c.Key("copy-value-"+label), "").FillWidth().Padding(9, 10).Background(p.Card).Border(1, p.Rim).Radius(12).Tooltip("仅复制，不执行：" + value).OnClick(func() { mygo.Clipboard.WriteText(value); c.Toast("已复制到剪贴板，未执行") }).Children(func() {
+	monitorQuietButton(c.Key("copy-value-"+label), "").FillWidth().Padding(9, 10).Background(p.Card).Border(1, p.Rim).Radius(12).Tooltip("仅复制：" + value).OnClick(func() { mygo.Clipboard.WriteText(value); c.Toast("已复制到剪贴板") }).Children(func() {
 		ui.Column(c).FillWidth().Gap(4).Children(func() {
 			ui.Text(c, label).FontSize(11).TextColor(p.Muted)
 			ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
@@ -230,7 +230,7 @@ func monitorProperty(c *ui.Context, label, value string) {
 	ui.Row(c).FillWidth().Gap(8).Padding(3, 0).AlignItems(ui.Center).Children(func() {
 		name := ui.Text(c, label).FontSize(11).TextColor(p.Muted)
 		if strings.Contains(label, "估算") {
-			name.Tooltip("按参考模型费率估算，不是实际账单")
+			name.Tooltip("按参考模型费率估算")
 		}
 		ui.Text(c, value).Grow(1).MinWidth(0).SingleLine().Font(workbenchMonoFont).FontSize(11).Tooltip(value)
 	})

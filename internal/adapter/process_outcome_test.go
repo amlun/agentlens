@@ -248,3 +248,32 @@ func TestCodexEmptyMetadataWithRuntime(t *testing.T) {
 		}
 	}
 }
+
+func TestCodexFailedRuntimeEvidence(t *testing.T) {
+	for _, tc := range []struct {
+		name, exitField, evidence string
+		code                      *int64
+	}{
+		{"nonzero exit", `,"exit_code":1`, "exit_code 1", func() *int64 { n := int64(1); return &n }()},
+		{"no exit", "", "status failed", nil},
+		{"zero exit", `,"exit_code":0`, "result failed", nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := NewCodexParser("synthetic.jsonl")
+			feedOutcomeRecord(t, p, processCallRecord("c", "exec", ""))
+			feedOutcomeRecord(t, p, processResultRecord("c", "Script completed\n{\"session_id\":7}"))
+			s := feedOutcomeRecord(t, p, `{"type":"event_msg","payload":{"type":"item_completed","item":{"type":"CommandExecution","process_id":7,"status":"failed"`+tc.exitField+`}}}`)
+			o := executionOf(callOutcome(t, s, "c"))
+			if o.State != model.Failed || o.Phase != model.PhaseFinished || !o.Complete || o.Evidence != tc.evidence {
+				t.Fatalf("unexpected runtime outcome: %+v", o)
+			}
+			if tc.code == nil {
+				if o.ExitCode != nil || o.EvidenceKind != model.EvidenceProtocolError {
+					t.Fatalf("status evidence changed: %+v", o)
+				}
+			} else if o.ExitCode == nil || *o.ExitCode != *tc.code || o.EvidenceKind != model.EvidenceExitCode {
+				t.Fatalf("exit evidence missing: %+v", o)
+			}
+		})
+	}
+}

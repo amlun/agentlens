@@ -284,7 +284,7 @@ func attentionCandidates(path string, s model.Session, rules []guardrails.Rule, 
 			ev := guardrails.Evaluate(one, analyze.Digest{}, "running", destructiveRules)
 			for _, f := range ev.Findings {
 				if f.RuleID == guardrails.RuleDestructiveCommand {
-					add(e.TurnID, "destructive", e.ID, "发现不可逆破坏命令，需要核查")
+					add(e.TurnID, "destructive", e.ID, "发现不可逆破坏命令，请核查")
 				}
 			}
 		}
@@ -359,7 +359,7 @@ func attentionCandidates(path string, s model.Session, rules []guardrails.Rule, 
 						reason = "已验证；单会话估算成本已达到预算，需要核查"
 						break
 					}
-					reason = "已验证；发现不可逆破坏命令，需要核查"
+					reason = "已验证；发现不可逆破坏命令，请核查"
 				}
 			}
 		}

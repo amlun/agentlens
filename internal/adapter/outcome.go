@@ -328,6 +328,7 @@ func decodeCodexExecutionWithRuntime(output string, approvalRequested bool, reso
 		if summary.failureCode != nil {
 			out.EvidenceKind = model.EvidenceExitCode
 			out.ExitCode = summary.failureCode
+			out.Evidence = "exit_code " + strconv.FormatInt(*summary.failureCode, 10)
 		}
 	} else if summary.codeSeen && out.Complete {
 		zero := int64(0)

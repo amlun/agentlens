@@ -53,7 +53,7 @@ func TestAuditOpticalNumericTransitionIsFinite(t *testing.T) {
 			value := "$0.12"
 			tester := ui.NewTesterWith(func(c *ui.Context) {
 				c.SetTheme(workbenchTheme(false, c.Preferences()))
-				analyticsCard(c, "估算成本", value, "参考费率，不是账单", designPalette(c).Blue, nil)
+				analyticsCard(c, "估算成本", value, "参考费率估算", designPalette(c).Blue, nil)
 			}, 320, 170, ui.TesterOptions{Preferences: preference.prefs})
 			value = "$0.34"
 			tester.Frame()

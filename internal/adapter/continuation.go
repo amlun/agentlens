@@ -74,7 +74,9 @@ func (p *CodexParser) interpretOutcome(call, result model.Event) *model.ToolOutc
 			// bounds, so a wait completion cannot discard a runtime exit.
 			for _, pending := range pendingCalls {
 				if tracked := p.processCalls[pending.callID]; tracked != nil {
-					tracked.result.Tool = &model.ToolOperation{Output: combined}
+					tool := *tracked.result.Tool
+					tool.Output = combined
+					tracked.result.Tool = &tool
 					completed = p.correlatedOutcome(tracked)
 					tracked.last = completed.Clone()
 				}

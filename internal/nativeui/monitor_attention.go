@@ -38,7 +38,7 @@ func (a *App) monitorEventRisk(c *ui.Context, session *bindings.SessionView, eve
 		ui.Column(c.Key("event-risk-"+finding.ID)).FillWidth().Padding(11).Gap(6).Border(1, p.Rim).BorderStartWidth(3).BorderColor(monitorRiskColor(c, finding.Severity)).Background(p.Card).Radius(12).Children(func() {
 			ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
 				monitorIcon(c, monitorWarning, monitorRiskColor(c, finding.Severity))
-				ui.Text(c, "规则提示 · "+strings.ToUpper(finding.Severity)).Tooltip("仅提示核查，不暂停或拦截代理。").FontSize(11).TextColor(monitorRiskColor(c, finding.Severity))
+				ui.Text(c, "规则提示 · "+strings.ToUpper(finding.Severity)).FontSize(11).TextColor(monitorRiskColor(c, finding.Severity))
 			})
 			ui.Text(c, finding.Title).FillWidth().Wrap().Bold().FontSize(12)
 			ui.Text(c, finding.WhyItMatters).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)

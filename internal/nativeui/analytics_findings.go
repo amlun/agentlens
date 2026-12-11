@@ -71,7 +71,7 @@ func (a *App) renderAnalyticsFindings(c *ui.Context, dash *store.AnalyticsDashbo
 	root := designPanel(c, ui.Column(c.Key("analytics-findings-section")).FillWidth().Gap(16).Padding(18))
 	query := ui.Local(root, "finding-query", func() string { return "" })
 	root.Children(func() {
-		ui.Text(c, "规则命中").Bold().FontSize(14).Tooltip("日志匹配线索；未命中不代表安全。")
+		ui.Text(c, "规则命中").Bold().FontSize(14)
 		ui.Row(c).Wrap().Gap(8).Children(func() {
 			for _, item := range []struct{ id, label string }{{"all", "全部"}, {"p0", "P0 高危"}, {"p1", "P1 关注"}, {"p2", "P2 提示"}} {
 				button := auditTextButton(c, "finding-level-"+item.id, item.label).OnClick(func() { a.mu.Lock(); a.analyticsLevel = item.id; a.mu.Unlock() })
@@ -84,7 +84,7 @@ func (a *App) renderAnalyticsFindings(c *ui.Context, dash *store.AnalyticsDashbo
 		groups := analyticsGroupFindings(dash.Findings, severity, *query)
 		if len(groups) == 0 {
 			ui.Column(c).Gap(6).Padding(28, 8).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, "暂无匹配命中").FontSize(12).TextColor(t.TextMuted).Tooltip("可切换级别或检查索引；未命中不代表安全。")
+				ui.Text(c, "暂无匹配命中").FontSize(12).TextColor(t.TextMuted).Tooltip("可切换级别或检查索引")
 			})
 			return
 		}
@@ -112,10 +112,10 @@ func (a *App) renderAnalyticsFindings(c *ui.Context, dash *store.AnalyticsDashbo
 						ui.Text(c, finding.Message).Wrap().FontSize(13)
 						if finding.ActionCmd != "" {
 							ui.Column(c).Gap(6).Children(func() {
-								ui.Text(c, "核查建议 · 只复制，不执行").FontSize(12).TextColor(t.TextMuted)
+								ui.Text(c, "核查建议 · 仅复制").FontSize(12).TextColor(t.TextMuted)
 								ui.Row(c).Gap(8).Children(func() {
 									ui.Text(c, finding.ActionCmd).Grow(1).SingleLine().FontSize(12)
-									a.analyticsCopy(c, "copy-finding-"+findingKey, "复制", finding.ActionCmd, "建议已复制，不会执行")
+									a.analyticsCopy(c, "copy-finding-"+findingKey, "复制", finding.ActionCmd, "建议已复制")
 								})
 							})
 						}
