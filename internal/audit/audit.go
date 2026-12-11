@@ -33,8 +33,8 @@ type Report struct {
 }
 
 const (
-	sessionFooter = "> 注：本报告基于本地代理会话日志证据自动生成；路径触碰与退出码为观察事实，风控评定为本地启发式规则提示。"
-	projectFooter = "> 注：本报告由本地 SQLite 索引聚合生成，源 JSONL 日志始终是唯一事实源；成本为按参考单价估算值而非账单，风控定级为本地启发式规则提示。"
+	sessionFooter = "> 数据来源：本机会话日志；风险提示由本地规则生成。"
+	projectFooter = "> 数据来源：本机 SQLite 索引；成本按参考单价估算，风险提示由本地规则生成。"
 
 	maxListedFiles    = 50
 	maxEvidenceChips  = 8
@@ -246,7 +246,7 @@ func buildSessionReport(s model.Session, summary session.Summary, digest analyze
 		level = "unknown"
 	}
 	now := time.Now()
-	title := "AgentLens AI 变更与安全审计摘要 · " + shortID(id)
+	title := "AgentLens 会话审查摘要 · " + shortID(id)
 
 	lines := map[string]uint64{}
 	for _, e := range s.Events {
@@ -295,7 +295,7 @@ func buildSessionReport(s model.Session, summary session.Summary, digest analyze
 	}
 
 	var md strings.Builder
-	md.WriteString("## 🛡️ AgentLens AI 变更与安全审计摘要\n\n")
+	md.WriteString("## 🛡️ AgentLens 会话审查摘要\n\n")
 	md.WriteString("| 项目 | 内容 |\n| --- | --- |\n")
 	fmt.Fprintf(&md, "| 会话 ID | %s |\n", cell(rd.text(orDash(id))))
 	fmt.Fprintf(&md, "| Agent / 版本 | %s / %s |\n", cell(orDash(agent)), cell(orDash(version)))
@@ -304,7 +304,7 @@ func buildSessionReport(s model.Session, summary session.Summary, digest analyze
 		md.WriteString("| 解析覆盖 | 部分解析；以下计数仅代表已观察到的记录 |\n")
 	}
 	fmt.Fprintf(&md, "| 任务目标 | %s |\n", cell(rd.text(orDash(objective))))
-	fmt.Fprintf(&md, "| 参考成本 / Cache 命中率 | $%.2f / %.0f%%（按参考单价估算，非账单） |\n", eval.Cost.TotalUSD, eval.Cost.CacheHitRatio*100)
+	fmt.Fprintf(&md, "| 参考成本 / Cache 命中率 | $%.2f / %.0f%%（按参考单价估算） |\n", eval.Cost.TotalUSD, eval.Cost.CacheHitRatio*100)
 	fmt.Fprintf(&md, "| 综合风控定级 | %s（%d 项命中，风险指数 %d/100） |\n\n", riskLabel(level), eval.FindingCount, eval.RiskScore)
 
 	md.WriteString("### 变更与测试验证闭环结论\n\n")
@@ -315,18 +315,18 @@ func buildSessionReport(s model.Session, summary session.Summary, digest analyze
 	if !complete {
 		md.WriteString("- 改后未复测提醒：未知（日志未完整解析）\n")
 	} else if digest.MutatedAfterVerify {
-		md.WriteString("- ⚠️ 改后未复测提醒：最后一次通过验证之后又修改了代码，通过结果可能不再代表最终状态\n")
+		md.WriteString("- ⚠️ 改后未复测提醒：最后一次通过验证之后又修改了代码\n")
 	} else {
 		md.WriteString("- 改后未复测提醒：无\n")
 	}
 
-	md.WriteString("\n### 风控护栏命中明细\n\n")
+	md.WriteString("\n### 规则命中明细\n\n")
 	findings := make([]jsonFinding, 0, len(eval.Findings))
 	if len(eval.Findings) == 0 {
 		if complete {
-			md.WriteString("✅ 未触发任何风控红线\n")
+			md.WriteString("暂无规则命中\n")
 		} else {
-			md.WriteString("当前已解析记录中未见风控命中；日志未完整解析，不能据此判断无风险。\n")
+			md.WriteString("已解析记录中暂无规则命中；日志未完整解析。\n")
 		}
 	}
 	for _, f := range eval.Findings {
@@ -354,7 +354,7 @@ func buildSessionReport(s model.Session, summary session.Summary, digest analyze
 	if len(eval.Forecasts) == 0 {
 		md.WriteString("暂无活跃的趋势预警。\n")
 	} else {
-		md.WriteString("> 以下为趋势预警（Forecast），是基于会话信号的推断，不是已发生的事实。\n\n")
+		md.WriteString("> 趋势预警：根据会话信号预测后续风险。\n\n")
 	}
 	for _, f := range eval.Forecasts {
 		jf := jsonForecast{
@@ -438,7 +438,7 @@ func buildProjectReport(dash store.AnalyticsDashboard, redact bool) Report {
 	d := redactDashboard(dash, rd)
 
 	now := time.Now()
-	title := "AgentLens 研发 AI 治理与安全审计报告"
+	title := "AgentLens 项目审查报告"
 	window := "全部时间"
 	if d.DaysFilter > 0 {
 		window = fmt.Sprintf("近 %d 天", d.DaysFilter)
@@ -449,7 +449,7 @@ func buildProjectReport(dash store.AnalyticsDashboard, redact bool) Report {
 	}
 
 	var md strings.Builder
-	md.WriteString("## 🛡️ AgentLens 研发 AI 治理与安全审计报告\n\n")
+	md.WriteString("## 🛡️ AgentLens 项目审查报告\n\n")
 	fmt.Fprintf(&md, "- 统计范围：%s · %s\n", cell(scope), window)
 	fmt.Fprintf(&md, "- 生成时间：%s\n\n", now.Format("2006-01-02 15:04"))
 
@@ -465,7 +465,7 @@ func buildProjectReport(dash store.AnalyticsDashboard, redact bool) Report {
 	}
 	fmt.Fprintf(&md, "| 未恢复失败总数 | %d |\n", d.UnresolvedFailures)
 	fmt.Fprintf(&md, "| Token 消耗 | 输入 %s · 缓存 %s · 输出 %s |\n", humanInt(d.TotalInputTokens), humanInt(d.TotalCachedTokens), humanInt(d.TotalOutputTokens))
-	fmt.Fprintf(&md, "| 参考估算成本 | $%.2f（Cache 命中率 %.0f%%，节省约 $%.2f；按参考单价估算，非账单） |\n", d.EstimatedCostUSD, d.CacheHitRatio*100, d.CacheSavedUSD)
+	fmt.Fprintf(&md, "| 参考估算成本 | $%.2f（Cache 命中率 %.0f%%，节省约 $%.2f；按参考单价估算） |\n", d.EstimatedCostUSD, d.CacheHitRatio*100, d.CacheSavedUSD)
 	fmt.Fprintf(&md, "| 风控命中会话 | P0 高危 %d · P1 关注 %d |\n\n", d.P0Sessions, d.P1Sessions)
 
 	md.WriteString("### P0 / P1 风控审计台账\n\n")
@@ -477,7 +477,7 @@ func buildProjectReport(dash store.AnalyticsDashboard, redact bool) Report {
 	}
 	if len(ledger) == 0 {
 		if d.PartialSessions+d.FailedSessions > 0 {
-			md.WriteString("当前已解析证据未列出 P0 / P1 命中；存在未完整解析的会话，不能据此判断无风险。\n")
+			md.WriteString("已解析记录中暂无 P0 / P1 命中；部分会话未完整解析。\n")
 		} else {
 			md.WriteString("✅ 统计范围内没有 P0 / P1 风控命中。\n")
 		}

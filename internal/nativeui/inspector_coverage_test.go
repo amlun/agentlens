@@ -28,7 +28,7 @@ func TestInspectorCoverageShowsUnknownItemsAndDegradationReasons(t *testing.T) {
 			if err := tt.Click(label); err != nil {
 				t.Fatal(err)
 			}
-			for _, text := range []string{"已扫描记录", "已忽略项", "未识别项", "未支持类型 · assistant/synthetic-block", "合成索引降级原因", "line 2: synthetic invalid JSON", "不能据此推算解析百分比"} {
+			for _, text := range []string{"已扫描记录", "已忽略项", "未识别项", "未支持类型 · assistant/synthetic-block", "合成索引降级原因", "line 2: synthetic invalid JSON", "未识别项和忽略项按记录或内容块计数"} {
 				if !tt.HasText(text) {
 					t.Errorf("missing parsing context %q", text)
 				}

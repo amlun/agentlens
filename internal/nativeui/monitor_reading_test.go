@@ -334,14 +334,14 @@ func TestMonitorReadingCompactHeaderPreservesDetailsAndSingleBody(t *testing.T) 
 				monitorAssertRect(t, tester, label, float32(width))
 			}
 			monitorReadingCompatInspectorClick(t, inspector, "用量与口径")
-			for _, text := range []string{"输入 100 · 输出 25", "缓存输入 40 · 已含在输入中，不重复计入 Token", "缓存 / 输入 40%", "估算费用 $0.0123 · 非账单"} {
+			for _, text := range []string{"输入 100 · 输出 25", "缓存输入 40 · 已含在输入中，不重复计入 Token", "缓存 / 输入 40%", "估算费用 $0.0123"} {
 				if !inspector.HasText(text) {
 					t.Errorf("overview usage details lost %q", text)
 				}
 			}
 			monitorReadingCompatInspectorClick(t, inspector, "用量与口径")
 			monitorReadingCompatInspectorClick(t, inspector, "执行分布")
-			for _, text := range []string{"探索", "2 次", "验证", "1 次", "按命令与工具名分类，不代表执行结果"} {
+			for _, text := range []string{"探索", "2 次", "验证", "1 次", "按命令与工具名分类"} {
 				if !inspector.HasText(text) {
 					t.Errorf("overview execution details lost %q", text)
 				}

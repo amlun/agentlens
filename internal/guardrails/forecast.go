@@ -182,7 +182,7 @@ func (c *evalCtx) blastRadius(rules []Rule) *Forecast {
 	level := "watch"
 	if wide {
 		level = "high"
-		triggers = append(triggers, fmt.Sprintf("日志记录了对 %d 个不同文件的写入或删除，不能据此认为已经落盘（阈值 %d）", c.digest.FilesModified, threshold))
+		triggers = append(triggers, fmt.Sprintf("日志记录了对 %d 个不同文件的写入或删除（阈值 %d）", c.digest.FilesModified, threshold))
 		for _, f := range c.digest.Files {
 			if f.Writes+f.Deletes > 0 {
 				evidence = appendUnique(evidence, []string{f.LastEventID}, forecastEvidenceMax)
@@ -194,7 +194,7 @@ func (c *evalCtx) blastRadius(rules []Rule) *Forecast {
 	}
 	return &Forecast{
 		ID: "blast_radius", Level: level, Title: "改动记录很多",
-		Prediction:  "日志里的写入或删除记录已经很多，或碰到了构建和部署文件。这些记录不能证明已经落盘。",
+		Prediction:  "日志中有大量写入或删除记录，或涉及构建和部署文件。",
 		Trigger:     strings.Join(triggers, "；"),
 		Suggestion:  "先用 git diff --stat 看清改动范围；必要时让代理拆成更小的提交，并重点评审基建文件。",
 		ActionCmd:   "git status -s && git diff --stat",

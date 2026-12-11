@@ -19,7 +19,7 @@ func TestProjectReportExplainsIncompleteCoverageAndRedactsResourceIdentity(t *te
 		Hotspots: []store.HotspotFile{{ResourceKey: "file:/Users/alice/proj/.env", ResolvedPath: "/Users/alice/proj/.env", Path: ".env"}},
 	}
 	report := BuildProjectReport(d, true)
-	if !strings.Contains(report.Markdown, "无完整变更会话可评估") || !strings.Contains(report.Markdown, "不能据此判断无风险") {
+	if !strings.Contains(report.Markdown, "已完整解析 / 部分 / 失败：0 / 1 / 1") || !strings.Contains(report.Markdown, "验证闭环率仅统计完整解析的变更会话") {
 		t.Fatalf("missing coverage qualification: %s", report.Markdown)
 	}
 	if strings.Contains(report.JSON, "/Users/alice") || strings.Contains(report.JSON, ".env") {
@@ -43,7 +43,7 @@ func TestSessionReportCannotClaimVerificationWithIncompleteEvidence(t *testing.T
 			s.Events = append(s.Events, model.Event{ID: "v", Type: model.ToolEvent, Source: model.SourceReference{Line: 2}, Tool: &model.ToolOperation{Name: "shell", Input: `{"command":"go test ./..."}`, State: model.Succeeded, StateEvidence: "exit_code 0"}})
 			d, eval := evaluate(s, sum)
 			r := BuildSessionReport(s, sum, d, eval, false)
-			if strings.Contains(r.Markdown, "✅ 已形成验证闭环") || strings.Contains(r.Markdown, "✅ 未触发任何风控红线") || !strings.Contains(r.Markdown, "日志未完整解析") {
+			if strings.Contains(r.Markdown, "✅ 已形成验证闭环") || strings.Contains(r.Markdown, "\n暂无规则命中\n") || !strings.Contains(r.Markdown, "日志未完整解析") {
 				t.Fatalf("partial evidence reported as clean: %s", r.Markdown)
 			}
 			var payload struct {
@@ -110,13 +110,13 @@ func TestSessionReportMarkdownAndJSON(t *testing.T) {
 		t.Fatalf("report meta %+v", r)
 	}
 	for _, want := range []string{
-		"## 🛡️ AgentLens AI 变更与安全审计摘要",
+		"## 🛡️ AgentLens 会话审查摘要",
 		"会话 ID", "sess-1234567890", "codex", "0.164.0", "/Users/alice/work/proj", "修复登录 \\| 回归",
 		"综合风控定级", "P0",
 		"变更与测试验证闭环", "修改文件数", "未恢复失败", "改后未复测",
-		"风控护栏命中明细", "#L12", "git status --ignored -s",
+		"规则命中明细", "#L12", "git status --ignored -s",
 		"变更文件影响清单", "/Users/alice/work/proj/internal/app.go",
-		"> 注：本报告基于本地代理会话日志证据自动生成；路径触碰与退出码为观察事实，风控评定为本地启发式规则提示。",
+		"> 数据来源：本机会话日志；风险提示由本地规则生成。",
 	} {
 		if !strings.Contains(r.Markdown, want) {
 			t.Errorf("markdown missing %q\n%s", want, r.Markdown)
@@ -172,7 +172,7 @@ func TestSessionReportCleanSession(t *testing.T) {
 	s.Usage = model.Usage{Input: 100, Output: 10}
 	digest, eval := evaluate(s, sum)
 	r := BuildSessionReport(s, sum, digest, eval, false)
-	if !strings.Contains(r.Markdown, "✅ 未触发任何风控红线") {
+	if !strings.Contains(r.Markdown, "暂无规则命中") {
 		t.Errorf("clean session should declare no findings:\n%s", r.Markdown)
 	}
 }

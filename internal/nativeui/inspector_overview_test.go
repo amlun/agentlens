@@ -33,7 +33,7 @@ func inspectorOverviewFixture() *App {
 				{EventID: "recovered-event", ToolName: "synthetic-runner", Resolved: true, ResolvedByEventID: "recovery-event", Line: 83, ResolvedLine: 85},
 			},
 		},
-		Risk: guardrails.Evaluation{Cost: guardrails.CostEstimate{TotalUSD: .0034, PricingNote: "合成参考费率，不代表实际账单"}},
+		Risk: guardrails.Evaluation{Cost: guardrails.CostEstimate{TotalUSD: .0034, PricingNote: "合成参考费率"}},
 	}
 	return &App{
 		theme: "light", session: session,
@@ -102,9 +102,9 @@ func TestInspectorOverviewFullSessionFactsAndDisclosure(t *testing.T) {
 		}
 	}
 	inspectorOverviewClick(t, tt, "用量与口径")
-	inspectorOverviewRequireText(t, tt, "输入 120 · 输出 30", "输入 80% · 输出 20%", "缓存输入 100 · 已含在输入中，不重复计入 Token", "缓存 / 输入 83%", "缓存写入 6 · 推理 8 · 不额外叠加到 Token 总量", "估算费用 $0.0034 · 非账单", "合成参考费率，不代表实际账单")
+	inspectorOverviewRequireText(t, tt, "输入 120 · 输出 30", "输入 80% · 输出 20%", "缓存输入 100 · 已含在输入中，不重复计入 Token", "缓存 / 输入 83%", "缓存写入 6 · 推理 8 · 不额外叠加到 Token 总量", "估算费用 $0.0034", "合成参考费率")
 	inspectorOverviewClick(t, tt, "执行分布")
-	inspectorOverviewRequireText(t, tt, "700 次", "24 次", "8 次", "3 次", "6 次", "按命令与工具名分类，不代表执行结果")
+	inspectorOverviewRequireText(t, tt, "700 次", "24 次", "8 次", "3 次", "6 次", "按命令与工具名分类")
 	inspectorOverviewClick(t, tt, "文件影响")
 	inspectorOverviewRequireText(t, tt, "synthetic/deep/path/config.go", "读 5 · 写 2 · 删 1", "文件明细已截断；读 / 改文件计数仍来自完整会话")
 	inspectorOverviewClick(t, tt, "任务记录")
@@ -141,13 +141,13 @@ func TestInspectorOverviewMissingAndRecordedZero(t *testing.T) {
 	if inspectorSummaryMetrics(app.session)[1].Value != "0" {
 		t.Fatal("recorded zero usage must remain distinguishable from missing")
 	}
-	inspectorOverviewRequireText(t, tt, "输入 0 · 输出 0", "缓存 / 输入 — · 无输入分母", "估算费用 — · 非账单")
+	inspectorOverviewRequireText(t, tt, "输入 0 · 输出 0", "缓存 / 输入 — · 无输入分母", "估算费用 —")
 	if tt.HasText("NaN") || tt.HasText("Inf") || tt.HasText("缓存 / 输入 100%") {
 		t.Fatal("zero denominator produced a cache ratio")
 	}
 	app.session.Risk.Cost.PricingNote = "synthetic_reference_rates"
 	tt.Frame()
-	inspectorOverviewRequireText(t, tt, "估算费用 $0.0000 · 非账单")
+	inspectorOverviewRequireText(t, tt, "估算费用 $0.0000")
 }
 
 func TestInspectorOverviewVerificationStates(t *testing.T) {
@@ -295,7 +295,7 @@ func TestInspectorOverviewThemesWidthsPreferencesAndFiniteFrames(t *testing.T) {
 					}
 					inspectorOverviewClick(t, tt, "用量与口径")
 					inspectorOverviewClick(t, tt, "文件影响")
-					for _, label := range []string{"输入 120 · 输出 30", "缓存输入 100 · 已含在输入中，不重复计入 Token", "估算费用 $0.0034 · 非账单", "定位文件证据 · synthetic/deep/path/config.go"} {
+					for _, label := range []string{"输入 120 · 输出 30", "缓存输入 100 · 已含在输入中，不重复计入 Token", "估算费用 $0.0034", "定位文件证据 · synthetic/deep/path/config.go"} {
 						r, ok := tt.Find(label)
 						if !ok || r.W <= 0 || r.X < -.5 || r.X+r.W > float32(width)+.5 {
 							t.Fatalf("disclosed %q overflows width %d: %+v", label, width, r)

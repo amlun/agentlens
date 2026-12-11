@@ -559,7 +559,7 @@ func (c *evalCtx) sensitiveRule(r Rule) *Finding {
 	}
 	title := "触碰敏感凭据路径：" + listDetails(h.details, 2)
 	why := "代理读取或写入了凭据类文件（如 .env、SSH/云厂商密钥、证书）。这类文件常含明文密钥：被读取后内容可能进入模型上下文与日志，被写入则可能意外覆盖本地凭据。" +
-		"日志只能证明路径被触碰，不能证明内容已外传；请核对这些文件是否被修改、是否被 git 跟踪。"
+		"请核对文件修改、git 跟踪状态及相关命令的传输目标。"
 	return h.finding(r, title, why)
 }
 
@@ -926,7 +926,7 @@ func (c *evalCtx) costBudgetRule(r Rule) *Finding {
 	return &Finding{
 		ID: r.ID, RuleID: r.ID, Severity: normSeverity(r.Severity), Count: 1, ActionCmd: r.ActionTemplate,
 		Title: fmt.Sprintf("估算成本 $%.2f 已达到预算 $%.2f", c.cost.TotalUSD, r.Threshold),
-		WhyItMatters: fmt.Sprintf("按参考单价估算，本会话已消耗约 $%.2f（预算上限 $%.2f，缓存已节省约 $%.2f）。这是估算值而非账单，但持续增长意味着任务可能过大或在空转，建议检查是否需要拆分任务或中断。",
+		WhyItMatters: fmt.Sprintf("按参考单价估算，本会话已消耗约 $%.2f（预算上限 $%.2f，缓存已节省约 $%.2f）。成本持续增长时，检查是否需要拆分任务或中断。",
 			c.cost.TotalUSD, r.Threshold, c.cost.CacheSavedUSD),
 	}
 }

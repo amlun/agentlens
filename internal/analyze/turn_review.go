@@ -163,7 +163,7 @@ func reviewTurn(session model.Session, turn model.Turn, events []model.Event) Tu
 	case lastPassedVerify >= 0 && lastMutation > lastPassedVerify:
 		verificationStatus, verificationDetail = ReviewMissingEvidence, "成功验证后又有文件修改"
 	case lastPassedVerify >= 0:
-		verificationStatus, verificationDetail = ReviewVerified, "有明确成功结果的验证命令"
+		verificationStatus, verificationDetail = ReviewVerified, "验证命令执行成功"
 	case len(mutations.items) > 0:
 		verificationStatus, verificationDetail = ReviewMissingEvidence, "文件修改后的验证证据不完整"
 	}
@@ -226,9 +226,9 @@ func reviewTurn(session model.Session, turn model.Turn, events []model.Event) Tu
 	} else if len(unknownOps.items) > 0 {
 		checks = append(checks, newReviewCheck("tool_results", ReviewMissingEvidence, "工具结果", "部分调用没有可确认的结果", unknownOps.items, latestEvidence(unknownOps.items)...))
 	} else if len(completedTools.items) > 0 {
-		checks = append(checks, newReviewCheck("tool_results", ReviewVerified, "工具结果", "工具调用均有明确的完成状态", completedTools.items, latestEvidence(completedTools.items)...))
+		checks = append(checks, newReviewCheck("tool_results", ReviewVerified, "工具结果", "工具调用均已完成", completedTools.items, latestEvidence(completedTools.items)...))
 	} else {
-		checks = append(checks, newReviewCheck("tool_results", ReviewUnknown, "工具结果", "没有足够信息判断工具结果覆盖情况", nil))
+		checks = append(checks, newReviewCheck("tool_results", ReviewUnknown, "工具结果", "缺少工具结果记录", nil))
 	}
 	if len(parseIssues.items) > 0 {
 		checks = append(checks, newReviewCheck("parsing", ReviewMissingEvidence, "日志解析", "此任务包含解析警告，部分证据可能不可用", parseIssues.items, latestEvidence(parseIssues.items)...))
@@ -254,15 +254,15 @@ func summarizeTurnReview(turn model.Turn, verification ReviewStatus, digest Dige
 		return ReviewMissingEvidence, "任务包含结果未知或解析不完整的记录"
 	}
 	if turn.Status == "unknown" || turn.Status == "aborted" {
-		return ReviewUnknown, "现有日志不足以确定任务结果"
+		return ReviewUnknown, "任务结果证据不足"
 	}
 	if verification == ReviewVerified {
-		return ReviewVerified, "有明确成功的验证记录"
+		return ReviewVerified, "验证命令执行成功"
 	}
 	if mutationCount > 0 || len(unknownOps) > 0 {
 		return ReviewMissingEvidence, "部分修改或工具结果缺少验证证据"
 	}
-	return ReviewUnknown, "没有足够证据判断任务结果"
+	return ReviewUnknown, "任务结果证据不足"
 }
 
 func firstTurnMessage(events []model.Event) string {

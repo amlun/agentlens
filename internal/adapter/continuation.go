@@ -32,7 +32,7 @@ func scriptCell(output string) string {
 }
 
 func (p *CodexParser) interpretOutcome(call, result model.Event) *model.ToolOutcome {
-	outcome := codexResultOutcome(call, result)
+	outcome := p.processOutcome(call, result)
 	name := codexToolName(call.Tool.Name)
 	if name != "exec" && name != "wait" {
 		return outcome
@@ -70,6 +70,17 @@ func (p *CodexParser) interpretOutcome(call, result model.Event) *model.ToolOutc
 			parts = append(parts, scriptBody(result.Tool.Output))
 			combined := "Script completed\n" + strings.Join(parts, "\n")
 			completed := codexScriptOutcome(combined, approval)
+			// Resolve the combined process aggregate with the original sighting
+			// bounds, so a wait completion cannot discard a runtime exit.
+			for _, pending := range pendingCalls {
+				if tracked := p.processCalls[pending.callID]; tracked != nil {
+					tool := *tracked.result.Tool
+					tool.Output = combined
+					tracked.result.Tool = &tool
+					completed = p.correlatedOutcome(tracked)
+					tracked.last = completed.Clone()
+				}
+			}
 			// Parsing a later opaque chunk cannot erase a previously observed failure.
 			preserveFailure := func(previous *model.ToolOutcome) {
 				if previous.State == model.Failed {

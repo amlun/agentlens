@@ -13,7 +13,7 @@
   <a href="https://awesomemygo.dev/apps/agentlens"><img src="https://awesomemygo.dev/badge.svg" alt="Listed on Awesome MyGo"></a>
 </p>
 
-用 Go 和 [MyGo](https://github.com/egoist/mygo) 写的本机会话查看器，用来看 Codex、Claude Code 和 Cursor 在本机留下的会话。需要 macOS 13 及以上。默认读取 `~/.codex/sessions`、`~/.claude/projects`（可用 `CLAUDE_CONFIG_DIR` 改位置）和 `~/.cursor/projects`。Cursor 的日志里没有工具输出和命令退出码，所以那边的执行结果显示为未知，细节见[日志格式](docs/log-formats.md)。
+用 Go 和 [MyGo](https://github.com/egoist/mygo) 构建的 macOS 会话查看器，支持 Codex、Claude Code 和 Cursor。需要 macOS 13 及以上。默认读取 `~/.codex/sessions`、`~/.claude/projects`（可用 `CLAUDE_CONFIG_DIR` 改位置）和 `~/.cursor/projects`。Cursor 日志仅记录工具请求，执行结果显示为未知，详见[日志格式](docs/log-formats.md)。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="website/assets/monitor-dark.png">
@@ -22,7 +22,7 @@
 
 ## 下载
 
-安装包见 [Releases](https://github.com/amlun/agentlens/releases)。想自己编译的话，看下面的[从源码构建](#从源码构建)。
+安装包见 [Releases](https://github.com/amlun/agentlens/releases)。源码构建见[从源码构建](#从源码构建)。
 
 ## 功能
 
@@ -31,8 +31,8 @@
 | **会话** | 按项目浏览会话，搜索消息、命令和文件路径。 |
 | **日志** | 实时跟随日志，查看历史记录、已记录的工具输入输出和原始日志。 |
 | **审查** | 查看 Token、估算费用、验证结果和文件热点，导出审查报告。 |
-| **事中提醒** | Agent 跑着的时候，用 macOS 通知提醒破坏性命令、估算成本达到预算，以及任务结束后还需要看一眼的结论。点通知会打开对应的会话证据。 |
-| **后台运行** | 关掉窗口后继续在后台看日志、发提醒。点 Dock 图标会重新打开窗口，用 Cmd+Q 或菜单退出才会结束。 |
+| **事中提醒** | 通过 macOS 通知提醒破坏性命令、估算成本超预算和待核查的任务结论。点击通知查看会话证据。 |
+| **后台运行** | 关闭窗口后继续跟随日志和发送提醒。点击 Dock 图标打开窗口，Cmd+Q 或菜单退出应用。 |
 | **界面** | 支持深浅主题、键盘操作和本地时间显示。 |
 
 ## 从源码构建
@@ -50,7 +50,7 @@ make build        # 生成 .work/bin/agentlens
 make release      # 在 build/ 生成 Apple Silicon 和 Intel ZIP
 ```
 
-本地 `make release` 打出来的 ZIP 用 ad-hoc 签名。正式发布的签名和公证步骤见 [发布指南](.github/RELEASING.md)，官网部署见 [website/README.md](website/README.md)。
+本地 `make release` 生成 ad-hoc 签名的 ZIP。正式发布的签名和公证步骤见 [发布指南](.github/RELEASING.md)，官网部署见 [website/README.md](website/README.md)。
 
 ## 持续集成与发布
 

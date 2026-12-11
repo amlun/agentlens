@@ -183,7 +183,7 @@ func (a *App) renderAnalyticsOverview(c *ui.Context, dash *store.AnalyticsDashbo
 					inspectorProgress(c, "analytics-verify", ratio, verificationColor)
 				}
 			})
-			analyticsCard(c, "估算成本", analyticsUSD(dash.EstimatedCostUSD), "参考费率估算 · 非账单", designSemanticColor(c, "usage"), nil)
+			analyticsCard(c, "估算成本", analyticsUSD(dash.EstimatedCostUSD), "参考费率估算", designSemanticColor(c, "usage"), nil)
 			var onRisk func()
 			if dash.P0Sessions+dash.P1Sessions > 0 {
 				onRisk = func() {
@@ -292,7 +292,7 @@ func analyticsBasisCard(c *ui.Context, dash *store.AnalyticsDashboard) {
 		ui.Column(c).FillWidth().Padding(12, 16, 16).Gap(10).Children(func() {
 			for _, term := range []struct{ name, text string }{
 				{"验证闭环", "有变更且验证通过，之后没有新变更或未恢复失败。"},
-				{"估算成本", "按参考模型费率计算，不是账单。"},
+				{"估算成本", "按参考模型费率估算。"},
 				{"时间范围", "按最近日志更新时间筛选，统计整个会话。"},
 			} {
 				ui.Row(c).FillWidth().MinWidth(0).Gap(10).AlignItems(ui.Start).Children(func() {

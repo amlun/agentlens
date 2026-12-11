@@ -18,24 +18,27 @@ import (
 // CodexParser keeps Codex state across appended JSONL lines. Pairing is applied
 // when Session is read, so a partial line never changes an earlier call.
 type CodexParser struct {
-	position     model.SourcePosition
-	hasPosition  bool
-	sourceOffset int64
-	sourceRaw    []byte
-	cells        map[string][]pendingScript
-	completions  []scriptCompletion
-	session      model.Session
-	currentTurn  string
-	boundaryTurn string
-	boundaryFor  string
-	lineNo       uint64
-	turns        map[string]int
-	seenID       map[string]struct{}
-	seenText     map[string]struct{}
-	threadUsage  bool
-	unknownTypes map[string]struct{}
-	cursor       *correlate.Cursor
-	changed      []model.Event
+	position      model.SourcePosition
+	hasPosition   bool
+	sourceOffset  int64
+	sourceRaw     []byte
+	cells         map[string][]pendingScript
+	completions   []scriptCompletion
+	processes     map[string][]model.Event
+	processCalls  map[string]*processCall
+	processStarts map[string]uint64
+	session       model.Session
+	currentTurn   string
+	boundaryTurn  string
+	boundaryFor   string
+	lineNo        uint64
+	turns         map[string]int
+	seenID        map[string]struct{}
+	seenText      map[string]struct{}
+	threadUsage   bool
+	unknownTypes  map[string]struct{}
+	cursor        *correlate.Cursor
+	changed       []model.Event
 }
 
 func NewCodexParser(path string) *CodexParser {
@@ -247,9 +250,10 @@ func (p *CodexParser) Session() (model.Session, error) {
 	input.Turns = append([]model.Turn(nil), p.session.Turns...)
 	input.Coverage.UnknownTypes = append([]string(nil), p.session.Coverage.UnknownTypes...)
 	view := p.cursor.Apply(input)
+	p.refineProcessCalls()
 	if len(p.completions) > 0 {
 		for _, completion := range p.completions {
-			p.cursor.CompleteCall(completion.callID, completion.outcome, completion.output, completion.line, completion.source)
+			p.cursor.RefineCall(completion.callID, completion.outcome, completion.output, completion.line, completion.source)
 		}
 		p.completions = nil
 		view = p.cursor.Apply(input)
@@ -491,7 +495,20 @@ func (p *CodexParser) commandEvent(item record, line uint64, ts time.Time, turn 
 			tool.Outcome.EvidenceKind = model.EvidenceProtocolError
 		}
 	}
-	return p.event(line, ts, turn, model.ToolEvent, "item_completed/CommandExecution", "command", "", tool)
+	event := p.event(line, ts, turn, model.ToolEvent, "item_completed/CommandExecution", "command", "", tool)
+	pid := str(item["process_id"])
+	if pid == "" {
+		if n, ok := integer(item["process_id"]); ok {
+			pid = fmt.Sprint(n)
+		}
+	}
+	if pid != "" {
+		if p.processes == nil {
+			p.processes = map[string][]model.Event{}
+		}
+		p.processes[pid] = append(p.processes[pid], event)
+	}
+	return event
 }
 
 func (p *CodexParser) fileChangeEvent(item record, line uint64, ts time.Time, turn string) model.Event {

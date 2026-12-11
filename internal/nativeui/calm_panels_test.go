@@ -97,7 +97,7 @@ func TestCalmAnalyticsKPIMethodologyIsAvailableNotRepeated(t *testing.T) {
 		t.Fatal("KPI methodology should not occupy every card")
 	}
 	// Token usage and methodology are always-visible cards now, not collapsibles.
-	for _, text := range []string{"非账单", "缓存命中 50%", "Token 构成", "不是账单", "统计整个会话", "之后没有新变更"} {
+	for _, text := range []string{"参考费率估算", "缓存命中 50%", "Token 构成", "按参考模型费率估算", "统计整个会话", "之后没有新变更"} {
 		if !tester.HasText(text) {
 			t.Errorf("token or methodology card lost %q", text)
 		}
@@ -197,19 +197,19 @@ func TestCalmInspectorEvidenceAndQuietRisk(t *testing.T) {
 							t.Errorf("session overview repeated selected-message evidence: %q", hidden)
 						}
 					}
-					if tester.HasText("按命令与工具名分类，不代表执行结果") || tester.HasText("定位任务 T1") {
+					if tester.HasText("按命令与工具名分类") || tester.HasText("定位任务 T1") {
 						t.Fatal("overview process details were not on-demand")
 					}
 					compatSelectionClick(t, tester, "执行分布")
 					compatSelectionReveal(t, tester, "1 次")
-					compatSelectionReveal(t, tester, "按命令与工具名分类，不代表执行结果")
+					compatSelectionReveal(t, tester, "按命令与工具名分类")
 					compatSelectionClick(t, tester, "任务记录")
 					compatSelectionReveal(t, tester, "定位任务 T1")
 					if err := tester.Click("消息详情"); err != nil {
 						t.Fatal(err)
 					}
 					compatSelectionAssertMessageTab(t, app, tester)
-					for _, text := range []string{"失败", "观察到 exit_code=1", event.Tool.Output, "部分内容过长，已截断展示；复制保留已载入原文，源日志保持不变。"} {
+					for _, text := range []string{"失败", "观察到 exit_code=1", event.Tool.Output, "内容过长，已截断展示；复制保留已载入原文。"} {
 						compatSelectionReveal(t, tester, text)
 					}
 					if tester.HasText("定位到任务") || tester.HasText("虚构失败原因，需回查输出。") || tester.HasText("聚焦路径 synthetic/demo.go") {
@@ -273,9 +273,6 @@ func TestCalmInspectorEvidenceAndQuietRisk(t *testing.T) {
 					tester.Move(r.X+r.W/2, r.Y+r.H/2)
 					tester.Frame()
 					tester.Advance(time.Second)
-					if !tester.HasText("未命中不代表安全") || !tester.HasText("规则匹配不是行为拦截") {
-						t.Fatal("quiet risk tooltip no longer explains its limits")
-					}
 					tester.Move(0, 0)
 					tester.Advance(5 * time.Second)
 					if tester.FramePending() {

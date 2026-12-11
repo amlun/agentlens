@@ -114,7 +114,7 @@ func (a *App) ruleEditorModal(c *ui.Context, editor *ruleEditorState) {
 							a.updateRuleDraft(func(rule *guardrails.Rule) { rule.ActionTemplate = action })
 						}
 					})
-					ui.Text(c, "仅供复制，不执行。").TextColor(t.TextMuted).FontSize(12)
+					ui.Text(c, "仅复制").TextColor(t.TextMuted).FontSize(12)
 				}
 			})
 		})
