@@ -60,7 +60,7 @@ make release      # 在 build/ 生成 Apple Silicon 和 Intel ZIP
 
 | 工作流 | 作用 |
 | --- | --- |
-| [CI](.github/workflows/main-macos.yml) | 向 `main` 或 `dev` 提交、打开 Pull Request，或手动运行时，检查格式、运行测试并构建可执行文件。 |
+| [CI](.github/workflows/main-macos.yml) | 打开指向 `main` 或 `dev` 的 Pull Request，或手动运行时，检查格式、运行测试并构建可执行文件。推送到分支时不运行。 |
 | [Website](.github/workflows/website.yml) | `website/` 有改动时检查静态页面。官网由 Vercel 部署。 |
 | [Release](.github/workflows/release.yml) | 推送 `v*` 标签时，为 Apple Silicon 和 Intel 签名并公证，然后发布 DMG 和更新清单。 |
 

@@ -1,13 +1,6 @@
 name: Website checks
 
 on:
-  push:
-    branches: [dev, main]
-    paths:
-      - 'website/**'
-      - 'scripts/package-website.py'
-      - 'scripts/test_package_website.py'
-      - '.github/workflows/website.yml'
   pull_request:
     branches: [dev, main]
     paths:
