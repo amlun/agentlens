@@ -2,6 +2,7 @@ package nativeui
 
 import (
 	"fmt"
+	"github.com/amlun/agentlens/internal/i18n"
 
 	"github.com/amlun/agentlens/internal/audit"
 )
@@ -26,15 +27,15 @@ func reportExportData(report audit.Report, format string) ([]byte, string, strin
 	case "html":
 		content, ext, label = report.HTML, ".html", "HTML"
 	case "manifest":
-		content, ext, label = report.Manifest, ".json", "证据清单 JSON"
+		content, ext, label = report.Manifest, ".json", i18n.T("证据清单 JSON")
 	case "zip":
 		data, err := audit.BuildShareArchive(report)
-		return data, ".zip", "证据分享包 ZIP", err
+		return data, ".zip", i18n.T("证据分享包 ZIP"), err
 	default:
-		return nil, "", "", fmt.Errorf("未知报告格式：%s", format)
+		return nil, "", "", fmt.Errorf("%s", fmt.Sprintf(i18n.T("未知报告格式：%s"), format))
 	}
 	if content == "" {
-		return nil, ext, label, fmt.Errorf("报告尚未生成，请重新生成预览")
+		return nil, ext, label, fmt.Errorf("%s", i18n.T("报告尚未生成，请重新生成预览"))
 	}
 	return []byte(content), ext, label, nil
 }

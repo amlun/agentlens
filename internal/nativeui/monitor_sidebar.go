@@ -2,6 +2,7 @@ package nativeui
 
 import (
 	"fmt"
+	"github.com/amlun/agentlens/internal/i18n"
 	"strings"
 	"time"
 
@@ -36,55 +37,55 @@ func (a *App) renderSessionSidebar(c *ui.Context) {
 		}
 	}
 	groups := groupSessions(filtered)
-	ui.Column(c.Key("monitor-session-pane")).Label("会话导航").Fill().MinWidth(0).Clip().Background(p.Sidebar).Children(func() {
+	ui.Column(c.Key("monitor-session-pane")).Label(i18n.T("会话导航")).Fill().MinWidth(0).Clip().Background(p.Sidebar).Children(func() {
 		ui.Column(c).FillWidth().Padding(14, 12, 10).Gap(9).Children(func() {
 			ui.Row(c).FillWidth().Gap(7).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, "会话").Grow(1).Bold().FontSize(14).TextColor(p.Text)
-				ui.Text(c, "本地").FontSize(11).TextColor(p.Muted).Tooltip("来源：本机 Codex、Claude Code 和 Cursor 会话日志")
-				monitorIconButton(c.Key("refresh-sessions"), "重新扫描本地会话", monitorRefresh).Disabled(loading).OnClick(a.loadSessions)
+				ui.Text(c, i18n.T("会话")).Grow(1).Bold().FontSize(14).TextColor(p.Text)
+				ui.Text(c, i18n.T("本地")).FontSize(11).TextColor(p.Muted).Tooltip(i18n.T("来源：本机 Codex、Claude Code 和 Cursor 会话日志"))
+				monitorIconButton(c.Key("refresh-sessions"), i18n.T("重新扫描本地会话"), monitorRefresh).Disabled(loading).OnClick(a.loadSessions)
 			})
 			a.sessionSourcePicker(c, source)
-			if ui.SearchField(c.Key("session-search"), &queryValue).Placeholder("搜索任务、项目或路径").FillWidth().MinWidth(0).FontSize(12).Height(30).Changed() {
+			if ui.SearchField(c.Key("session-search"), &queryValue).Placeholder(i18n.T("搜索任务、项目或路径")).FillWidth().MinWidth(0).FontSize(12).Height(30).Changed() {
 				a.mu.Lock()
 				a.query = queryValue
 				a.mu.Unlock()
 			}
 			ui.Row(c).FillWidth().Gap(2).Padding(2).Background(p.Sidebar).Border(1, p.Rim).Radius(12).Children(func() {
-				for _, item := range []struct{ id, label string }{{"all", "全部"}, {"recent", "最近 7 天"}, {"risk", "有风险"}} {
+				for _, item := range []struct{ id, label string }{{"all", i18n.T("全部")}, {"recent", i18n.T("最近 7 天")}, {"risk", i18n.T("有风险")}} {
 					button := monitorSegment(c.Key("list-filter-"+item.id), item.label, filter == item.id).OnClick(func() { a.mu.Lock(); a.listFilter = item.id; a.mu.Unlock() })
 					if item.id == "risk" {
-						button.Tooltip("P0 / P1 规则命中，仅统计已索引会话。")
+						button.Tooltip(i18n.T("P0 / P1 规则命中，仅统计已索引会话。"))
 					}
 				}
 			})
 		})
 		ui.Divider(c)
 		ui.Row(c).FillWidth().Padding(7, 12, 3).Gap(5).Children(func() {
-			ui.Textf(c, "%d 条会话 · %d 个项目", len(filtered), len(groups)).Grow(1).MinWidth(0).SingleLine().TextColor(p.Muted).FontSize(11)
+			ui.Textf(c, i18n.T("%d 条会话 · %d 个项目"), len(filtered), len(groups)).Grow(1).MinWidth(0).SingleLine().TextColor(p.Muted).FontSize(11)
 			if loading {
-				ui.Text(c, "扫描中…").TextColor(p.Accent).FontSize(11)
+				ui.Text(c, i18n.T("扫描中…")).TextColor(p.Accent).FontSize(11)
 			}
 		})
-		ui.Scroll(c).Role(ui.RoleListBox).Label("会话列表").Fill().MinWidth(0).Padding(2, 8, 10).Children(func() {
+		ui.Scroll(c).Role(ui.RoleListBox).Label(i18n.T("会话列表")).Fill().MinWidth(0).Padding(2, 8, 10).Children(func() {
 			if len(sessions) == 0 && loading {
-				monitorFocusEmpty(c, "正在扫描本机会话", "首次读取可能需要一些时间。", 100)
+				monitorFocusEmpty(c, i18n.T("正在扫描本机会话"), i18n.T("首次读取可能需要一些时间。"), 100)
 				return
 			}
 			if len(sessions) == 0 {
-				monitorFocusEmpty(c, "尚未发现会话", "确认本机 Codex、Claude Code 或 Cursor 已生成会话日志。", 100)
-				monitorQuietButton(c.Key("empty-refresh"), "重新扫描").OnClick(a.loadSessions)
+				monitorFocusEmpty(c, i18n.T("尚未发现会话"), i18n.T("确认本机 Codex、Claude Code 或 Cursor 已生成会话日志。"), 100)
+				monitorQuietButton(c.Key("empty-refresh"), i18n.T("重新扫描")).OnClick(a.loadSessions)
 				if errText != "" {
 					ui.Text(c, errText).Wrap().TextColor(t.Danger).FontSize(11)
 				}
 				return
 			}
 			if len(groups) == 0 {
-				label := "当前筛选没有会话"
+				label := i18n.T("当前筛选没有会话")
 				if query != "" {
-					label = "没有找到匹配的会话"
+					label = i18n.T("没有找到匹配的会话")
 				}
-				monitorFocusEmpty(c, label, "尝试清除搜索关键词或切回“全部”。", 100)
-				monitorQuietButton(c.Key("clear-session-filter"), "显示全部会话").OnClick(func() { a.mu.Lock(); a.query, a.listFilter, a.listSource = "", "all", ""; a.mu.Unlock() })
+				monitorFocusEmpty(c, label, i18n.T("尝试清除搜索关键词或切回“全部”。"), 100)
+				monitorQuietButton(c.Key("clear-session-filter"), i18n.T("显示全部会话")).OnClick(func() { a.mu.Lock(); a.query, a.listFilter, a.listSource = "", "all", ""; a.mu.Unlock() })
 				return
 			}
 			for _, group := range groups {
@@ -136,7 +137,7 @@ func (a *App) renderSessionSidebar(c *ui.Context) {
 						}
 					})
 					if hidden := len(group.Sessions) - limit; hidden > 0 {
-						monitorQuietButton(c.Key("reveal-"+group.Key), fmt.Sprintf("展开另外 %d 条历史会话", hidden)).FillWidth().OnClick(func() {
+						monitorQuietButton(c.Key("reveal-"+group.Key), fmt.Sprintf(i18n.T("展开另外 %d 条历史会话"), hidden)).FillWidth().OnClick(func() {
 							a.mu.Lock()
 							if a.revealedProjects == nil {
 								a.revealedProjects = map[string]bool{}
@@ -145,13 +146,13 @@ func (a *App) renderSessionSidebar(c *ui.Context) {
 							a.mu.Unlock()
 						})
 					} else if revealed[group.Key] && len(group.Sessions) > 5 {
-						monitorQuietButton(c.Key("hide-history-"+group.Key), "收起历史会话").FillWidth().OnClick(func() { a.mu.Lock(); a.revealedProjects[group.Key] = false; a.mu.Unlock() })
+						monitorQuietButton(c.Key("hide-history-"+group.Key), i18n.T("收起历史会话")).FillWidth().OnClick(func() { a.mu.Lock(); a.revealedProjects[group.Key] = false; a.mu.Unlock() })
 					}
 				})
 			}
 			if len(notes) > 0 || errText != "" {
 				ui.Column(c).FillWidth().Padding(9, 8).Gap(5).Background(p.Sidebar).Border(1, p.Rim).Radius(12).Children(func() {
-					ui.Text(c, "扫描说明").Bold().FontSize(11).TextColor(t.Warning)
+					ui.Text(c, i18n.T("扫描说明")).Bold().FontSize(11).TextColor(t.Warning)
 					if errText != "" {
 						ui.Text(c, errText).Wrap().FontSize(11).TextColor(p.Muted)
 					}
@@ -167,9 +168,9 @@ func (a *App) renderSessionSidebar(c *ui.Context) {
 func (a *App) sessionRow(c *ui.Context, session bindings.SessionSummary, selected bool) {
 	p := designPalette(c)
 	status := sessionStatusFor(c, session.Activity)
-	row := monitorQuietButton(c.Key("session-"+session.Path), "").Role(ui.RoleOption).Label("打开会话 "+session.ID).FillWidth().MinWidth(0).Padding(10, 9).AlignItems(ui.Start).Border(1, ui.Transparent).BorderStartWidth(3).Radius(9).OnClick(func() { a.openSession(session.Path) })
+	row := monitorQuietButton(c.Key("session-"+session.Path), "").Role(ui.RoleOption).Label(i18n.T("打开会话 ")+session.ID).FillWidth().MinWidth(0).Padding(10, 9).AlignItems(ui.Start).Border(1, ui.Transparent).BorderStartWidth(3).Radius(9).OnClick(func() { a.openSession(session.Path) })
 	row = monitorRowSurface(c, row, selected)
-	row.Description("打开会话")
+	row.Description(i18n.T("打开会话"))
 	if selected {
 		row = row.BorderColor(p.Accent)
 	}
@@ -198,7 +199,7 @@ func (a *App) sessionRow(c *ui.Context, session bindings.SessionSummary, selecte
 	})
 	ui.TooltipBase(c.Key("session-tip-"+session.ID), row, func(tip ui.Element) {
 		tip.AttachTo(row, ui.AnchorTopRight, ui.AnchorTopLeft).MarginStart(10)
-		tip.Label("会话简览").Width(232).Padding(4, 0).Background(p.Card).Border(1, p.Rim).Radius(10).TextColor(p.Text)
+		tip.Label(i18n.T("会话简览")).Width(232).Padding(4, 0).Background(p.Card).Border(1, p.Rim).Radius(10).TextColor(p.Text)
 		if !c.Preferences().HighContrast && !c.Preferences().ReduceTransparency {
 			tip.Shadow(0, 8, 24, 0, ui.RGBA(8, 19, 16, 0.16))
 		}
@@ -232,25 +233,25 @@ type sessionGlanceFact struct {
 }
 
 func sessionGlanceFacts(session bindings.SessionSummary) []sessionGlanceFact {
-	facts := []sessionGlanceFact{{label: "最近写入", value: monitorListTimestamp(session.UpdatedAt)}}
+	facts := []sessionGlanceFact{{label: i18n.T("最近写入"), value: monitorListTimestamp(session.UpdatedAt)}}
 	if session.Size > 0 {
-		facts = append(facts, sessionGlanceFact{label: "日志大小", value: formatBytes(session.Size)})
+		facts = append(facts, sessionGlanceFact{label: i18n.T("日志大小"), value: formatBytes(session.Size)})
 	}
 	if session.FindingCount > 0 {
-		value := fmt.Sprintf("%d 条", session.FindingCount)
+		value := fmt.Sprintf(i18n.T("%d 条"), session.FindingCount)
 		if level := strings.ToUpper(session.RiskLevel); level == "P0" || level == "P1" || level == "P2" {
 			value = level + " · " + value
 		}
-		facts = append(facts, sessionGlanceFact{label: "规则提示", value: value, warn: true})
+		facts = append(facts, sessionGlanceFact{label: i18n.T("规则提示"), value: value, warn: true})
 	}
 	if session.EstimatedCostUSD > 0 {
-		facts = append(facts, sessionGlanceFact{label: "估算费用", value: analyticsUSD(session.EstimatedCostUSD)})
+		facts = append(facts, sessionGlanceFact{label: i18n.T("估算费用"), value: analyticsUSD(session.EstimatedCostUSD)})
 	}
 	switch session.IndexStatus {
 	case "partial":
-		facts = append(facts, sessionGlanceFact{label: "解析", value: "部分记录未识别", warn: true})
+		facts = append(facts, sessionGlanceFact{label: i18n.T("解析"), value: i18n.T("部分记录未识别"), warn: true})
 	case "failed":
-		facts = append(facts, sessionGlanceFact{label: "解析", value: "未完成评估", warn: true})
+		facts = append(facts, sessionGlanceFact{label: i18n.T("解析"), value: i18n.T("未完成评估"), warn: true})
 	}
 	return facts
 }
@@ -264,16 +265,16 @@ type sessionStatus struct {
 
 func sessionStatusFor(c *ui.Context, activity string) sessionStatus {
 	p, t := designPalette(c), c.Theme()
-	status := sessionStatus{Label: "状态未知", Glyph: "pending", Color: p.Muted, Weight: 400}
+	status := sessionStatus{Label: i18n.T("状态未知"), Glyph: "pending", Color: p.Muted, Weight: 400}
 	switch activity {
 	case "started", "running":
-		status = sessionStatus{Label: "进行中", Glyph: "loader", Color: p.Accent, Weight: 600, Running: true}
+		status = sessionStatus{Label: i18n.T("进行中"), Glyph: "loader", Color: p.Accent, Weight: 600, Running: true}
 	case "ended", "completed":
-		status = sessionStatus{Label: "已结束", Glyph: "check", Color: t.Success, Weight: 400}
+		status = sessionStatus{Label: i18n.T("已结束"), Glyph: "check", Color: t.Success, Weight: 400}
 	case "failed":
-		status = sessionStatus{Label: "失败", Glyph: "stop", Color: t.Danger, Weight: 600}
+		status = sessionStatus{Label: i18n.T("失败"), Glyph: "stop", Color: t.Danger, Weight: 600}
 	case "aborted":
-		status = sessionStatus{Label: "已中止", Glyph: "stop", Color: t.Danger, Weight: 600}
+		status = sessionStatus{Label: i18n.T("已中止"), Glyph: "stop", Color: t.Danger, Weight: 600}
 	}
 	status.Ink = designReadableColor(status.Color, p.Text, p.Sidebar, p.Tint.Over(p.Canvas))
 	if status.Glyph == "pending" {

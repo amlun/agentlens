@@ -2,6 +2,7 @@ package nativeui
 
 import (
 	"fmt"
+	"github.com/amlun/agentlens/internal/i18n"
 	"path/filepath"
 
 	"github.com/egoist/mygo"
@@ -37,15 +38,15 @@ func (a *App) reportPreview(c *ui.Context) {
 	modal := auditDialog(c, "audit-report-modal", &open, 840, 740, func() {
 		ui.Row(c).Gap(12).AlignItems(ui.Start).Children(func() {
 			ui.Column(c).Grow(1).MinWidth(0).Gap(6).Children(func() {
-				title, scope := "会话审查报告", filepath.Base(state.Path)
+				title, scope := i18n.T("会话审查报告"), filepath.Base(state.Path)
 				if state.Scope == "project" {
-					title = "项目审查报告"
-					period, project := "全部时间", state.Project
+					title = i18n.T("项目审查报告")
+					period, project := i18n.T("全部时间"), state.Project
 					if state.Days > 0 {
-						period = fmt.Sprintf("近 %d 天", state.Days)
+						period = fmt.Sprintf(i18n.T("近 %d 天"), state.Days)
 					}
 					if project == "" {
-						project = "全部项目"
+						project = i18n.T("全部项目")
 					} else if state.Redact {
 						project = filepath.Base(project)
 					}
@@ -54,25 +55,25 @@ func (a *App) reportPreview(c *ui.Context) {
 				ui.Text(c, title).Bold().FontSize(20)
 				ui.Text(c, scope).Wrap().TextColor(t.TextMuted).FontSize(12)
 			})
-			auditTextButton(c, "close-report", "").Label("← 返回").OnClick(a.closeReport).Children(func() {
-				ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() { designGlyph(c, "back", 15, p.Muted); ui.Text(c, "返回").FontSize(12) })
+			auditTextButton(c, "close-report", "").Label(i18n.T("← 返回")).OnClick(a.closeReport).Children(func() {
+				ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() { designGlyph(c, "back", 15, p.Muted); ui.Text(c, i18n.T("返回")).FontSize(12) })
 			})
 		})
-		notice := "脱敏开启：省略提示词、命令、输出、路径和敏感文件名；保留状态、退出码、计数和来源行。"
+		notice := i18n.T("脱敏开启：省略提示词、命令、输出、路径和敏感文件名；保留状态、退出码、计数和来源行。")
 		noticeColor := p.Muted
 		if !state.Redact {
-			notice = "脱敏已关闭，报告包含原文。分享前请核对提示词、命令、输出、路径和敏感文件名。"
+			notice = i18n.T("脱敏已关闭，报告包含原文。分享前请核对提示词、命令、输出、路径和敏感文件名。")
 			noticeColor = t.Warning
 		}
 		ui.Text(c, notice).FillWidth().Wrap().FontSize(12).TextColor(noticeColor)
 		ui.Row(c).Wrap().Gap(10).AlignItems(ui.Center).Children(func() {
 			redacted := state.Redact
-			if ui.Checkbox(c.Key("report-redact"), &redacted, "脱敏后分享").Tooltip("省略提示词、命令、输出、路径和敏感文件名；关闭后保留原文。").Disabled(state.Loading || state.Exporting).Changed() {
+			if ui.Checkbox(c.Key("report-redact"), &redacted, i18n.T("脱敏后分享")).Tooltip(i18n.T("省略提示词、命令、输出、路径和敏感文件名；关闭后保留原文。")).Disabled(state.Loading || state.Exporting).Changed() {
 				a.rebuildReport(redacted)
 			}
 			ui.Spacer(c)
 			ui.Row(c).Wrap().Gap(2).Padding(3).Border(1, t.Border).Radius(t.Radius).Children(func() {
-				for _, option := range []struct{ label, format string }{{"Markdown", "markdown"}, {"JSON", "json"}, {"HTML", "html"}, {"证据清单", "manifest"}} {
+				for _, option := range []struct{ label, format string }{{"Markdown", "markdown"}, {"JSON", "json"}, {"HTML", "html"}, {i18n.T("证据清单"), "manifest"}} {
 					button := auditTextButton(c, "report-format-"+option.format, option.label).OnClick(func() {
 						a.mu.Lock()
 						a.report.Format, a.report.JSON = option.format, option.format == "json"
@@ -85,13 +86,13 @@ func (a *App) reportPreview(c *ui.Context) {
 			})
 		})
 		preview, ready := reportPreviewText(state)
-		status := "暂无可导出预览"
+		status := i18n.T("暂无可导出预览")
 		if state.Loading {
-			status = "正在生成预览…"
+			status = i18n.T("正在生成预览…")
 		} else if state.Error != "" {
-			status = "生成失败，尚未导出"
+			status = i18n.T("生成失败，尚未导出")
 		} else if ready {
-			status = "预览已就绪 · 成本为估算"
+			status = i18n.T("预览已就绪 · 成本为估算")
 		}
 		ui.Row(c).Gap(8).Children(func() {
 			if state.Loading {
@@ -101,31 +102,31 @@ func (a *App) reportPreview(c *ui.Context) {
 		})
 		if state.Error != "" {
 			ui.Column(c).Gap(10).Padding(14).FillWidth().Background(t.Background).Border(1, t.Danger).Radius(t.Radius).Children(func() {
-				ui.Text(c, "报告生成失败："+state.Error).Wrap().TextColor(t.Danger).FontSize(13)
-				ui.Button(c.Key("retry-report"), "重新生成").OnClick(func() {
+				ui.Text(c, i18n.T("报告生成失败：")+state.Error).Wrap().TextColor(t.Danger).FontSize(13)
+				ui.Button(c.Key("retry-report"), i18n.T("重新生成")).OnClick(func() {
 					a.rebuildReport(state.Redact)
 				})
 			})
 		}
 		content := preview
 		if content == "" && !state.Loading && state.Error == "" {
-			content = "当前范围没有可导出的报告内容。"
+			content = i18n.T("当前范围没有可导出的报告内容。")
 		}
-		ui.TextArea(c.Key("report-content"), &content).Label("报告全文预览").ReadOnly(true).Grow(1).FillWidth().MinHeight(80).FontSize(12).Background(t.Background).Border(1, p.Rim).Radius(12)
+		ui.TextArea(c.Key("report-content"), &content).Label(i18n.T("报告全文预览")).ReadOnly(true).Grow(1).FillWidth().MinHeight(80).FontSize(12).Background(t.Background).Border(1, p.Rim).Radius(12)
 		if ready {
-			ui.Text(c, "生成时间："+monitorListTimestamp(state.Report.GeneratedAt)).Wrap().TextColor(t.TextMuted).FontSize(12).Tooltip(monitorListTimeTooltip(state.Report.GeneratedAt, "生成"))
+			ui.Text(c, i18n.T("生成时间：")+monitorListTimestamp(state.Report.GeneratedAt)).Wrap().TextColor(t.TextMuted).FontSize(12).Tooltip(monitorListTimeTooltip(state.Report.GeneratedAt, i18n.T("生成")))
 		}
 		if state.Exporting {
-			ui.Text(c, "正在导出…").Role(ui.RoleStatus).TextColor(t.TextMuted).FontSize(12)
+			ui.Text(c, i18n.T("正在导出…")).Role(ui.RoleStatus).TextColor(t.TextMuted).FontSize(12)
 		} else if state.ExportError != "" {
-			ui.Text(c, "导出失败："+state.ExportError).Role(ui.RoleAlert).Wrap().TextColor(t.Danger).FontSize(12)
+			ui.Text(c, i18n.T("导出失败：")+state.ExportError).Role(ui.RoleAlert).Wrap().TextColor(t.Danger).FontSize(12)
 		} else if state.ExportMessage != "" {
 			ui.Text(c, state.ExportMessage).Role(ui.RoleStatus).Wrap().TextColor(t.Success).FontSize(12)
 		}
 		ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
 			ui.Spacer(c)
-			ui.Button(c.Key("copy-report"), "复制报告").Disabled(!ready).OnClick(func() { mygo.Clipboard.WriteText(preview); c.Toast("报告已复制") })
-			ui.PrimaryButton(c.Key("export-report"), "导出到文件").Disabled(!ready || state.Exporting).OnClick(func() { a.exportReport(false) })
+			ui.Button(c.Key("copy-report"), i18n.T("复制报告")).Disabled(!ready).OnClick(func() { mygo.Clipboard.WriteText(preview); c.Toast(i18n.T("报告已复制")) })
+			ui.PrimaryButton(c.Key("export-report"), i18n.T("导出到文件")).Disabled(!ready || state.Exporting).OnClick(func() { a.exportReport(false) })
 			ui.Button(c.Key("export-share-package"), "导出分享包").Disabled(!ready || state.Exporting || state.Report == nil || state.Report.HTML == "" || state.Report.Manifest == "").Tooltip("ZIP 包含 Markdown、JSON、HTML 和证据清单，不含原始日志。").OnClick(func() { a.exportReport(true) })
 		})
 	})

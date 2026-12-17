@@ -3,6 +3,7 @@ package nativeui
 import (
 	"bytes"
 	"encoding/json"
+	"github.com/amlun/agentlens/internal/i18n"
 	"regexp"
 	"strings"
 	"unicode"
@@ -21,61 +22,61 @@ type messagePresentation struct {
 func monitorMessagePresentation(event bindings.Event) messagePresentation {
 	switch model.EventType(event.Type) {
 	case model.UserMessage:
-		return messagePresentation{"用户请求", "user", "request", "request"}
+		return messagePresentation{i18n.T("用户请求"), "user", "request", "request"}
 	case model.AssistantMessage:
-		return messagePresentation{"代理回复", "assistant", "assistant", "prose"}
+		return messagePresentation{i18n.T("代理回复"), "assistant", "assistant", "prose"}
 	case model.ReasoningSummary:
-		return messagePresentation{"推理摘要", "reasoning", "reasoning", "reasoning"}
+		return messagePresentation{i18n.T("推理摘要"), "reasoning", "reasoning", "reasoning"}
 	case model.SystemMessage:
 		if event.Record == "error" {
-			return messagePresentation{"Agent 错误", "warning", "warning", "notice"}
+			return messagePresentation{i18n.T("Agent 错误"), "warning", "warning", "notice"}
 		}
-		return messagePresentation{"系统记录", "system", "unknown", "notice"}
+		return messagePresentation{i18n.T("系统记录"), "system", "unknown", "notice"}
 	case model.ParseWarning:
-		return messagePresentation{"解析警告", "warning", "warning", "warning"}
+		return messagePresentation{i18n.T("解析警告"), "warning", "warning", "warning"}
 	case model.Lifecycle:
-		label := "生命周期"
+		label := i18n.T("生命周期")
 		switch event.Text {
 		case "task_started":
-			label = "任务开始"
+			label = i18n.T("任务开始")
 		case "task_complete":
-			label = "任务结束"
+			label = i18n.T("任务结束")
 		case "task_failed":
-			label = "任务失败"
+			label = i18n.T("任务失败")
 		case "task_ended":
-			label = "任务已停止"
+			label = i18n.T("任务已停止")
 		case "turn_aborted":
-			label = "任务中止"
+			label = i18n.T("任务中止")
 		case "compacted":
-			label = "上下文压缩"
+			label = i18n.T("上下文压缩")
 		case "subagent activity":
-			label = "子代理活动"
+			label = i18n.T("子代理活动")
 		}
 		return messagePresentation{label, "system", "unknown", "notice"}
 	case model.ToolEvent:
 		return monitorToolPresentation(event.Tool)
 	default:
-		return messagePresentation{"未知事件", "info", "unknown", "notice"}
+		return messagePresentation{i18n.T("未知事件"), "info", "unknown", "notice"}
 	}
 }
 
 func monitorToolPresentation(tool *bindings.Tool) messagePresentation {
 	if tool == nil {
-		return messagePresentation{"工具记录", "terminal", "unknown", "notice"}
+		return messagePresentation{i18n.T("工具记录"), "terminal", "unknown", "notice"}
 	}
 	if strings.EqualFold(tool.Name, "web.search") {
-		return messagePresentation{"网页搜索", "search", "assistant", "code"}
+		return messagePresentation{i18n.T("网页搜索"), "search", "assistant", "code"}
 	}
 	// Authorization is an adapter outcome, not a substring of a command or
 	// guessed metadata. It never proves the command ran or succeeded.
 	if tool.Outcome != nil && tool.Outcome.Kind == string(model.OutcomeAuthorization) {
-		return messagePresentation{"权限记录", "rules", "permission", "code"}
+		return messagePresentation{i18n.T("权限记录"), "rules", "permission", "code"}
 	}
 	switch tool.Category {
 	case analyze.CategoryGit:
-		return messagePresentation{"Git 操作", "git", "git", "command"}
+		return messagePresentation{i18n.T("Git 操作"), "git", "git", "command"}
 	case analyze.CategoryVerify:
-		return messagePresentation{"验证", "check", "verify", "command"}
+		return messagePresentation{i18n.T("验证"), "check", "verify", "command"}
 	}
 	// Mixed changes retain every per-path direction in the file card. A read
 	// alongside a write must not make the whole operation look read-only.
@@ -96,22 +97,22 @@ func monitorToolPresentation(tool *bindings.Tool) messagePresentation {
 	}
 	switch model.PathDirection(direction) {
 	case model.PathRead:
-		return messagePresentation{"读取文件", "search", "file-read", "file"}
+		return messagePresentation{i18n.T("读取文件"), "search", "file-read", "file"}
 	case model.PathWrite:
-		return messagePresentation{"写入文件", "file", "file-write", "file"}
+		return messagePresentation{i18n.T("写入文件"), "file", "file-write", "file"}
 	case model.PathDelete:
-		return messagePresentation{"删除文件", "stop", "file-delete", "file"}
+		return messagePresentation{i18n.T("删除文件"), "stop", "file-delete", "file"}
 	}
 	if len(tool.Paths) > 0 || tool.Category == analyze.CategoryMutate {
-		return messagePresentation{"文件操作", "file", "unknown", "file"}
+		return messagePresentation{i18n.T("文件操作"), "file", "unknown", "file"}
 	}
 	if monitorIsShellTool(tool.Name) {
-		return messagePresentation{"命令", "terminal", "command", "command"}
+		return messagePresentation{i18n.T("命令"), "terminal", "command", "command"}
 	}
 	if tool.Name == "" && tool.Output != "" {
-		return messagePresentation{"工具结果", "terminal", "command", "code"}
+		return messagePresentation{i18n.T("工具结果"), "terminal", "command", "code"}
 	}
-	return messagePresentation{"工具调用", "terminal", "command", "code"}
+	return messagePresentation{i18n.T("工具调用"), "terminal", "command", "code"}
 }
 
 func monitorIsShellTool(name string) bool {
@@ -177,7 +178,7 @@ func monitorMessageErrorLines(text, preview string) []string {
 		}
 		lower := strings.ToLower(line)
 		important := index == last
-		for _, word := range []string{"error", "fatal", "panic", "fail", "exception", "denied", "错误", "失败"} {
+		for _, word := range []string{"error", "fatal", "panic", "fail", "exception", "denied", i18n.T("错误"), i18n.T("失败")} {
 			important = important || strings.Contains(lower, word)
 		}
 		if important {
@@ -230,12 +231,12 @@ func monitorPatchLineSemantics(text string) []string {
 func monitorPathPresentation(direction string) (string, string) {
 	switch model.PathDirection(direction) {
 	case model.PathRead:
-		return "读 ←", "file-read"
+		return i18n.T("读 ←"), "file-read"
 	case model.PathWrite:
-		return "写 →", "file-write"
+		return i18n.T("写 →"), "file-write"
 	case model.PathDelete:
-		return "删 −", "file-delete"
+		return i18n.T("删 −"), "file-delete"
 	default:
-		return "未知 ·", "unknown"
+		return i18n.T("未知 ·"), "unknown"
 	}
 }

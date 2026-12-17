@@ -2,6 +2,7 @@ package nativeui
 
 import (
 	"fmt"
+	"github.com/amlun/agentlens/internal/i18n"
 	"math"
 	"strings"
 
@@ -60,7 +61,7 @@ func (a *App) applyTimelinePush(push bindings.TimelinePush) {
 		a.session = &snapshot
 	}
 	a.refreshSelectedEventLocked(push.Events)
-	a.message = "已收到实时更新"
+	a.message = i18n.T("已收到实时更新")
 }
 
 // Keep the requested older end, detaching only when the tail is discarded.
@@ -193,16 +194,16 @@ func (a *App) renderTimelineFollow(c *ui.Context) {
 	p := designPalette(c)
 	ui.Row(c.Key("timeline-follow-bar")).FillWidth().MinHeight(40).Padding(6, 12).Gap(6).AlignItems(ui.Center).Justify(ui.End).Children(func() {
 		if paused || loading {
-			title := "跳到最新"
+			title := i18n.T("跳到最新")
 			if count > 0 {
-				title = fmt.Sprintf("跳到最新 · %d 条新消息", count)
+				title = fmt.Sprintf(i18n.T("跳到最新 · %d 条新消息"), count)
 			}
 			if loading {
-				title = "正在加载…"
+				title = i18n.T("正在加载…")
 			}
-			ui.PrimaryButton(c.Key("resume-timeline-follow"), title).Label("跳到最新").Height(28).Padding(4, 12).Radius(8).FontSize(12).Disabled(loading).Tooltip("清除事件筛选，跳到最新消息并恢复自动跟随。").OnClick(a.resumeTimelineFollow)
+			ui.PrimaryButton(c.Key("resume-timeline-follow"), title).Label(i18n.T("跳到最新")).Height(28).Padding(4, 12).Radius(8).FontSize(12).Disabled(loading).Tooltip(i18n.T("清除事件筛选，跳到最新消息并恢复自动跟随。")).OnClick(a.resumeTimelineFollow)
 		} else {
-			monitorQuietButton(c.Key("pause-timeline-follow"), "暂停跟随").Height(28).FontSize(11).TextColor(p.Muted).OnClick(a.pauseTimelineFollow)
+			monitorQuietButton(c.Key("pause-timeline-follow"), i18n.T("暂停跟随")).Height(28).FontSize(11).TextColor(p.Muted).OnClick(a.pauseTimelineFollow)
 		}
 	})
 }

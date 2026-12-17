@@ -2,6 +2,7 @@ package nativeui
 
 import (
 	"fmt"
+	"github.com/amlun/agentlens/internal/i18n"
 	"sort"
 	"strings"
 
@@ -71,20 +72,20 @@ func (a *App) renderAnalyticsFindings(c *ui.Context, dash *store.AnalyticsDashbo
 	root := designPanel(c, ui.Column(c.Key("analytics-findings-section")).FillWidth().Gap(16).Padding(18))
 	query := ui.Local(root, "finding-query", func() string { return "" })
 	root.Children(func() {
-		ui.Text(c, "规则命中").Bold().FontSize(14)
+		ui.Text(c, i18n.T("规则命中")).Bold().FontSize(14)
 		ui.Row(c).Wrap().Gap(8).Children(func() {
-			for _, item := range []struct{ id, label string }{{"all", "全部"}, {"p0", "P0 高危"}, {"p1", "P1 关注"}, {"p2", "P2 提示"}} {
+			for _, item := range []struct{ id, label string }{{"all", i18n.T("全部")}, {"p0", i18n.T("P0 高危")}, {"p1", i18n.T("P1 关注")}, {"p2", i18n.T("P2 提示")}} {
 				button := auditTextButton(c, "finding-level-"+item.id, item.label).OnClick(func() { a.mu.Lock(); a.analyticsLevel = item.id; a.mu.Unlock() })
 				if severity == item.id || severity == "" && item.id == "all" {
 					button.Background(t.Selection).TextColor(t.Accent)
 				}
 			}
 		})
-		ui.SearchField(c.Key("analytics-finding-query"), query).Label("查找规则命中").Placeholder("查找规则、项目或审查线索").FillWidth()
+		ui.SearchField(c.Key("analytics-finding-query"), query).Label(i18n.T("查找规则命中")).Placeholder(i18n.T("查找规则、项目或审查线索")).FillWidth()
 		groups := analyticsGroupFindings(dash.Findings, severity, *query)
 		if len(groups) == 0 {
 			ui.Column(c).Gap(6).Padding(28, 8).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, "暂无匹配命中").FontSize(12).TextColor(t.TextMuted).Tooltip("可切换级别或检查索引")
+				ui.Text(c, i18n.T("暂无匹配命中")).FontSize(12).TextColor(t.TextMuted).Tooltip(i18n.T("可切换级别或检查索引"))
 			})
 			return
 		}
@@ -100,7 +101,7 @@ func (a *App) renderAnalyticsFindings(c *ui.Context, dash *store.AnalyticsDashbo
 					ui.Text(c, strings.ToUpper(group.severity)).Bold().FontSize(12).TextColor(color)
 					ui.Text(c, group.title).Bold().FontSize(14)
 					ui.Spacer(c)
-					ui.Textf(c, "%d 次命中 · %d 个会话", group.occurrences, group.sessions).FontSize(12).TextColor(t.TextMuted)
+					ui.Textf(c, i18n.T("%d 次命中 · %d 个会话"), group.occurrences, group.sessions).FontSize(12).TextColor(t.TextMuted)
 				})
 				for findingIndex, finding := range group.rows {
 					// A session can contain the same rule more than once at the
@@ -112,22 +113,22 @@ func (a *App) renderAnalyticsFindings(c *ui.Context, dash *store.AnalyticsDashbo
 						ui.Text(c, finding.Message).Wrap().FontSize(13)
 						if finding.ActionCmd != "" {
 							ui.Column(c).Gap(6).Children(func() {
-								ui.Text(c, "核查建议 · 仅复制").FontSize(12).TextColor(t.TextMuted)
+								ui.Text(c, i18n.T("核查建议 · 仅复制")).FontSize(12).TextColor(t.TextMuted)
 								ui.Row(c).Gap(8).Children(func() {
 									ui.Text(c, finding.ActionCmd).Grow(1).SingleLine().FontSize(12)
-									a.analyticsCopy(c, "copy-finding-"+findingKey, "复制", finding.ActionCmd, "建议已复制")
+									a.analyticsCopy(c, "copy-finding-"+findingKey, i18n.T("复制"), finding.ActionCmd, i18n.T("建议已复制"))
 								})
 							})
 						}
 						ui.Row(c).Wrap().Gap(8).Children(func() {
 							if finding.Count > 1 {
-								ui.Textf(c, "命中 ×%d", finding.Count).FontSize(12).TextColor(t.TextMuted)
+								ui.Textf(c, i18n.T("命中 ×%d"), finding.Count).FontSize(12).TextColor(t.TextMuted)
 							}
 							ui.Spacer(c)
 							if len(finding.EvidenceIDs) > 0 {
-								auditTextButton(c, "locate-finding-"+findingKey, fmt.Sprintf("查看会话证据 · 第 %d 行 →", finding.FirstLine)).TextColor(t.Accent).OnClick(func() { a.openSessionAt(finding.SessionPath, finding.EvidenceIDs[0]); a.setView(viewMonitor) })
+								auditTextButton(c, "locate-finding-"+findingKey, fmt.Sprintf(i18n.T("查看会话证据 · 第 %d 行 →"), finding.FirstLine)).TextColor(t.Accent).OnClick(func() { a.openSessionAt(finding.SessionPath, finding.EvidenceIDs[0]); a.setView(viewMonitor) })
 							} else {
-								auditTextButton(c, "open-finding-session-"+findingKey, "打开会话 →").TextColor(t.Accent).OnClick(func() { a.openSessionAt(finding.SessionPath, ""); a.setView(viewMonitor) })
+								auditTextButton(c, "open-finding-session-"+findingKey, i18n.T("打开会话 →")).TextColor(t.Accent).OnClick(func() { a.openSessionAt(finding.SessionPath, ""); a.setView(viewMonitor) })
 							}
 						})
 					})

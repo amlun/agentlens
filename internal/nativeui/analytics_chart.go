@@ -2,6 +2,7 @@ package nativeui
 
 import (
 	"fmt"
+	"github.com/amlun/agentlens/internal/i18n"
 	"sort"
 	"time"
 
@@ -18,11 +19,11 @@ type analyticsChartColumn struct {
 // Long histories are grouped just as in the former JS chart, rather than
 // squeezing hundreds of hairline bars into a normal workbench window.
 func analyticsChartColumns(daily []store.DailyBucket) (string, []analyticsChartColumn) {
-	grain := "按日"
+	grain := i18n.T("按日")
 	if len(daily) > 182 {
-		grain = "按月"
+		grain = i18n.T("按月")
 	} else if len(daily) > 62 {
-		grain = "按周"
+		grain = i18n.T("按周")
 	}
 	grouped := map[string]analyticsChartColumn{}
 	for _, day := range daily {
@@ -91,13 +92,13 @@ func (a *App) renderDailyActivity(c *ui.Context, dash *store.AnalyticsDashboard)
 	root.Children(func() {
 		ui.Row(c).Wrap().Gap(12).Children(func() {
 			ui.Column(c).Grow(1).Gap(4).Children(func() {
-				ui.Text(c, "每日活动").Bold().FontSize(14).Tooltip(grain + "展示 · 各指标独立缩放 · 成本为估算")
+				ui.Text(c, i18n.T("每日活动")).Bold().FontSize(14).Tooltip(grain + i18n.T("展示 · 各指标独立缩放 · 成本为估算"))
 			})
 			ui.Row(c).Gap(12).Children(func() {
 				for _, legend := range []struct {
 					label string
 					color ui.Color
-				}{{"会话", sessionColor}, {"估算成本", costColor}, {"P0 命中", riskColor}} {
+				}{{i18n.T("会话"), sessionColor}, {i18n.T("估算成本"), costColor}, {i18n.T("P0 命中"), riskColor}} {
 					ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() {
 						ui.Box(c).Size(8, 8).Radius(2).Background(legend.color)
 						ui.Text(c, legend.label).FontSize(12).TextColor(t.TextMuted)
@@ -112,7 +113,7 @@ func (a *App) renderDailyActivity(c *ui.Context, dash *store.AnalyticsDashboard)
 			hasActivity = hasActivity || column.sessions > 0 || column.cost > 0 || column.p0 > 0
 		}
 		if !hasActivity {
-			ui.Text(c, "所选范围没有每日活动记录。可以切换到全部时间。").Padding(28, 10).TextColor(t.TextMuted).FontSize(12)
+			ui.Text(c, i18n.T("所选范围没有每日活动记录。可以切换到全部时间。")).Padding(28, 10).TextColor(t.TextMuted).FontSize(12)
 			return
 		}
 		ui.ScrollHorizontal(c).FillWidth().Height(172).Children(func() {
@@ -126,7 +127,7 @@ func (a *App) renderDailyActivity(c *ui.Context, dash *store.AnalyticsDashboard)
 					if len(columns) <= 16 {
 						cell = cell.Grow(1).MinWidth(28)
 					}
-					title := fmt.Sprintf("%s · 会话 %d · 估算成本 %s · P0 命中 %d", column.key, column.sessions, analyticsUSD(column.cost), column.p0)
+					title := fmt.Sprintf(i18n.T("%s · 会话 %d · 估算成本 %s · P0 命中 %d"), column.key, column.sessions, analyticsUSD(column.cost), column.p0)
 					designEntrance(c, cell, "analytics-chart-"+column.key).Tooltip(title).Children(func() {
 						ui.Row(c).FillWidth().Height(128).Gap(4).AlignItems(ui.End).Justify(ui.Center).Children(func() {
 							analyticsChartBar(c, "sessions", 10, analyticsBarHeight(float64(column.sessions), float64(maxSessions))*phase, sessionColor)
@@ -150,15 +151,15 @@ func (a *App) renderDailyActivity(c *ui.Context, dash *store.AnalyticsDashboard)
 		ui.Divider(c)
 		for _, column := range columns {
 			if column.key == *active {
-				ui.Textf(c, "%s · 会话 %d · 成本 %s · P0 命中 %d", column.key, column.sessions, analyticsUSD(column.cost), column.p0).Wrap().FontSize(12).TextColor(t.TextMuted)
+				ui.Textf(c, i18n.T("%s · 会话 %d · 成本 %s · P0 命中 %d"), column.key, column.sessions, analyticsUSD(column.cost), column.p0).Wrap().FontSize(12).TextColor(t.TextMuted)
 			}
 		}
-		ui.Collapsible(c, "查看趋势数据表", dataOpen, func() {
+		ui.Collapsible(c, i18n.T("查看趋势数据表"), dataOpen, func() {
 			ui.Column(c).FillWidth().Gap(8).Padding(8).Background(t.Background).Border(1, t.Border).Radius(t.Radius).Children(func() {
 				ui.Row(c).Gap(8).Children(func() {
-					ui.Text(c, "日期").Grow(1).Bold().FontSize(12)
-					ui.Text(c, "会话").Width(48).Bold().FontSize(12)
-					ui.Text(c, "估算 USD").Width(88).Bold().FontSize(12)
+					ui.Text(c, i18n.T("日期")).Grow(1).Bold().FontSize(12)
+					ui.Text(c, i18n.T("会话")).Width(48).Bold().FontSize(12)
+					ui.Text(c, i18n.T("估算 USD")).Width(88).Bold().FontSize(12)
 					ui.Text(c, "P0").Width(36).Bold().FontSize(12)
 				})
 				ui.Divider(c)

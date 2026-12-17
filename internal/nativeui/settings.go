@@ -2,6 +2,7 @@ package nativeui
 
 import (
 	"fmt"
+	"github.com/amlun/agentlens/internal/i18n"
 	"math"
 	"regexp"
 	"strconv"
@@ -33,23 +34,23 @@ func (a *App) renderSettings(c *ui.Context) {
 	a.mu.RUnlock()
 	queryValue := query
 	modules := []auditPageModule{
-		{"外观与更新", "主题、更新与隐私", "settings"}, {"审查规则", "提示条件与级别", "rules"}, {"索引维护", "日志来源与本机存储", "layers"},
+		{i18n.T("外观与更新"), i18n.T("主题、更新与隐私"), "settings"}, {i18n.T("审查规则"), i18n.T("提示条件与级别"), "rules"}, {i18n.T("索引维护"), i18n.T("日志来源与本机存储"), "layers"},
 	}
 	heading := modules[0].label
 	if page >= 0 && page < len(modules) {
 		heading = modules[page].label
 	}
-	auditPageFrame(c, "设置", heading, fmt.Sprint(page), func() {
-		auditTextButton(c, "settings-back", "返回会话 ⌘1").FontSize(12).OnClick(func() { a.setView(viewMonitor) })
+	auditPageFrame(c, i18n.T("设置"), heading, fmt.Sprint(page), func() {
+		auditTextButton(c, "settings-back", i18n.T("返回会话 ⌘1")).FontSize(12).OnClick(func() { a.setView(viewMonitor) })
 	}, func() {
 		auditPageModules(c, "settings-page-", modules, page, func(next int) { a.mu.Lock(); a.settingsPage = next; a.mu.Unlock() })
 	}, func() {
 		if loading {
 			ui.Row(c).Gap(8).Children(func() {
 				ui.Spinner(c)
-				message := "正在读取设置…"
+				message := i18n.T("正在读取设置…")
 				if indexBusy {
-					message = "正在维护本机索引…"
+					message = i18n.T("正在维护本机索引…")
 				}
 				ui.Text(c, message).TextColor(t.TextMuted).FontSize(12)
 			})
@@ -76,23 +77,23 @@ func (a *App) renderSettings(c *ui.Context) {
 func (a *App) renderAppearanceSettings(c *ui.Context, theme string, update *mygo.Update, updateBusy bool, updateMessage, updateError string) {
 	t := c.Theme()
 	p := designPalette(c)
-	auditSection(c, "appearance", "外观", "", func() {
-		auditRow(c, "theme", "sun", "界面外观", "立即生效并保存在本机。", p.Accent, true, func() {
-			for _, option := range []struct{ id, label string }{{"light", "浅色"}, {"dark", "深色"}, {"system", "跟随系统"}} {
+	auditSection(c, "appearance", i18n.T("外观"), "", func() {
+		auditRow(c, "theme", "sun", i18n.T("界面外观"), i18n.T("立即生效并保存在本机。"), p.Accent, true, func() {
+			for _, option := range []struct{ id, label string }{{"light", i18n.T("浅色")}, {"dark", i18n.T("深色")}, {"system", i18n.T("跟随系统")}} {
 				settingsThemeTile(c, option.id, option.label, theme == option.id, func() { a.setTheme(option.id) })
 			}
 		})
 	})
-	auditSection(c, "updates", "更新", "", func() {
-		note := "仅安装兼容的签名更新，安装后重启。"
+	auditSection(c, "updates", i18n.T("更新"), "", func() {
+		note := i18n.T("仅安装兼容的签名更新，安装后重启。")
 		if !mygo.Updater.Enabled() {
-			note = "此构建未配置签名更新源。"
+			note = i18n.T("此构建未配置签名更新源。")
 		}
-		auditRow(c, "update", "download", "应用更新", note, designSemanticColor(c, "file-read"), false, func() {
+		auditRow(c, "update", "download", i18n.T("应用更新"), note, designSemanticColor(c, "file-read"), false, func() {
 			if update != nil {
-				ui.PrimaryButton(c, "下载并安装 "+update.Version).Disabled(updateBusy).OnClick(a.installUpdate)
+				ui.PrimaryButton(c, i18n.T("下载并安装 ")+update.Version).Disabled(updateBusy).OnClick(a.installUpdate)
 			}
-			ui.Button(c.Key("check-updates"), map[bool]string{true: "正在检查…", false: "检查更新"}[updateBusy]).Disabled(updateBusy || !mygo.Updater.Enabled()).OnClick(a.checkForUpdate)
+			ui.Button(c.Key("check-updates"), map[bool]string{true: i18n.T("正在检查…"), false: i18n.T("检查更新")}[updateBusy]).Disabled(updateBusy || !mygo.Updater.Enabled()).OnClick(a.checkForUpdate)
 		})
 		if updateMessage != "" || updateError != "" {
 			inspectorCardDivider(c)
@@ -106,10 +107,10 @@ func (a *App) renderAppearanceSettings(c *ui.Context, theme string, update *mygo
 			})
 		}
 	})
-	auditSection(c, "privacy", "隐私与数据", "", func() {
-		auditRow(c, "local", "local", "本地数据边界", "解析、索引与规则计算均在本机完成。", designSemanticColor(c, "verify"), false, nil)
+	auditSection(c, "privacy", i18n.T("隐私与数据"), "", func() {
+		auditRow(c, "local", "local", i18n.T("本地数据边界"), i18n.T("解析、索引与规则计算均在本机完成。"), designSemanticColor(c, "verify"), false, nil)
 		inspectorCardDivider(c)
-		auditRow(c, "share", "export", "分享前核对", "日志含提示词、命令、代码和路径，导出报告前先预览并确认脱敏范围。", p.Amber, false, nil)
+		auditRow(c, "share", "export", i18n.T("分享前核对"), i18n.T("日志含提示词、命令、代码和路径，导出报告前先预览并确认脱敏范围。"), p.Amber, false, nil)
 	})
 }
 
@@ -177,20 +178,20 @@ func (a *App) renderRuleSettings(c *ui.Context, rules []guardrails.Rule, queryVa
 		}
 	}
 	ui.Column(c).FillWidth().Gap(18).Children(func() {
-		auditSection(c, "rules-toolbar", "审查规则", fmt.Sprintf("%d / %d 已启用", enabled, len(rules)), func() {
+		auditSection(c, "rules-toolbar", i18n.T("审查规则"), fmt.Sprintf(i18n.T("%d / %d 已启用"), enabled, len(rules)), func() {
 			ui.Row(c).FillWidth().MinWidth(0).Wrap().Padding(12, 14).Gap(8).AlignItems(ui.Center).Children(func() {
-				if ui.SearchField(c.Key("rule-query"), &queryValue).Label("查找审查规则").Placeholder("搜索名称、说明或正则").Grow(1).MinWidth(180).Height(28).FontSize(12).Changed() {
+				if ui.SearchField(c.Key("rule-query"), &queryValue).Label(i18n.T("查找审查规则")).Placeholder(i18n.T("搜索名称、说明或正则")).Grow(1).MinWidth(180).Height(28).FontSize(12).Changed() {
 					a.mu.Lock()
 					a.ruleQuery = queryValue
 					a.mu.Unlock()
 				}
-				filter := "全部状态"
+				filter := i18n.T("全部状态")
 				if enabledFilter == "enabled" {
-					filter = "仅启用"
+					filter = i18n.T("仅启用")
 				} else if enabledFilter == "disabled" {
-					filter = "仅停用"
+					filter = i18n.T("仅停用")
 				}
-				if ui.Select(c.Key("rule-enabled-filter"), &filter, []string{"全部状态", "仅启用", "仅停用"}).Label("规则启用状态").Width(112).MinWidth(0).Height(28).FontSize(12).Changed() {
+				if ui.Select(c.Key("rule-enabled-filter"), &filter, []string{i18n.T("全部状态"), i18n.T("仅启用"), i18n.T("仅停用")}).Label(i18n.T("规则启用状态")).Width(112).MinWidth(0).Height(28).FontSize(12).Changed() {
 					switch filter {
 					case "仅启用":
 						filter = "enabled"
@@ -203,17 +204,17 @@ func (a *App) renderRuleSettings(c *ui.Context, rules []guardrails.Rule, queryVa
 					a.ruleEnabled = filter
 					a.mu.Unlock()
 				}
-				auditTextButton(c, "reset-guardrail-rules", "恢复默认").FontSize(12).Disabled(busy).OnClick(a.resetRules)
-				designFeedback(c, ui.Button(c.Key("new-guardrail-rule"), "").Label("＋ 新增自定义规则").Height(28).Disabled(busy).OnClick(a.newCustomRule)).Children(func() {
-					ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() { designGlyph(c, "rules", 14, p.Accent); ui.Text(c, "新增规则").FontSize(12) })
+				auditTextButton(c, "reset-guardrail-rules", i18n.T("恢复默认")).FontSize(12).Disabled(busy).OnClick(a.resetRules)
+				designFeedback(c, ui.Button(c.Key("new-guardrail-rule"), "").Label(i18n.T("＋ 新增自定义规则")).Height(28).Disabled(busy).OnClick(a.newCustomRule)).Children(func() {
+					ui.Row(c).Gap(5).AlignItems(ui.Center).Children(func() { designGlyph(c, "rules", 14, p.Accent); ui.Text(c, i18n.T("新增规则")).FontSize(12) })
 				})
 			})
 			if errText != "" {
 				inspectorCardDivider(c)
-				ui.Text(c, errText).FillWidth().Padding(10, 14).Wrap().TextColor(colorWhen(strings.HasPrefix(errText, "规则已保存"), t.Success, t.Danger)).FontSize(12)
+				ui.Text(c, errText).FillWidth().Padding(10, 14).Wrap().TextColor(colorWhen(strings.HasPrefix(errText, i18n.T("规则已保存")), t.Success, t.Danger)).FontSize(12)
 			}
 		})
-		groups := []struct{ id, title string }{{"security", "敏感访问与高影响操作"}, {"quality", "工程质量与供应链"}, {"cost", "成本与重复操作"}, {"custom", "自定义规则"}}
+		groups := []struct{ id, title string }{{"security", i18n.T("敏感访问与高影响操作")}, {"quality", i18n.T("工程质量与供应链")}, {"cost", i18n.T("成本与重复操作")}, {"custom", i18n.T("自定义规则")}}
 		shown := 0
 		for _, group := range groups {
 			var items []guardrails.Rule
@@ -238,7 +239,7 @@ func (a *App) renderRuleSettings(c *ui.Context, rules []guardrails.Rule, queryVa
 				continue
 			}
 			shown += len(items)
-			auditSection(c, "settings-rule-group-"+group.id, group.title, fmt.Sprintf("%d 条", len(items)), func() {
+			auditSection(c, "settings-rule-group-"+group.id, group.title, fmt.Sprintf(i18n.T("%d 条"), len(items)), func() {
 				for index, rule := range items {
 					if index > 0 {
 						inspectorCardDivider(c)
@@ -248,10 +249,10 @@ func (a *App) renderRuleSettings(c *ui.Context, rules []guardrails.Rule, queryVa
 			})
 		}
 		if len(rules) == 0 {
-			ui.Text(c, "暂无规则").FillWidth().Padding(12, 0).FontSize(12).TextColor(t.TextMuted)
+			ui.Text(c, i18n.T("暂无规则")).FillWidth().Padding(12, 0).FontSize(12).TextColor(t.TextMuted)
 		} else if shown == 0 {
-			settingsCard(c, "没有匹配的规则", "", func() {
-				ui.Button(c.Key("clear-rule-filters"), "清除筛选").OnClick(func() {
+			settingsCard(c, i18n.T("没有匹配的规则"), "", func() {
+				ui.Button(c.Key("clear-rule-filters"), i18n.T("清除筛选")).OnClick(func() {
 					a.mu.Lock()
 					a.ruleQuery, a.ruleEnabled = "", "all"
 					a.mu.Unlock()
@@ -280,25 +281,25 @@ func (a *App) ruleRow(c *ui.Context, rule guardrails.Rule, busy bool) {
 			})
 			ui.Column(c).Grow(1).MinWidth(0).Gap(4).Children(func() {
 				ui.Row(c).FillWidth().MinWidth(0).Gap(6).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, rule.Name).Shrink(1).MinWidth(0).SingleLine().FontWeight(600).FontSize(13).TextColor(colorWhen(rule.Enabled, p.Text, p.Muted))
+					ui.Text(c, i18n.T(rule.Name)).Shrink(1).MinWidth(0).SingleLine().FontWeight(600).FontSize(13).TextColor(colorWhen(rule.Enabled, p.Text, p.Muted))
 					if !rule.BuiltIn {
-						inspectorPill(c, "rule-custom-"+rule.ID, "自定义", "", p.Violet)
+						inspectorPill(c, "rule-custom-"+rule.ID, i18n.T("自定义"), "", p.Violet)
 					}
 				})
 				if rule.Description != "" {
-					ui.Text(c, rule.Description).FillWidth().Wrap().FontSize(12).LineHeight(1.45).TextColor(p.Muted)
+					ui.Text(c, i18n.T(rule.Description)).FillWidth().Wrap().FontSize(12).LineHeight(1.45).TextColor(p.Muted)
 				}
 				meta := ""
 				if rule.ThresholdUnit != "" {
-					meta = fmt.Sprintf("阈值 %s %s", strconv.FormatFloat(rule.Threshold, 'f', -1, 64), rule.ThresholdUnit)
+					meta = fmt.Sprintf(i18n.T("阈值 %s %s"), strconv.FormatFloat(rule.Threshold, 'f', -1, 64), rule.ThresholdUnit)
 					if rule.ThresholdUnit == "USD" {
-						meta += " · 估算"
+						meta += i18n.T(" · 估算")
 					}
 				}
 				if rule.Pattern != "" {
-					target := "路径"
+					target := i18n.T("路径")
 					if rule.Target == "command_regex" {
-						target = "命令"
+						target = i18n.T("命令")
 					}
 					meta = target + " ~ " + rule.Pattern
 				}
@@ -309,15 +310,15 @@ func (a *App) ruleRow(c *ui.Context, rule guardrails.Rule, busy bool) {
 		})
 		ui.Row(c).Shrink(0).Gap(10).AlignItems(ui.Center).Children(func() {
 			enabled := rule.Enabled
-			if ui.Switch(c.Key("toggle-rule-"+rule.ID), &enabled).Label("启用 " + rule.Name).Disabled(busy).Changed() {
+			if ui.Switch(c.Key("toggle-rule-"+rule.ID), &enabled).Label(i18n.T("启用 ") + i18n.T(rule.Name)).Disabled(busy).Changed() {
 				rule.Enabled = enabled
 				a.saveRule(rule)
 			}
-			auditTextButton(c, "edit-rule-"+rule.ID, "调整").FontSize(12).Disabled(busy).OnClick(func(rule guardrails.Rule) func() {
+			auditTextButton(c, "edit-rule-"+rule.ID, i18n.T("调整")).FontSize(12).Disabled(busy).OnClick(func(rule guardrails.Rule) func() {
 				return func() { a.editRule(rule) }
 			}(rule))
 			if !rule.BuiltIn {
-				auditTextButton(c, "delete-rule-"+rule.ID, "删除").FontSize(12).TextColor(t.Danger).Disabled(busy).OnClick(func(id string) func() {
+				auditTextButton(c, "delete-rule-"+rule.ID, i18n.T("删除")).FontSize(12).TextColor(t.Danger).Disabled(busy).OnClick(func(id string) func() {
 					return func() { a.deleteRule(id) }
 				}(rule.ID))
 			}
@@ -386,12 +387,12 @@ func (a *App) commitRuleEditor() {
 		rule.Name = strings.TrimSpace(rule.Name)
 		rule.Description = strings.TrimSpace(rule.Description)
 		if rule.Name == "" {
-			a.ruleError = "请填写规则名称。"
+			a.ruleError = i18n.T("请填写规则名称。")
 			a.mu.Unlock()
 			return
 		}
 		if strings.TrimSpace(rule.Pattern) == "" {
-			a.ruleError = "请填写匹配正则表达式。"
+			a.ruleError = i18n.T("请填写匹配正则表达式。")
 			a.mu.Unlock()
 			return
 		}
@@ -399,20 +400,20 @@ func (a *App) commitRuleEditor() {
 	if rule.ThresholdUnit != "" {
 		threshold, err := strconv.ParseFloat(strings.TrimSpace(a.ruleEditor.ThresholdInput), 64)
 		if err != nil || math.IsNaN(threshold) || math.IsInf(threshold, 0) || threshold < 0 {
-			a.ruleError = "阈值必须是大于或等于 0 的有效数字。"
+			a.ruleError = i18n.T("阈值必须是大于或等于 0 的有效数字。")
 			a.mu.Unlock()
 			return
 		}
 		rule.Threshold = threshold
 	}
 	if rule.ThresholdUnit != "" && rule.ThresholdUnit != "USD" && math.Trunc(rule.Threshold) != rule.Threshold {
-		a.ruleError = "次数和文件数阈值必须是整数。"
+		a.ruleError = i18n.T("次数和文件数阈值必须是整数。")
 		a.mu.Unlock()
 		return
 	}
 	if rule.Pattern != "" {
 		if _, err := regexp.Compile(rule.Pattern); err != nil {
-			a.ruleError = "正则表达式无效：" + err.Error()
+			a.ruleError = i18n.T("正则表达式无效：") + err.Error()
 			a.mu.Unlock()
 			return
 		}
@@ -432,7 +433,7 @@ func (a *App) commitRuleEditor() {
 			}
 			a.rules = rules
 			a.ruleEditor = nil
-			a.ruleError = "规则已保存到本机；历史统计会随索引更新。"
+			a.ruleError = i18n.T("规则已保存到本机；历史统计会随索引更新。")
 		})
 	}()
 }
@@ -445,9 +446,9 @@ func (a *App) renderIndexSettings(c *ui.Context, status *store.Status, busy bool
 	t := c.Theme()
 	p := designPalette(c)
 	if status == nil {
-		auditSection(c, "index-missing", "本机索引", "", func() {
-			auditRow(c, "index-missing", "layers", "索引状态暂不可用", "可重新读取索引状态。", p.Muted, false, func() {
-				ui.Button(c.Key("reload-index-status"), "重新读取状态").OnClick(a.loadSettings)
+		auditSection(c, "index-missing", i18n.T("本机索引"), "", func() {
+			auditRow(c, "index-missing", "layers", i18n.T("索引状态暂不可用"), i18n.T("可重新读取索引状态。"), p.Muted, false, func() {
+				ui.Button(c.Key("reload-index-status"), i18n.T("重新读取状态")).OnClick(a.loadSettings)
 			})
 		})
 		return
@@ -457,24 +458,24 @@ func (a *App) renderIndexSettings(c *ui.Context, status *store.Status, busy bool
 		columns = 1
 	}
 	ui.Grid(c).FillWidth().Columns(columns).Gap(12).Children(func() {
-		auditStat(c, "indexed", "layers", "已索引会话", analyticsDigits(int64(status.IndexedSessions)), "", p.Accent, nil)
-		auditStat(c, "findings", "findings", "规则命中记录", analyticsDigits(int64(status.TotalFindings)), "", p.Amber, nil)
-		auditStat(c, "size", "file", "索引占用", formatBytes(status.FileSize), "", designSemanticColor(c, "file-read"), nil)
+		auditStat(c, "indexed", "layers", i18n.T("已索引会话"), analyticsDigits(int64(status.IndexedSessions)), "", p.Accent, nil)
+		auditStat(c, "findings", "findings", i18n.T("规则命中记录"), analyticsDigits(int64(status.TotalFindings)), "", p.Amber, nil)
+		auditStat(c, "size", "file", i18n.T("索引占用"), formatBytes(status.FileSize), "", designSemanticColor(c, "file-read"), nil)
 	})
-	auditSection(c, "index", "本机索引", "由源日志生成，可随时重建", func() {
+	auditSection(c, "index", i18n.T("本机索引"), i18n.T("由源日志生成，可随时重建"), func() {
 		ui.Row(c.Key("index-db-path")).FillWidth().MinWidth(0).Padding(12, 16).Gap(10).AlignItems(ui.Center).Children(func() {
 			ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
-				ui.Text(c, "数据库路径").SingleLine().FontSize(12).TextColor(p.Muted)
+				ui.Text(c, i18n.T("数据库路径")).SingleLine().FontSize(12).TextColor(p.Muted)
 				ui.Text(c, status.DBPath).FillWidth().SingleLine().Tooltip(status.DBPath).Font(workbenchMonoFont).FontSize(12).TextColor(p.Text)
 			})
-			monitorIconButton(c.Key("copy-index-path"), "复制", monitorCopy).OnClick(func() { mygo.Clipboard.WriteText(status.DBPath); c.Toast("数据库路径已复制") })
+			monitorIconButton(c.Key("copy-index-path"), i18n.T("复制"), monitorCopy).OnClick(func() { mygo.Clipboard.WriteText(status.DBPath); c.Toast(i18n.T("数据库路径已复制")) })
 		})
 		inspectorCardDivider(c)
-		inspectorKeyValueWide(c, "synced", "最近同步", relativeWrite(status.LastSyncedAt, time.Now()))
+		inspectorKeyValueWide(c, "synced", i18n.T("最近同步"), relativeWrite(status.LastSyncedAt, time.Now()))
 		if status.Indexing {
 			inspectorCardDivider(c)
 			ui.Column(c).FillWidth().Padding(12, 16).Gap(8).Children(func() {
-				ui.Textf(c, "正在索引 %d / %d 个会话…", status.IndexDone, status.IndexTotal).TextColor(p.Accent).FontSize(12)
+				ui.Textf(c, i18n.T("正在索引 %d / %d 个会话…"), status.IndexDone, status.IndexTotal).TextColor(p.Accent).FontSize(12)
 				progress := float32(0)
 				if status.IndexTotal > 0 {
 					progress = float32(status.IndexDone) / float32(status.IndexTotal)
@@ -483,13 +484,13 @@ func (a *App) renderIndexSettings(c *ui.Context, status *store.Status, busy bool
 			})
 		}
 	})
-	auditSection(c, "index-actions", "维护", "", func() {
-		auditRow(c, "rebuild", "refresh", "重建索引", "重新扫描源日志，原始日志与规则保留。", p.Accent, false, func() {
-			ui.Button(c.Key("rebuild-index"), "重建索引").Disabled(busy || status.Indexing).OnClick(a.rebuildIndex)
+	auditSection(c, "index-actions", i18n.T("维护"), "", func() {
+		auditRow(c, "rebuild", "refresh", i18n.T("重建索引"), i18n.T("重新扫描源日志，原始日志与规则保留。"), p.Accent, false, func() {
+			ui.Button(c.Key("rebuild-index"), i18n.T("重建索引")).Disabled(busy || status.Indexing).OnClick(a.rebuildIndex)
 		})
 		inspectorCardDivider(c)
-		auditRow(c, "clear", "stop", "清空索引", "删除统计与规则命中缓存；后台同步时会重新生成。", t.Danger, false, func() {
-			auditTextButton(c, "clear-index", "清空索引").TextColor(t.Danger).Disabled(busy || status.Indexing).OnClick(a.clearIndex)
+		auditRow(c, "clear", "stop", i18n.T("清空索引"), i18n.T("删除统计与规则命中缓存；后台同步时会重新生成。"), t.Danger, false, func() {
+			auditTextButton(c, "clear-index", i18n.T("清空索引")).TextColor(t.Danger).Disabled(busy || status.Indexing).OnClick(a.clearIndex)
 		})
 	})
 }

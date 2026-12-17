@@ -2,6 +2,7 @@ package nativeui
 
 import (
 	"fmt"
+	"github.com/amlun/agentlens/internal/i18n"
 	"strings"
 
 	"github.com/amlun/agentlens/internal/bindings"
@@ -18,42 +19,42 @@ func monitorEventOutcomeMark(event bindings.Event) monitorOutcomeMark {
 	}
 	tool := event.Tool
 	if strings.EqualFold(event.Agent, "cursor") && tool.StateEvidence == "Cursor transcript records the request only" {
-		return monitorOutcomeMark{"结果未记录", "info", "unknown"}
+		return monitorOutcomeMark{i18n.T("结果未记录"), "info", "unknown"}
 	}
 	if tool.Name == "" {
-		return monitorOutcomeMark{"未配对", "info", "unknown"}
+		return monitorOutcomeMark{i18n.T("未配对"), "info", "unknown"}
 	}
 	state := monitorToolState(tool)
 	if tool.Outcome != nil && tool.Outcome.Kind == "authorization" {
 		switch state {
 		case "succeeded":
-			return monitorOutcomeMark{"已批准", "rules", "permission"}
+			return monitorOutcomeMark{i18n.T("已批准"), "rules", "permission"}
 		case "failed":
-			return monitorOutcomeMark{"已拒绝", "result-failure", "failed"}
+			return monitorOutcomeMark{i18n.T("已拒绝"), "result-failure", "failed"}
 		default:
-			return monitorOutcomeMark{"待确认", "pending", "unknown"}
+			return monitorOutcomeMark{i18n.T("待确认"), "pending", "unknown"}
 		}
 	}
 	if state == "succeeded" && tool.Outcome != nil && tool.Outcome.Execution != nil {
 		execution := tool.Outcome.Execution
 		if execution.State == "failed" {
-			return monitorOutcomeMark{"命令失败", "result-failure", "failed"}
+			return monitorOutcomeMark{i18n.T("命令失败"), "result-failure", "failed"}
 		}
 		if !execution.Complete || execution.State != "succeeded" || execution.Phase == "running" {
-			return monitorOutcomeMark{"命令待结果", "pending", "unknown"}
+			return monitorOutcomeMark{i18n.T("命令待结果"), "pending", "unknown"}
 		}
 	}
 	switch state {
 	case "succeeded":
-		return monitorOutcomeMark{"成功", "result-success", "succeeded"}
+		return monitorOutcomeMark{i18n.T("成功"), "result-success", "succeeded"}
 	case "failed":
-		return monitorOutcomeMark{"失败", "result-failure", "failed"}
+		return monitorOutcomeMark{i18n.T("失败"), "result-failure", "failed"}
 	case "pending", "running":
-		return monitorOutcomeMark{"待结果", "pending", "pending"}
+		return monitorOutcomeMark{i18n.T("待结果"), "pending", "pending"}
 	case "completed":
-		return monitorOutcomeMark{"已完成", "info", "unknown"}
+		return monitorOutcomeMark{i18n.T("已完成"), "info", "unknown"}
 	default:
-		return monitorOutcomeMark{"未知", "info", "unknown"}
+		return monitorOutcomeMark{i18n.T("未知"), "info", "unknown"}
 	}
 }
 
@@ -104,14 +105,14 @@ func monitorOutcomeBadgeTone(c *ui.Context, color ui.Color) inspectorTone {
 func monitorEventRelationHint(event bindings.Event) string {
 	parts := []string{}
 	if event.TurnID != "" {
-		parts = append(parts, "同一任务："+event.TurnID)
+		parts = append(parts, i18n.T("同一任务：")+event.TurnID)
 	}
 	if event.Tool != nil {
 		if event.Tool.CallID != "" {
-			parts = append(parts, "调用关联键："+event.Tool.CallID)
+			parts = append(parts, i18n.T("调用关联键：")+event.Tool.CallID)
 		}
 		if event.Tool.ResultLine > 0 {
-			parts = append(parts, fmt.Sprintf("调用已配对结果，第 %d 行", event.Tool.ResultLine))
+			parts = append(parts, fmt.Sprintf(i18n.T("调用已配对结果，第 %d 行"), event.Tool.ResultLine))
 		}
 	}
 	return strings.Join(parts, "；")
@@ -145,10 +146,10 @@ func monitorEventConnected(events []bindings.Event, event bindings.Event) bool {
 // the paired result lives. Turn and call keys stay in the message detail.
 func monitorEventResultHint(event bindings.Event) string {
 	if event.Tool != nil && event.Tool.ResultLine > 0 {
-		return fmt.Sprintf("结果见 #L%d", event.Tool.ResultLine)
+		return fmt.Sprintf(i18n.T("结果见 #L%d"), event.Tool.ResultLine)
 	}
 	if event.Tool != nil && strings.EqualFold(event.Agent, "cursor") && event.Tool.StateEvidence == "Cursor transcript records the request only" {
-		return "Cursor 转录仅记录工具请求，执行结果未知。"
+		return i18n.T("Cursor 转录仅记录工具请求，执行结果未知。")
 	}
 	return ""
 }

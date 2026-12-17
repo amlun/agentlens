@@ -2,6 +2,7 @@ package nativeui
 
 import (
 	"encoding/json"
+	"github.com/amlun/agentlens/internal/i18n"
 	"path"
 	"strings"
 	"time"
@@ -30,10 +31,10 @@ func (a *App) monitorSummaryEventRow(c *ui.Context, event bindings.Event, select
 	recovery := monitorEventRecovery(a.session, event.ID)
 	a.mu.RUnlock()
 	t := c.Theme()
-	button := monitorQuietButton(c.Key("event-"+event.ID), "").Role(ui.RoleOption).Label("查看事件 "+event.ID).
+	button := monitorQuietButton(c.Key("event-"+event.ID), "").Role(ui.RoleOption).Label(i18n.T("查看事件 ")+event.ID).
 		FillWidth().MinWidth(0).MinHeight(56).Padding(6, 12, 6, 10).Radius(9).AlignItems(ui.Start).
 		Border(1, ui.Transparent).BorderStartWidth(3).
-		Description("在右侧查看详情").OnClick(func() { a.inspectTimelineEvent(event) })
+		Description(i18n.T("在右侧查看详情")).OnClick(func() { a.inspectTimelineEvent(event) })
 	button = monitorRowSurface(c, button, selected)
 	switch {
 	case selected:
@@ -53,10 +54,10 @@ func (a *App) monitorSummaryEventRow(c *ui.Context, event bindings.Event, select
 					tile = tile.Border(1, p.Rim)
 				}
 				tile.Children(func() {
-					designGlyphElement(c.Key("summary-icon"), monitorEventIcon(event), 14, ink).Label("事件图标")
+					designGlyphElement(c.Key("summary-icon"), monitorEventIcon(event), 14, ink).Label(i18n.T("事件图标"))
 				})
 				if connected {
-					ui.Box(c.Key("turn-connection")).Label("同任务关联").Width(1.5).Grow(1).MinHeight(6).Radius(1).Background(p.Rim)
+					ui.Box(c.Key("turn-connection")).Label(i18n.T("同任务关联")).Width(1.5).Grow(1).MinHeight(6).Radius(1).Background(p.Rim)
 				}
 			})
 			// Two aligned lines: what happened and when; then its kind and the
@@ -64,7 +65,7 @@ func (a *App) monitorSummaryEventRow(c *ui.Context, event bindings.Event, select
 			ui.Column(c).Grow(1).MinWidth(0).Gap(4).Justify(ui.Center).Children(func() {
 				ui.Row(c).FillWidth().MinWidth(0).Gap(10).AlignItems(ui.Center).Children(func() {
 					ui.Text(c.Key("summary-text"), monitorListEventHeadline(event)).Grow(1).MinWidth(0).SingleLine().FontSize(workbenchTextSize(c, 15)).TextColor(p.Text)
-					ui.Row(c.Key("summary-time")).Label(monitorListEventTime(event)).Tooltip(monitorListTimeTooltip(event.Time, "事件")).Shrink(0).Gap(5).AlignItems(ui.Center).Children(func() {
+					ui.Row(c.Key("summary-time")).Label(monitorListEventTime(event)).Tooltip(monitorListTimeTooltip(event.Time, i18n.T("事件"))).Shrink(0).Gap(5).AlignItems(ui.Center).Children(func() {
 						if date != "" && clock != "" {
 							ui.Text(c.Key("summary-date"), date).SingleLine().FontSize(workbenchTextSize(c, 12)).TextColor(p.Muted)
 						}
@@ -80,13 +81,13 @@ func (a *App) monitorSummaryEventRow(c *ui.Context, event bindings.Event, select
 						ui.Text(c.Key("summary-kind-label"), monitorListEventKind(event)).MinWidth(0).SingleLine().FontSize(workbenchTextSize(c, 12)).FontWeight(600).TextColor(ink)
 					})
 					if recovery != "" {
-						monitorQuietButton(c.Key("recovery-mark"), "").Label("查看恢复 " + event.ID).Shrink(0).Padding(0).Radius(10).Tooltip("跳到通过记录").OnClick(func() { a.jumpToEvent(recovery) }).Children(func() {
-							inspectorPill(c, "recovery-pill", "已恢复", "check", inspectorStateColor(c, "succeeded"))
+						monitorQuietButton(c.Key("recovery-mark"), "").Label(i18n.T("查看恢复 ") + event.ID).Shrink(0).Padding(0).Radius(10).Tooltip(i18n.T("跳到通过记录")).OnClick(func() { a.jumpToEvent(recovery) }).Children(func() {
+							inspectorPill(c, "recovery-pill", i18n.T("已恢复"), "check", inspectorStateColor(c, "succeeded"))
 						})
 					}
 					if mark.Label != "" {
-						ui.Row(c.Key("outcome-mark")).Label("结果标记 " + event.ID + " " + mark.Label).Shrink(0).Tooltip(monitorEventResultHint(event)).Children(func() {
-							monitorOutcomeBadge(c, "outcome-pill", mark).Label("结果图标 " + event.ID)
+						ui.Row(c.Key("outcome-mark")).Label(i18n.T("结果标记 ") + event.ID + " " + mark.Label).Shrink(0).Tooltip(monitorEventResultHint(event)).Children(func() {
+							monitorOutcomeBadge(c, "outcome-pill", mark).Label(i18n.T("结果图标 ") + event.ID)
 						})
 					}
 				})
@@ -145,15 +146,15 @@ func monitorListEventSummary(event bindings.Event) string {
 	if event.Tool == nil {
 		text := strings.TrimSpace(event.Text)
 		if json.Valid([]byte(text)) && (strings.HasPrefix(text, "{") || strings.HasPrefix(text, "[")) {
-			return "结构化记录"
+			return i18n.T("结构化记录")
 		}
 		if strings.Contains(text, "*** Begin Patch") || strings.HasPrefix(text, "diff --git ") || strings.HasPrefix(text, "--- ") && strings.Contains(text, "\n+++ ") {
-			return "补丁记录"
+			return i18n.T("补丁记录")
 		}
 		if text != "" {
 			return monitorListCompactText(text, monitorListSummaryLimit)
 		}
-		return "未记录摘要"
+		return i18n.T("未记录摘要")
 	}
 	tool := event.Tool
 	operation := presentation.Label
@@ -165,7 +166,7 @@ func monitorListEventSummary(event bindings.Event) string {
 		}
 	}
 	if strings.Contains(tool.Input, "*** Begin Patch") || strings.HasPrefix(tool.Input, "diff --git ") || strings.HasPrefix(tool.Input, "--- ") && strings.Contains(tool.Input, "\n+++ ") {
-		return "补丁记录"
+		return i18n.T("补丁记录")
 	}
 	if presentation.Format == "command" || monitorIsShellTool(tool.Name) {
 		command := monitorCommand(tool.Input)
@@ -179,19 +180,19 @@ func monitorListEventSummary(event bindings.Event) string {
 			}
 			command = monitorListCompactText(strings.Join(words, " "), 56)
 			if presentation.Semantic == "command" {
-				operation = "运行"
+				operation = i18n.T("运行")
 			}
 			return monitorListCompactText(operation+" · "+command, monitorListSummaryLimit)
 		}
 	}
 	if strings.EqualFold(tool.Name, "web.search") {
 		if tool.Input != "" {
-			return monitorListCompactText("搜索 · "+tool.Input, monitorListSummaryLimit)
+			return monitorListCompactText(i18n.T("搜索 · ")+tool.Input, monitorListSummaryLimit)
 		}
-		return "网页搜索"
+		return i18n.T("网页搜索")
 	}
 	if tool.Name != "" {
-		return "未记录摘要"
+		return i18n.T("未记录摘要")
 	}
 	return operation
 }

@@ -2,6 +2,7 @@ package nativeui
 
 import (
 	"errors"
+	"github.com/amlun/agentlens/internal/i18n"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,7 +11,7 @@ import (
 	"github.com/egoist/mygo"
 )
 
-var errExportCanceled = errors.New("导出已取消")
+var errExportCanceled = errors.New(i18n.T("导出已取消"))
 
 type reportExportRequest struct {
 	ticket        uint64
@@ -56,7 +57,7 @@ func (a *App) finishReportExport(request reportExportRequest, err error) {
 		a.report.ExportError = err.Error()
 		return
 	}
-	a.report.ExportMessage = "审计报告已导出"
+	a.report.ExportMessage = i18n.T("审计报告已导出")
 }
 
 func (a *App) exportReport(sharePackage bool) {
@@ -77,7 +78,7 @@ func (a *App) saveReportFormat(report audit.Report, name, format string) error {
 	}
 	filter := mygo.FileFilter{Name: label, Extensions: []string{strings.TrimPrefix(ext, ".")}}
 	path, err := mygo.Dialog.Save(mygo.SaveDialogOptions{
-		Parent: a.window, Title: "导出审计报告", DefaultPath: name + ext,
+		Parent: a.window, Title: i18n.T("导出审计报告"), DefaultPath: name + ext,
 		Filters: []mygo.FileFilter{filter}, CreateDirectories: true,
 	})
 	if err != nil || path == "" {
