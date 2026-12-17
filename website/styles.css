@@ -450,3 +450,20 @@ dialog::backdrop { background: #02100dd9; }
 @media (max-width: 369px) {
   .masthead nav { gap: 16px; }
 }
+
+/* nav a is a flex container, so its spans are blockified and a trailing space
+   in the catalog text ("Local & ", "Source ") would be dropped. Keep it. */
+.masthead nav .nav-lead { white-space: pre; }
+
+/* Just above the 760px breakpoint the desktop-size header leaves English
+   almost no room between the brand and the nav. Keep the compact header
+   sizing until the row is wide enough. */
+@media (min-width: 761px) and (max-width: 820px) {
+  .masthead .wrap { min-height: 66px; }
+  .masthead .brand { font-size: 20px; gap: 5px; }
+  .masthead .brand img { width: 34px; height: 34px; }
+  .masthead nav { gap: 16px; }
+  .masthead-end { gap: 16px; }
+  .masthead .lang { margin-left: 0; }
+  .masthead .lang button { min-width: 36px; padding: 0 8px; }
+}
