@@ -1,7 +1,6 @@
 package nativeui
 
 import (
-	"github.com/amlun/agentlens/internal/i18n"
 	"github.com/amlun/agentlens/internal/store"
 )
 
@@ -28,7 +27,7 @@ func (a *App) finishIndexMaintenance(ticket uint64, status store.Status, err err
 	a.indexBusy, a.loading = false, false
 	if err != nil {
 		a.errorText = err.Error()
-		a.analyticsError = i18n.T("索引维护未能完成，可以重新加载已保存的统计。")
+		a.analyticsError = "索引维护未能完成，可以重新加载已保存的统计。"
 		return false
 	}
 	a.status, a.errorText = &status, ""

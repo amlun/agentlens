@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/amlun/agentlens/internal/i18n"
 	"os"
 	"path/filepath"
 	"sync"
@@ -285,7 +284,7 @@ func attentionCandidates(path string, s model.Session, rules []guardrails.Rule, 
 			ev := guardrails.Evaluate(one, analyze.Digest{}, "running", destructiveRules)
 			for _, f := range ev.Findings {
 				if f.RuleID == guardrails.RuleDestructiveCommand {
-					add(e.TurnID, "destructive", e.ID, i18n.T("发现不可逆破坏命令，请核查"))
+					add(e.TurnID, "destructive", e.ID, "发现不可逆破坏命令，请核查")
 				}
 			}
 		}
@@ -310,7 +309,7 @@ func attentionCandidates(path string, s model.Session, rules []guardrails.Rule, 
 		// Cost is a session estimate, not invented per-Turn token accounting.
 		for i := len(s.Events) - 1; i >= 0; i-- {
 			if s.Events[i].TurnID == turn.ID {
-				add(turn.ID, "cost", s.Events[i].ID, fmt.Sprintf(i18n.T("单会话估算成本已达到预算 $%.2f，需要核查"), cost.BudgetUSD))
+				add(turn.ID, "cost", s.Events[i].ID, fmt.Sprintf("单会话估算成本已达到预算 $%.2f，需要核查", cost.BudgetUSD))
 				break
 			}
 		}
@@ -365,7 +364,7 @@ func attentionCandidates(path string, s model.Session, rules []guardrails.Rule, 
 			}
 		}
 		if reason != "" {
-			add(review.TurnID, "end", end.ID, i18n.T("任务结束：")+i18n.T(reason))
+			add(review.TurnID, "end", end.ID, "任务结束："+reason)
 			note := &out[len(out)-1]
 			if pureUnverified {
 				note.RuleID = guardrails.RuleUnverifiedChanges

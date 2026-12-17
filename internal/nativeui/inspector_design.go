@@ -81,7 +81,7 @@ func inspectorPill(c *ui.Context, key, label, glyph string, color ui.Color) ui.E
 func inspectorKeyValue(c *ui.Context, key, label, value string, ink ui.Color) {
 	p := designPalette(c)
 	if value == "" {
-		value = i18n.T("未记录")
+		value = i18n.T("not_recorded")
 	}
 	ui.Row(c.Key("kv-"+key)).FillWidth().MinWidth(0).Padding(7, inspectorCardPadding).Gap(10).AlignItems(ui.Center).Children(func() {
 		ui.Text(c, label).Shrink(0).SingleLine().FontSize(12).TextColor(p.Muted)

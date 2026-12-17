@@ -17,7 +17,7 @@ func readableTime(value string, now time.Time) string {
 	stamp, now = stamp.Local(), now.Local()
 	delta := now.Sub(stamp)
 	if delta > -time.Minute && delta < time.Minute {
-		return i18n.T("刚刚")
+		return i18n.T("just_now")
 	}
 	if delta >= time.Minute && delta < time.Hour {
 		return relativeWrite(value, now)
@@ -29,7 +29,7 @@ func readableTime(value string, now time.Time) string {
 	}
 	yy, ym, yd := now.AddDate(0, 0, -1).Date()
 	if sy == yy && sm == ym && sd == yd {
-		return i18n.T("昨天 ") + stamp.Format("15:04")
+		return i18n.T("yesterday_2") + stamp.Format("15:04")
 	}
 	if sy == ny {
 		return stamp.Format("01-02 15:04")
@@ -47,9 +47,9 @@ func monitorListTimestamp(value string) string {
 }
 
 func monitorListTimeTooltip(value, subject string) string {
-	subject = i18n.T(subject)
+	subject = i18n.Text(subject)
 	if parseTime(value).IsZero() {
-		return fmt.Sprintf(i18n.T("未记录%s时间。"), subject)
+		return fmt.Sprintf(i18n.T("no_recorded_s_time"), subject)
 	}
-	return fmt.Sprintf(i18n.T("记录的%s时间：%s（本地）\n原始记录：%s"), subject, monitorListTimestamp(value), value)
+	return fmt.Sprintf(i18n.T("recorded_s_time_s_local_original"), subject, monitorListTimestamp(value), value)
 }

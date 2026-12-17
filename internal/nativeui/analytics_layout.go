@@ -147,7 +147,7 @@ func auditDialog(c *ui.Context, key string, open *bool, width, height float32, c
 
 func (a *App) auditPageFooter(c *ui.Context) {
 	p := designPalette(c)
-	auditTextButton(c, "audit-page-command", i18n.T("搜索命令  ⌘K")).FillWidth().TextColor(p.Muted).FontSize(12).OnClick(func() {
+	auditTextButton(c, "audit-page-command", i18n.T("search_commands_k")).FillWidth().TextColor(p.Muted).FontSize(12).OnClick(func() {
 		a.mu.Lock()
 		a.commandOpen, a.commandQuery = true, ""
 		a.mu.Unlock()

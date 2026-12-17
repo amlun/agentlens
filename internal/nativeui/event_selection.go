@@ -61,7 +61,7 @@ func (a *App) finishEventDetails(path, id string, ticket uint64, detail bindings
 	}
 	a.eventDetailLoading = false
 	if err == nil && detail.ID != id {
-		err = fmt.Errorf("%s", i18n.T("读取的事件与当前选择不一致"))
+		err = fmt.Errorf("%s", i18n.T("loaded_events_do_not_match_the"))
 	}
 	if err != nil {
 		a.eventDetailError = err.Error()

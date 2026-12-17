@@ -1,7 +1,6 @@
 package nativeui
 
 import (
-	"github.com/amlun/agentlens/internal/i18n"
 	"sync"
 
 	"github.com/amlun/agentlens/internal/attention"
@@ -81,11 +80,11 @@ func (a *App) notificationPermissionChanged(status notificationPermissionStatus)
 	switch status {
 	case notificationPermissionAuthorized:
 		if err := observer.UpdatePreferences(func(p *attention.AttentionPreferences) { p.Denied = false }); err != nil {
-			a.setAttentionError(i18n.T("权限状态保存失败。"))
+			a.setAttentionError("权限状态保存失败。")
 		}
 	case notificationPermissionDenied:
 		if err := observer.MarkDenied(); err != nil {
-			a.setAttentionError(i18n.T("系统拒绝通知；权限状态保存失败。"))
+			a.setAttentionError("系统拒绝通知；权限状态保存失败。")
 		}
 	}
 }

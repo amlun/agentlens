@@ -15,14 +15,14 @@ import (
 func (a *App) renderInspectorOverview(c *ui.Context, session *bindings.SessionView) {
 	p := designPalette(c)
 	if session == nil {
-		ui.Text(c, i18n.T("选择会话查看总览")).FillWidth().Wrap().FontSize(13).TextColor(p.Muted)
+		ui.Text(c, i18n.T("select_a_session_for_the_overview")).FillWidth().Wrap().FontSize(13).TextColor(p.Muted)
 		return
 	}
 	identity := session.Summary.ID
 	if identity == "" {
 		identity = session.Summary.Path
 	}
-	panel := ui.Column(c.Key("inspector-overview-" + identity)).Label(i18n.T("会话总览")).FillWidth().MinWidth(0).Gap(10).Background(p.Sidebar)
+	panel := ui.Column(c.Key("inspector-overview-" + identity)).Label(i18n.T("session_overview")).FillWidth().MinWidth(0).Gap(10).Background(p.Sidebar)
 	panel.Children(func() {
 		inspectorCard(c, "task").Children(func() {
 			a.inspectorOverviewObjective(c, session)
@@ -31,7 +31,7 @@ func (a *App) renderInspectorOverview(c *ui.Context, session *bindings.SessionVi
 				a.inspectorSessionDirectory(c, session)
 			}
 		})
-		inspectorCaption(c, i18n.T("关键指标"), i18n.T("完整会话"))
+		inspectorCaption(c, i18n.T("key_metrics"), i18n.T("full_session"))
 		digest := session.Digest
 		inspectorCard(c, "metrics").Children(func() {
 			metrics := inspectorSummaryMetrics(session)
@@ -62,7 +62,7 @@ func (a *App) renderInspectorOverview(c *ui.Context, session *bindings.SessionVi
 				for _, count := range []struct {
 					label string
 					value int
-				}{{i18n.T("任务"), len(session.Turns)}, {i18n.T("工具"), digest.TotalTools}, {i18n.T("读文件"), digest.FilesRead}, {i18n.T("改文件"), digest.FilesModified}} {
+				}{{i18n.T("turn"), len(session.Turns)}, {i18n.T("tool_2"), digest.TotalTools}, {i18n.T("read_files"), digest.FilesRead}, {i18n.T("edit_files"), digest.FilesModified}} {
 					ui.Column(c.Key("overview-count-" + count.label)).Label(fmt.Sprintf("%s %d", count.label, count.value)).Grow(1).MinWidth(0).Gap(2).AlignItems(ui.Center).Children(func() {
 						ui.Textf(c, "%d", count.value).SingleLine().Font(workbenchMonoFont).FontSize(15).Bold().TextColor(p.Text)
 						ui.Text(c, count.label).SingleLine().FontSize(11).TextColor(p.Muted)
@@ -70,26 +70,26 @@ func (a *App) renderInspectorOverview(c *ui.Context, session *bindings.SessionVi
 				}
 			})
 		})
-		inspectorCaption(c, i18n.T("检查结论"), "")
+		inspectorCaption(c, i18n.T("review_conclusion"), "")
 		inspectorCard(c, "checks").Children(func() { a.inspectorOverviewChecks(c, session) })
-		inspectorCaption(c, i18n.T("明细"), "")
+		inspectorCaption(c, i18n.T("details"), "")
 		inspectorCard(c, "details").Children(func() {
-			inspectorDisclosureRow(c, "usage", "chart", i18n.T("用量与口径"), inspectorUsageNote(session), p.Muted, func() { inspectorOverviewUsage(c, session) })
+			inspectorDisclosureRow(c, "usage", "chart", i18n.T("usage_basis"), inspectorUsageNote(session), p.Muted, func() { inspectorOverviewUsage(c, session) })
 			inspectorCardDivider(c)
-			inspectorDisclosureRow(c, "phases", "layers", i18n.T("执行分布"), fmt.Sprintf(i18n.T("%d 次调用"), digest.TotalTools), p.Muted, func() {
+			inspectorDisclosureRow(c, "phases", "layers", i18n.T("execution_mix"), fmt.Sprintf(i18n.T("d_calls"), digest.TotalTools), p.Muted, func() {
 				inspectorOverviewPhases(c, digest.Phases, func(filter string) { a.mu.Lock(); a.timelineFilter, a.timelinePaused = filter, true; a.mu.Unlock() })
 			})
 			inspectorCardDivider(c)
-			inspectorDisclosureRow(c, "files", "files", i18n.T("文件影响"), fmt.Sprintf(i18n.T("%d 个文件"), len(digest.Files)), p.Muted, func() { a.inspectorOverviewFiles(c, session) })
+			inspectorDisclosureRow(c, "files", "files", i18n.T("file_impact"), fmt.Sprintf(i18n.T("d_files"), len(digest.Files)), p.Muted, func() { a.inspectorOverviewFiles(c, session) })
 			inspectorCardDivider(c)
-			inspectorDisclosureRow(c, "turns", "overview", i18n.T("任务记录"), fmt.Sprintf(i18n.T("%d 任务"), len(session.Turns)), p.Muted, func() { a.inspectorOverviewTurns(c, session) })
+			inspectorDisclosureRow(c, "turns", "overview", i18n.T("turn_record"), fmt.Sprintf(i18n.T("d_turns"), len(session.Turns)), p.Muted, func() { a.inspectorOverviewTurns(c, session) })
 		})
 	})
 }
 
 func inspectorUsageNote(session *bindings.SessionView) string {
 	if session.Risk.Cost.PricingNote != "" || session.Risk.Cost.TotalUSD != 0 {
-		return fmt.Sprintf(i18n.T("约 $%.3f"), session.Risk.Cost.TotalUSD)
+		return fmt.Sprintf(i18n.T("about_3f"), session.Risk.Cost.TotalUSD)
 	}
 	return ""
 }
@@ -144,19 +144,19 @@ func (a *App) inspectorOverviewObjective(c *ui.Context, session *bindings.Sessio
 	box.Children(func() {
 		ui.Row(c).FillWidth().MinWidth(0).Gap(8).AlignItems(ui.Center).Children(func() {
 			_, color := monitorStatusAppearance(c.Theme(), session.Summary.Activity)
-			inspectorPill(c, "overview-lifecycle", strings.TrimSuffix(activityLabel(session.Summary.Activity), i18n.T(" · 日志状态")), "", color).Label(i18n.T("生命周期 · ") + activityLabel(session.Summary.Activity)).Tooltip(session.Summary.Evidence)
+			inspectorPill(c, "overview-lifecycle", strings.TrimSuffix(activityLabel(session.Summary.Activity), i18n.T("log_status")), "", color).Label(i18n.T("lifecycle_2") + activityLabel(session.Summary.Activity)).Tooltip(session.Summary.Evidence)
 			meta := session.Summary.Agent
 			if len(session.Turns) > 0 && session.Turns[len(session.Turns)-1].Model != "" {
 				meta = strings.TrimPrefix(meta+" · "+session.Turns[len(session.Turns)-1].Model, " · ")
 			}
 			ui.Text(c, meta).Grow(1).MinWidth(0).SingleLine().FontSize(11).TextColor(p.Muted)
 			if strings.TrimSpace(objective) != "" {
-				monitorIconButton(c.Key("overview-copy-objective"), i18n.T("复制任务目标"), monitorCopy).Size(24, 24).Padding(5).Radius(6).OnClick(func() { c.WriteClipboard(objective); c.Toast(i18n.T("已复制任务目标原文")) })
+				monitorIconButton(c.Key("overview-copy-objective"), i18n.T("copy_turn_goal"), monitorCopy).Size(24, 24).Padding(5).Radius(6).OnClick(func() { c.WriteClipboard(objective); c.Toast(i18n.T("copied_turn_goal_source_text")) })
 			}
 		})
-		ui.Text(c, i18n.T("任务目标")).SingleLine().FontSize(11).TextColor(p.Muted)
+		ui.Text(c, i18n.T("turn_goal")).SingleLine().FontSize(11).TextColor(p.Muted)
 		if strings.TrimSpace(objective) == "" {
-			ui.Text(c, i18n.T("未记录初始用户请求")).FillWidth().Wrap().FontSize(13).TextColor(p.Muted)
+			ui.Text(c, i18n.T("no_initial_user_request_recorded")).FillWidth().Wrap().FontSize(13).TextColor(p.Muted)
 		} else {
 			preview := strings.Join(strings.Fields(objective), " ")
 			shown := clip(preview, 160)
@@ -165,9 +165,9 @@ func (a *App) inspectorOverviewObjective(c *ui.Context, session *bindings.Sessio
 			}
 			ui.Text(c, shown).FillWidth().Wrap().PreserveSpaces().FontWeight(600).FontSize(14).LineHeight(1.5).TextColor(p.Text)
 			if len([]rune(preview)) > 160 {
-				label := i18n.T("展开任务目标")
+				label := i18n.T("expand_turn_goal")
 				if *open {
-					label = i18n.T("收起任务目标")
+					label = i18n.T("collapse_turn_goal")
 				}
 				monitorQuietButton(c.Key("overview-objective-toggle"), label).Padding(2, 0).Radius(4).TextColor(p.Accent).OnClick(func() { *open = !*open })
 			}
@@ -180,15 +180,15 @@ func (a *App) inspectorOverviewObjective(c *ui.Context, session *bindings.Sessio
 func inspectorOverviewVerificationState(digest bindings.SessionDigest) string {
 	switch {
 	case digest.MutatedAfterVerify:
-		return i18n.T("变更后未验证 · 通过验证后仍有改动")
+		return i18n.T("unverified_after_changes_more_changes_after")
 	case digest.FilesModified > 0 && digest.VerifyRuns == 0:
-		return i18n.T("改动未验证 · 未记录验证调用")
+		return i18n.T("changes_unverified_no_verification_calls_recorded")
 	case digest.FilesModified > 0 && digest.VerifyPassed == 0:
-		return i18n.T("改动未见通过验证")
+		return i18n.T("changes_have_no_passing_verification")
 	case digest.FilesModified > 0:
-		return i18n.T("未见验证通过后新增变更")
+		return i18n.T("no_new_changes_after_a_passing")
 	default:
-		return i18n.T("未记录文件变更")
+		return i18n.T("no_file_changes_recorded")
 	}
 }
 
@@ -205,7 +205,7 @@ func (a *App) inspectorOverviewChecks(c *ui.Context, session *bindings.SessionVi
 		}
 		inspectorCheckRow(c, "verify", verifyGlyph, inspectorStateColor(c, verifyState), inspectorOverviewVerificationState(digest), "")
 		inspectorCardDivider(c)
-		failures := fmt.Sprintf(i18n.T("未恢复失败 %d · 已恢复失败 %d"), digest.UnresolvedFailures, digest.ResolvedFailures)
+		failures := fmt.Sprintf(i18n.T("unresolved_failures_d_recovered_failures_d"), digest.UnresolvedFailures, digest.ResolvedFailures)
 		failureState, failureGlyph := "succeeded", "check"
 		if digest.UnresolvedFailures > 0 {
 			failureState, failureGlyph = "failed", "stop"
@@ -217,11 +217,11 @@ func (a *App) inspectorOverviewChecks(c *ui.Context, session *bindings.SessionVi
 		}
 		if session.Coverage.Records > 0 || session.Coverage.Unknown > 0 || len(session.Warnings) > 0 || session.Summary.IndexStatus == "partial" || session.Summary.IndexStatus == "failed" {
 			inspectorCardDivider(c)
-			label, glyph, color := fmt.Sprintf(i18n.T("日志解析 · 扫描 %d 条记录"), session.Coverage.Records), "info", p.Muted
+			label, glyph, color := fmt.Sprintf(i18n.T("log_parsing_scanned_d_records"), session.Coverage.Records), "info", p.Muted
 			if session.Summary.IndexStatus == "partial" || session.Summary.IndexStatus == "failed" {
-				label, glyph, color = i18n.T("部分解析 · 统计仅覆盖已识别的会话证据"), "warning", inspectorStateColor(c, "pending")
+				label, glyph, color = i18n.T("partial_parse_stats_cover_only_recognized"), "warning", inspectorStateColor(c, "pending")
 			} else if session.Coverage.Unknown > 0 {
-				label = fmt.Sprintf(i18n.T("日志解析 · %d 个未识别项"), session.Coverage.Unknown)
+				label = fmt.Sprintf(i18n.T("log_parsing_d_unrecognized_items"), session.Coverage.Unknown)
 			}
 			inspectorDisclosureRow(c, "coverage", glyph, label, "", color, func() { inspectorParsingCoverage(c, session) })
 		}
@@ -243,31 +243,31 @@ func inspectorOverviewUsage(c *ui.Context, session *bindings.SessionView) {
 	p := designPalette(c)
 	usage := session.Usage
 	if !inspectorUsageKnown(usage) {
-		ui.Text(c, i18n.T("用量未记录 · Token 与估算费用均为 —")).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+		ui.Text(c, i18n.T("usage_not_recorded_tokens_and_estimated")).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 		return
 	}
-	ui.Textf(c, i18n.T("输入 %d · 输出 %d"), usage.Input, usage.Output).FillWidth().Wrap().FontSize(13).TextColor(p.Text)
+	ui.Textf(c, i18n.T("input_d_output_d"), usage.Input, usage.Output).FillWidth().Wrap().FontSize(13).TextColor(p.Text)
 	if total := usage.Input + usage.Output; total > 0 {
-		ui.Textf(c, i18n.T("输入 %.0f%% · 输出 %.0f%%"), 100*float64(usage.Input)/float64(total), 100*float64(usage.Output)/float64(total)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+		ui.Textf(c, i18n.T("input_0f_output_0f"), 100*float64(usage.Input)/float64(total), 100*float64(usage.Output)/float64(total)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 	}
-	cache := fmt.Sprintf(i18n.T("缓存输入 %d · 已含在输入中，不重复计入 Token"), usage.CachedInput)
+	cache := fmt.Sprintf(i18n.T("cache_input_d_already_included_in"), usage.CachedInput)
 	ui.Text(c, cache).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 	if usage.Input > 0 {
-		ui.Textf(c, i18n.T("缓存 / 输入 %.0f%%"), 100*float64(usage.CachedInput)/float64(usage.Input)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+		ui.Textf(c, i18n.T("cache_input_0f"), 100*float64(usage.CachedInput)/float64(usage.Input)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 	} else {
-		ui.Text(c, i18n.T("缓存 / 输入 — · 无输入分母")).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+		ui.Text(c, i18n.T("cache_input_no_input_denominator")).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 	}
 	if usage.CacheWrite != 0 || usage.Reasoning != 0 {
-		ui.Textf(c, i18n.T("缓存写入 %d · 推理 %d · 不额外叠加到 Token 总量"), usage.CacheWrite, usage.Reasoning).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+		ui.Textf(c, i18n.T("cache_write_d_reasoning_d_not"), usage.CacheWrite, usage.Reasoning).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 	}
 	if usage.Basis != "" {
-		ui.Text(c, i18n.T("用量依据 · ")+usage.Basis).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+		ui.Text(c, i18n.T("usage_basis_2")+usage.Basis).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 	}
 	cost := "—"
 	if session.Risk.Cost.PricingNote != "" || session.Risk.Cost.TotalUSD != 0 {
 		cost = fmt.Sprintf("$%.4f", session.Risk.Cost.TotalUSD)
 	}
-	ui.Text(c, i18n.T("估算费用 ")+cost).FillWidth().Wrap().FontSize(13).TextColor(p.Text)
+	ui.Text(c, i18n.T("estimated_cost_3")+cost).FillWidth().Wrap().FontSize(13).TextColor(p.Text)
 	if session.Risk.Cost.PricingNote != "" {
 		ui.Text(c, session.Risk.Cost.PricingNote).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 	}
@@ -276,37 +276,37 @@ func inspectorOverviewUsage(c *ui.Context, session *bindings.SessionView) {
 func inspectorOverviewPhases(c *ui.Context, phases bindings.PhaseCounts, selectPhase ...func(string)) {
 	p := designPalette(c)
 	if phases.Explore+phases.Mutate+phases.Verify+phases.Git+phases.Other == 0 {
-		ui.Text(c, i18n.T("未记录调用分类")).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+		ui.Text(c, i18n.T("no_call_category_recorded")).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 		return
 	}
 	for _, phase := range []struct {
 		label, semantic, filter string
 		count                   int
-	}{{i18n.T("探索"), "file-read", "command", phases.Explore}, {i18n.T("变更"), "file-write", "file", phases.Mutate}, {i18n.T("验证"), "verify", "command", phases.Verify}, {"Git", "git", "command", phases.Git}, {i18n.T("其他"), "unknown", "all", phases.Other}} {
+	}{{i18n.T("explore"), "file-read", "command", phases.Explore}, {i18n.T("changes"), "file-write", "file", phases.Mutate}, {i18n.T("verification"), "verify", "command", phases.Verify}, {"Git", "git", "command", phases.Git}, {i18n.T("other"), "unknown", "all", phases.Other}} {
 		var row ui.Element
 		if len(selectPhase) > 0 {
-			row = monitorQuietButton(c.Key("overview-phase-filter-"+phase.label), "").Label(fmt.Sprintf("%s %d", phase.label, phase.count)).Row().FillWidth().MinWidth(0).Padding(3, 0).Radius(3).Tooltip(i18n.T("按分类筛选已载入事件")).OnClick(func() { selectPhase[0](phase.filter) })
+			row = monitorQuietButton(c.Key("overview-phase-filter-"+phase.label), "").Label(fmt.Sprintf("%s %d", phase.label, phase.count)).Row().FillWidth().MinWidth(0).Padding(3, 0).Radius(3).Tooltip(i18n.T("filter_loaded_events_by_category")).OnClick(func() { selectPhase[0](phase.filter) })
 		} else {
 			row = ui.Row(c.Key("overview-phase-" + phase.label)).FillWidth().MinWidth(0)
 		}
 		row.Gap(8).AlignItems(ui.Center).Children(func() {
 			ui.Box(c).Size(3, 12).Background(designSemanticColor(c, phase.semantic))
 			ui.Text(c, phase.label).Grow(1).FontSize(11).TextColor(p.Muted)
-			ui.Textf(c, i18n.T("%d 次"), phase.count).Font(workbenchMonoFont).FontSize(13).TextColor(p.Text)
+			ui.Textf(c, i18n.T("d_times"), phase.count).Font(workbenchMonoFont).FontSize(13).TextColor(p.Text)
 		})
 	}
-	ui.Text(c, i18n.T("按命令与工具名分类")).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+	ui.Text(c, i18n.T("grouped_by_command_and_tool_name")).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 }
 
 func (a *App) inspectorOverviewFiles(c *ui.Context, session *bindings.SessionView) {
 	p := designPalette(c)
 	if len(session.Digest.Files) == 0 {
-		ui.Text(c, i18n.T("未列出文件触碰证据")).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+		ui.Text(c, i18n.T("file_touch_evidence_not_listed")).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 	}
 	for index, file := range session.Digest.Files {
 		ui.Column(c.Key(fmt.Sprintf("overview-file-%d", index))).FillWidth().MinWidth(0).Gap(5).Children(func() {
 			if file.LastEventID != "" {
-				monitorQuietButton(c.Key("overview-file-jump-"+file.LastEventID), "").Label(i18n.T("定位文件证据 · ")+file.Path).FillWidth().MinWidth(0).Padding(2, 0).Radius(3).OnClick(func() { a.jumpToEvent(file.LastEventID) }).Children(func() {
+				monitorQuietButton(c.Key("overview-file-jump-"+file.LastEventID), "").Label(i18n.T("locate_file_evidence")+file.Path).FillWidth().MinWidth(0).Padding(2, 0).Radius(3).OnClick(func() { a.jumpToEvent(file.LastEventID) }).Children(func() {
 					ui.Row(c).FillWidth().MinWidth(0).Gap(6).AlignItems(ui.Center).Children(func() {
 						ui.Text(c, file.Path).Grow(1).MinWidth(0).Wrap().Font(workbenchMonoFont).FontSize(11).TextColor(p.Text)
 						ui.Icon(c, monitorTarget).Size(12, 12).Shrink(0).TextColor(p.Accent)
@@ -315,9 +315,9 @@ func (a *App) inspectorOverviewFiles(c *ui.Context, session *bindings.SessionVie
 			} else {
 				ui.Text(c, file.Path).FillWidth().Wrap().Font(workbenchMonoFont).FontSize(11).TextColor(p.Text)
 			}
-			counts := fmt.Sprintf(i18n.T("读 %d · 写 %d · 删 %d"), file.Reads, file.Writes, file.Deletes)
+			counts := fmt.Sprintf(i18n.T("read_d_write_d_delete_d"), file.Reads, file.Writes, file.Deletes)
 			if file.Unknowns > 0 {
-				counts += fmt.Sprintf(i18n.T(" · 方向未知 %d"), file.Unknowns)
+				counts += fmt.Sprintf(i18n.T("direction_unknown_d"), file.Unknowns)
 			}
 			ui.Text(c, counts).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 			if index < len(session.Digest.Files)-1 {
@@ -325,9 +325,9 @@ func (a *App) inspectorOverviewFiles(c *ui.Context, session *bindings.SessionVie
 			}
 		})
 	}
-	ui.Text(c, i18n.T("日志中的读写操作次数")).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+	ui.Text(c, i18n.T("read_write_operation_counts_in_the")).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 	if session.Digest.FilesTruncated {
-		ui.Text(c, i18n.T("文件明细已截断；读 / 改文件计数仍来自完整会话")).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+		ui.Text(c, i18n.T("file_details_truncated_read_change_counts")).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 	}
 }
 
@@ -340,7 +340,7 @@ func (a *App) inspectorOverviewTurns(c *ui.Context, session *bindings.SessionVie
 	}
 	a.mu.RUnlock()
 	if len(session.Turns) == 0 {
-		ui.Text(c, i18n.T("未记录任务")).FontSize(11).TextColor(p.Muted)
+		ui.Text(c, i18n.T("no_turn_recorded")).FontSize(11).TextColor(p.Muted)
 	}
 	for index, turn := range session.Turns {
 		ui.Column(c.Key("overview-turn-"+turn.ID)).FillWidth().MinWidth(0).Gap(5).Padding(4, 0).Children(func() {
@@ -348,24 +348,24 @@ func (a *App) inspectorOverviewTurns(c *ui.Context, session *bindings.SessionVie
 			if activeTurn != "" && activeTurn == turn.ID {
 				ink = p.Accent
 			}
-			ui.Textf(c, i18n.T("T%d · %s · %d 工具"), index+1, activityLabel(turn.Status), turn.Tools).FillWidth().Wrap().FontSize(13).TextColor(ink)
+			ui.Textf(c, i18n.T("t_d_s_d_tools"), index+1, activityLabel(turn.Status), turn.Tools).FillWidth().Wrap().FontSize(13).TextColor(ink)
 			if turn.Objective != "" {
 				ui.Text(c, turn.Objective).FillWidth().Wrap().PreserveSpaces().FontSize(13).TextColor(p.Text)
 			}
 			if turn.Failed > 0 {
-				ui.Textf(c, i18n.T("本任务失败记录 %d · 恢复状态见会话诊断"), turn.Failed).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+				ui.Textf(c, i18n.T("this_turn_has_d_failure_records"), turn.Failed).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 			}
 			if turn.Model != "" {
-				ui.Text(c, i18n.T("模型 · ")+turn.Model).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+				ui.Text(c, i18n.T("model_2")+turn.Model).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 			}
 			if turn.StartedAt != "" {
-				ui.Text(c, i18n.T("开始 · ")+monitorListTimestamp(turn.StartedAt)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted).Tooltip(monitorListTimeTooltip(turn.StartedAt, i18n.T("任务开始")))
+				ui.Text(c, i18n.T("started")+monitorListTimestamp(turn.StartedAt)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted).Tooltip(monitorListTimeTooltip(turn.StartedAt, i18n.T("turn_started")))
 			}
 			if turn.EndedAt != "" {
-				ui.Text(c, i18n.T("结束 · ")+monitorListTimestamp(turn.EndedAt)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted).Tooltip(monitorListTimeTooltip(turn.EndedAt, i18n.T("任务结束")))
+				ui.Text(c, i18n.T("ended_2")+monitorListTimestamp(turn.EndedAt)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted).Tooltip(monitorListTimeTooltip(turn.EndedAt, i18n.T("turn_ended")))
 			}
 			if turn.ID != "" {
-				monitorQuietButton(c.Key("overview-turn-jump-"+turn.ID), fmt.Sprintf(i18n.T("定位任务 T%d"), index+1)).Padding(2, 0).Radius(3).TextColor(p.Accent).OnClick(func() { a.jumpToTurn(turn.ID) })
+				monitorQuietButton(c.Key("overview-turn-jump-"+turn.ID), fmt.Sprintf(i18n.T("locate_turn_t_d"), index+1)).Padding(2, 0).Radius(3).TextColor(p.Accent).OnClick(func() { a.jumpToTurn(turn.ID) })
 			}
 			if index < len(session.Turns)-1 {
 				inspectorOverviewRule(c)
@@ -378,24 +378,24 @@ func (a *App) inspectorOverviewFailures(c *ui.Context, session *bindings.Session
 	p := designPalette(c)
 	for index, failure := range session.Digest.Failures {
 		ui.Column(c.Key(fmt.Sprintf("overview-failure-%d", index))).FillWidth().MinWidth(0).Gap(6).Children(func() {
-			state := i18n.T("未恢复 · 未观察到后续通过")
+			state := i18n.T("unresolved_no_later_pass_observed")
 			if failure.Resolved {
-				state = i18n.T("已恢复 · 后续有通过证据")
+				state = i18n.T("recovered_later_pass_evidence")
 			}
 			ui.Text(c, state).FillWidth().Wrap().FontSize(13).TextColor(p.Text)
 			if failure.Command != "" {
-				ui.Column(c).FillWidth().MinWidth(0).Padding(6).Background(p.Canvas).Radius(3).Children(func() { a.inspectorCodeEvidence(c, i18n.T("失败命令"), failure.Command) })
+				ui.Column(c).FillWidth().MinWidth(0).Padding(6).Background(p.Canvas).Radius(3).Children(func() { a.inspectorCodeEvidence(c, i18n.T("failed_command"), failure.Command) })
 			} else if failure.ToolName != "" {
 				ui.Text(c, failure.ToolName).FillWidth().Wrap().Font(workbenchMonoFont).FontSize(11).TextColor(p.Muted)
 			}
 			if failure.Evidence != "" {
-				a.inspectorCodeEvidence(c, i18n.T("失败证据"), failure.Evidence)
+				a.inspectorCodeEvidence(c, i18n.T("failure_evidence"), failure.Evidence)
 			}
 			if failure.EventID != "" {
-				monitorQuietButton(c.Key("overview-failure-jump-"+failure.EventID), fmt.Sprintf(i18n.T("定位失败证据 · 第 %d 行"), failure.Line)).Padding(2, 0).Radius(3).TextColor(p.Accent).OnClick(func() { a.jumpToEvent(failure.EventID) })
+				monitorQuietButton(c.Key("overview-failure-jump-"+failure.EventID), fmt.Sprintf(i18n.T("locate_failure_evidence_line_d"), failure.Line)).Padding(2, 0).Radius(3).TextColor(p.Accent).OnClick(func() { a.jumpToEvent(failure.EventID) })
 			}
 			if failure.Resolved && failure.ResolvedByEventID != "" {
-				monitorQuietButton(c.Key("overview-recovery-jump-"+failure.EventID), fmt.Sprintf(i18n.T("定位恢复证据 · 第 %d 行"), failure.ResolvedLine)).Padding(2, 0).Radius(3).TextColor(p.Accent).OnClick(func() { a.jumpToEvent(failure.ResolvedByEventID) })
+				monitorQuietButton(c.Key("overview-recovery-jump-"+failure.EventID), fmt.Sprintf(i18n.T("locate_recovery_evidence_line_d"), failure.ResolvedLine)).Padding(2, 0).Radius(3).TextColor(p.Accent).OnClick(func() { a.jumpToEvent(failure.ResolvedByEventID) })
 			}
 			if index < len(session.Digest.Failures)-1 {
 				inspectorOverviewRule(c)
@@ -403,9 +403,9 @@ func (a *App) inspectorOverviewFailures(c *ui.Context, session *bindings.Session
 		})
 	}
 	if len(session.Digest.Failures) == 0 {
-		ui.Text(c, i18n.T("未列出失败明细")).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+		ui.Text(c, i18n.T("failure_details_not_listed")).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 	}
 	if session.Digest.FailuresTruncated {
-		ui.Text(c, i18n.T("失败明细已截断；未恢复 / 已恢复计数仍来自完整会话")).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+		ui.Text(c, i18n.T("failure_details_truncated_unresolved_recovered_counts")).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 	}
 }

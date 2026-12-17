@@ -6,7 +6,7 @@ import (
 	"sync/atomic"
 )
 
-// Lang is the UI language for user-visible text.
+// Lang is a catalog language tag, for example "zh" or "en".
 type Lang string
 
 const (
@@ -16,40 +16,54 @@ const (
 
 var current atomic.Value // Lang
 
-func init() {
-	current.Store(Chinese)
-}
-
 // Current returns the active UI language.
 func Current() Lang {
-	if v, ok := current.Load().(Lang); ok {
+	if v, ok := current.Load().(Lang); ok && v != "" {
 		return v
 	}
-	return Chinese
+	return fallbackLanguage
 }
 
-// Set forces the UI language. Tests use this; production calls Init.
+// Set selects the UI language. A tag without a catalog falls back to English.
+// Production code uses Init or UsePreferred; tests use Set to pin a language.
 func Set(lang Lang) {
-	if lang != English {
-		lang = Chinese
+	load()
+	if tag, ok := matchCatalog(reg, string(lang)); ok {
+		current.Store(Lang(tag))
+		return
 	}
-	current.Store(lang)
+	current.Store(Lang(fallbackLanguage))
 }
 
-// Init chooses the UI language from the process environment.
-// English is used only when the preferred language is English; otherwise Chinese
-// stays the default so the existing Chinese experience is unchanged.
+// Resolve returns the catalog language for a list of preferred languages,
+// most preferred first. The first preference that has a catalog wins. If
+// none has a catalog, or the list is empty, the result is English.
+func Resolve(prefs []string) Lang {
+	r := load()
+	for _, p := range prefs {
+		if tag, ok := matchCatalog(r, p); ok {
+			return Lang(tag)
+		}
+	}
+	if _, ok := r.catalogs[fallbackLanguage]; ok {
+		return fallbackLanguage
+	}
+	return sourceLanguage
+}
+
+// UsePreferred selects the language from the user's preferred languages.
+func UsePreferred(prefs []string) {
+	current.Store(Resolve(prefs))
+}
+
+// Init chooses the UI language from the user's preferred languages in the
+// environment. The app replaces this with the system languages MyGo reports.
 func Init() {
-	Set(detect(envPrefs()))
+	UsePreferred(envPrefs())
 }
 
 func envPrefs() []string {
 	var prefs []string
-	for _, key := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
-		if v := strings.TrimSpace(os.Getenv(key)); v != "" {
-			prefs = append(prefs, v)
-		}
-	}
 	if v := strings.TrimSpace(os.Getenv("LANGUAGE")); v != "" {
 		for _, part := range strings.Split(v, ":") {
 			if part = strings.TrimSpace(part); part != "" {
@@ -57,23 +71,12 @@ func envPrefs() []string {
 			}
 		}
 	}
-	return prefs
-}
-
-func detect(prefs []string) Lang {
-	for _, raw := range prefs {
-		tag := normalizeTag(raw)
-		if tag == "" || tag == "c" || tag == "posix" {
-			continue
-		}
-		if strings.HasPrefix(tag, "en") {
-			return English
-		}
-		if strings.HasPrefix(tag, "zh") {
-			return Chinese
+	for _, key := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
+		if v := strings.TrimSpace(os.Getenv(key)); v != "" {
+			prefs = append(prefs, v)
 		}
 	}
-	return Chinese
+	return prefs
 }
 
 func normalizeTag(v string) string {

@@ -20,7 +20,7 @@
 
 AgentLens is a macOS session viewer built with Go and [MyGo](https://github.com/egoist/mygo) for Codex, Claude Code, and Cursor sessions. Requires macOS 13 or later.
 
-By default it reads `~/.codex/sessions`, `~/.claude/projects`, and `~/.cursor/projects`. The Claude Code directory can be set with `CLAUDE_CONFIG_DIR`. Cursor logs only contain tool requests, so execution results show as unknown; see [log formats](docs/log-formats.md) (Chinese).
+By default it reads `~/.codex/sessions`, `~/.claude/projects`, and `~/.cursor/projects`. The Claude Code directory can be set with `CLAUDE_CONFIG_DIR`. Cursor logs only contain tool requests, so execution results show as unknown; see [log formats](docs/log-formats.en.md).
 
 <p align="center"><img src="website/assets/monitor-light.png" alt="AgentLens light theme, sample data"></p>
 
@@ -56,7 +56,7 @@ make build        # write .work/bin/agentlens
 make release      # Apple Silicon and Intel ZIPs under build/
 ```
 
-Local `make release` produces ad-hoc signed ZIPs. Signing and notarization for formal releases are in the [release guide](.github/RELEASING.md) (Chinese). Website deploy notes are in [website/README.md](website/README.md) (Chinese).
+Local `make release` produces ad-hoc signed ZIPs. Signing and notarization for formal releases are in the [release guide](.github/RELEASING.en.md). Website deploy notes are in [website/README.md](website/README.md) (Chinese).
 
 ## Continuous integration and releases
 
@@ -64,6 +64,7 @@ Local `make release` produces ad-hoc signed ZIPs. Signing and notarization for f
 | --- | --- |
 | [CI](.github/workflows/main-macos.yml) | Tests and checks on pull requests and `main` |
 | [Release](.github/workflows/release.yml) | Tagged releases: DMG, update feed, checksums |
+| [Website](.github/workflows/website.yml) | Checks the static pages when `website/` changes. The website is deployed by Vercel. |
 
 ## Privacy
 

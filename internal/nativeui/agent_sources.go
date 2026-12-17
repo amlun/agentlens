@@ -45,7 +45,7 @@ func (a *App) browseAgentSessions(source string) {
 }
 
 func (a *App) sessionSourcePicker(c *ui.Context, selected string) {
-	value := i18n.T("全部来源")
+	value := i18n.T("all_sources")
 	options := []string{value}
 	ids := map[string]string{value: ""}
 	for _, source := range bindings.AgentSources() {
@@ -58,7 +58,7 @@ func (a *App) sessionSourcePicker(c *ui.Context, selected string) {
 			value = source.Label
 		}
 	}
-	if ui.Select(c.Key("session-source"), &value, options).Label(i18n.T("选择日志来源")).FillWidth().MinWidth(0).Height(28).FontSize(12).Changed() {
+	if ui.Select(c.Key("session-source"), &value, options).Label(i18n.T("choose_log_sources")).FillWidth().MinWidth(0).Height(28).FontSize(12).Changed() {
 		a.setSessionSource(ids[value])
 	}
 }
@@ -75,7 +75,7 @@ func (a *App) renderAgentSources(c *ui.Context) {
 			ready++
 		}
 	}
-	auditSection(c, "agent-sources", i18n.T("日志来源"), fmt.Sprintf(i18n.T("%d 个已接入"), ready), func() {
+	auditSection(c, "agent-sources", i18n.T("log_sources"), fmt.Sprintf(i18n.T("d_connected"), ready), func() {
 		shown := 0
 		for _, source := range sources {
 			if !source.Ready {
@@ -85,19 +85,19 @@ func (a *App) renderAgentSources(c *ui.Context) {
 				inspectorCardDivider(c)
 			}
 			shown++
-			note := i18n.T("已接入")
+			note := i18n.T("connected")
 			if selected == source.ID {
-				note = i18n.T("已接入 · 当前筛选")
+				note = i18n.T("connected_current_filter")
 			}
 			auditRow(c, "source-"+source.ID, "terminal", source.Label, note, p.Accent, false, func() {
-				auditTextButton(c, "browse-source-"+source.ID, i18n.T("查看会话")).Label(i18n.T("查看 ") + source.Label + i18n.T(" 会话")).OnClick(func() { a.browseAgentSessions(source.ID) })
+				auditTextButton(c, "browse-source-"+source.ID, i18n.T("view_session")).Label(i18n.T("view") + source.Label + i18n.T("sessions")).OnClick(func() { a.browseAgentSessions(source.ID) })
 			})
 		}
 		inspectorCardDivider(c)
 		more := ui.Column(c.Key("more-agent-sources")).FillWidth().MinWidth(0).Padding(10, 16)
 		open := ui.Local(more, "open", func() bool { return false })
 		more.Children(func() {
-			ui.Collapsible(c, i18n.T("更多来源"), open, func() {
+			ui.Collapsible(c, i18n.T("more_sources"), open, func() {
 				ui.Column(c).FillWidth().MinWidth(0).Gap(9).Padding(10, 0, 0).Children(func() {
 					for _, source := range sources {
 						if source.Ready {
@@ -105,7 +105,7 @@ func (a *App) renderAgentSources(c *ui.Context) {
 						}
 						ui.Row(c.Key("source-" + source.ID)).FillWidth().MinWidth(0).Gap(8).Children(func() {
 							ui.Text(c, source.Label).Grow(1).MinWidth(0).SingleLine().FontSize(12).TextColor(p.Muted)
-							ui.Text(c, i18n.T("未接入")).Shrink(0).FontSize(11).TextColor(p.Muted)
+							ui.Text(c, i18n.T("not_connected")).Shrink(0).FontSize(11).TextColor(p.Muted)
 						})
 					}
 				})

@@ -521,7 +521,7 @@ func (a *App) saveRule(rule guardrails.Rule) {
 			}
 			a.rules = rules
 			a.errorText = ""
-			a.ruleError = i18n.T("规则已保存到本机；历史统计会随索引更新。")
+			a.ruleError = "规则已保存到本机；历史统计会随索引更新。"
 		})
 	}()
 }
@@ -529,8 +529,8 @@ func (a *App) saveRule(rule guardrails.Rule) {
 func (a *App) deleteRule(id string) {
 	go func() {
 		result, err := mygo.Dialog.Message(mygo.MessageOptions{
-			Parent: a.window, Type: mygo.MessageQuestion, Title: i18n.T("删除自定义规则"),
-			Message: i18n.T("确定删除这条审查规则吗？"), Buttons: []string{i18n.T("取消"), i18n.T("删除")},
+			Parent: a.window, Type: mygo.MessageQuestion, Title: i18n.T("delete_custom_rule"),
+			Message: i18n.T("delete_this_review_rule"), Buttons: []string{i18n.T("cancel"), i18n.T("delete_3")},
 			CancelButton: 0, DestructiveButtons: []int{1},
 		})
 		if err != nil || result.Button != 1 {
@@ -553,8 +553,8 @@ func (a *App) deleteRule(id string) {
 func (a *App) resetRules() {
 	go func() {
 		result, err := mygo.Dialog.Message(mygo.MessageOptions{
-			Parent: a.window, Type: mygo.MessageQuestion, Title: i18n.T("恢复默认规则"),
-			Message: i18n.T("恢复内置规则并移除自定义规则？"), Buttons: []string{i18n.T("取消"), i18n.T("恢复默认")},
+			Parent: a.window, Type: mygo.MessageQuestion, Title: i18n.T("restore_default_rules"),
+			Message: i18n.T("restore_built_in_rules_and_remove"), Buttons: []string{i18n.T("cancel"), i18n.T("restore_defaults")},
 			CancelButton: 0, DestructiveButtons: []int{1},
 		})
 		if err != nil || result.Button != 1 {
@@ -593,9 +593,9 @@ func (a *App) rebuildIndex() {
 func (a *App) clearIndex() {
 	go func() {
 		result, err := mygo.Dialog.Message(mygo.MessageOptions{
-			Parent: a.window, Type: mygo.MessageWarning, Title: i18n.T("清空本地索引"),
-			Message: i18n.T("清空派生索引？源会话日志和审查规则不会被删除。"),
-			Buttons: []string{i18n.T("取消"), i18n.T("清空索引")}, CancelButton: 0, DestructiveButtons: []int{1},
+			Parent: a.window, Type: mygo.MessageWarning, Title: i18n.T("clear_local_index"),
+			Message: i18n.T("clear_derived_index_source_session_logs"),
+			Buttons: []string{i18n.T("cancel"), i18n.T("clear_index")}, CancelButton: 0, DestructiveButtons: []int{1},
 		})
 		if err != nil || result.Button != 1 {
 			return
@@ -621,7 +621,7 @@ func (a *App) checkForUpdate() {
 	}
 	a.updateBusy = true
 	a.updateError = ""
-	a.updateMessage = i18n.T("正在检查更新…")
+	a.updateMessage = "正在检查更新…"
 	a.mu.Unlock()
 	go func() {
 		update, err := mygo.Updater.Check(context.Background())
@@ -636,9 +636,9 @@ func (a *App) checkForUpdate() {
 			}
 			a.update = update
 			if update == nil {
-				a.updateMessage = i18n.T("当前已是最新版本")
+				a.updateMessage = "当前已是最新版本"
 			} else {
-				a.updateMessage = i18n.T("发现新版本 ") + update.Version
+				a.updateMessage = "发现新版本 " + update.Version
 			}
 		})
 	}()
@@ -653,7 +653,7 @@ func (a *App) installUpdate() {
 	update := a.update
 	a.updateBusy = true
 	a.updateError = ""
-	a.updateMessage = i18n.T("正在下载并验证更新…")
+	a.updateMessage = "正在下载并验证更新…"
 	a.mu.Unlock()
 	go func() {
 		err := update.Install(context.Background(), nil)
@@ -666,7 +666,7 @@ func (a *App) installUpdate() {
 				a.updateMessage = ""
 				return
 			}
-			a.updateMessage = i18n.T("更新已准备就绪，正在重启…")
+			a.updateMessage = "更新已准备就绪，正在重启…"
 			go mygo.App.Relaunch()
 		})
 	}()
@@ -770,14 +770,14 @@ func (a *App) header(c *ui.Context) {
 	ui.Row(c.Key("workbench-titlebar")).Height(height).Padding(0, max(float32(10), bar.Right+8), 0, max(float32(10), bar.Left+8)).Gap(8).AlignItems(ui.Center).Background(t.Background).DragWindow().Children(func() {
 		ui.Row(c).Width(188).Gap(9).AlignItems(ui.Center).Children(func() {
 			if activeView == viewMonitor {
-				toolbarIconButton(c, "toggle-sessions", "left", map[bool]string{true: i18n.T("隐藏会话 ⌘B"), false: i18n.T("显示会话 ⌘B")}[showSessions], showSessions, a.toggleSessionsPane)
+				toolbarIconButton(c, "toggle-sessions", "left", map[bool]string{true: i18n.T("hide_sessions_b"), false: i18n.T("show_sessions_b")}[showSessions], showSessions, a.toggleSessionsPane)
 			}
 		})
 		ui.Spacer(c)
-		ui.Row(c).Role(ui.RoleTabList).Label(i18n.T("主导航")).Gap(2).Padding(3).Background(designPalette(c).Sidebar).Radius(10).Children(func() {
-			for index, label := range []string{i18n.T("监控"), i18n.T("统计"), i18n.T("设置")} {
+		ui.Row(c).Role(ui.RoleTabList).Label(i18n.T("main_navigation")).Gap(2).Padding(3).Background(designPalette(c).Sidebar).Radius(10).Children(func() {
+			for index, label := range []string{i18n.T("monitor"), i18n.T("stats"), i18n.T("settings")} {
 				color := t.TextMuted
-				button := ui.Button(c.Key(fmt.Sprintf("view-%d", index)), "").Role(ui.RoleTab).AccessSelected(index == activeView).Label(map[int]string{0: "监控", 1: "统计与审计", 2: "设置"}[index]).Height(29).Padding(4, 13).Radius(8).Background(ui.Transparent).Border(0, ui.Transparent).OnClick(func() { a.setView(index) })
+				button := ui.Button(c.Key(fmt.Sprintf("view-%d", index)), "").Role(ui.RoleTab).AccessSelected(index == activeView).Label(map[int]string{0: i18n.T("monitor"), 1: i18n.T("stats_audit"), 2: i18n.T("settings")}[index]).Height(29).Padding(4, 13).Radius(8).Background(ui.Transparent).Border(0, ui.Transparent).OnClick(func() { a.setView(index) })
 				if index == activeView {
 					button.Background(t.Selection)
 					color = t.Text
@@ -790,10 +790,10 @@ func (a *App) header(c *ui.Context) {
 		})
 		ui.Spacer(c)
 		ui.Row(c).Width(188).Justify(ui.End).Gap(5).Children(func() {
-			toolbarIconButton(c, "open-command-palette", "search", i18n.T("搜索会话与命令 ⌘K"), false, func() { a.mu.Lock(); a.commandOpen, a.commandQuery = true, ""; a.mu.Unlock() })
+			toolbarIconButton(c, "open-command-palette", "search", i18n.T("search_sessions_and_commands_k"), false, func() { a.mu.Lock(); a.commandOpen, a.commandQuery = true, ""; a.mu.Unlock() })
 			if activeView == viewMonitor {
-				toolbarIconButton(c, "focus-reading", "overview", map[bool]string{true: i18n.T("退出专注 ⌘⇧F"), false: i18n.T("专注阅读 ⌘⇧F")}[focused], focused, a.toggleFocusMode)
-				toolbarIconButton(c, "toggle-inspector", "right", map[bool]string{true: i18n.T("隐藏检查器 ⌘I"), false: i18n.T("显示检查器 ⌘I")}[showInspector], showInspector, a.toggleInspectorPane)
+				toolbarIconButton(c, "focus-reading", "overview", map[bool]string{true: i18n.T("exit_focus_f"), false: i18n.T("focus_reading_f")}[focused], focused, a.toggleFocusMode)
+				toolbarIconButton(c, "toggle-inspector", "right", map[bool]string{true: i18n.T("hide_inspector_i"), false: i18n.T("show_inspector_i")}[showInspector], showInspector, a.toggleInspectorPane)
 			}
 		})
 	})
@@ -939,10 +939,12 @@ func saveThemePreference(theme string) error {
 
 // Run starts the MyGo native application and returns when its event loop ends.
 func Run(appVersion string) error {
-	i18n.Init()
-	mygo.App.SetLanguages("zh-Hans", "en")
-	i18n.SyncFromLocale(mygo.App.Locale())
-	mygo.App.OnLocaleChanged(func(tag string) { i18n.SyncFromLocale(tag) })
+	// Follow the system languages. PreferredLanguages is the user's own
+	// list, unlike Locale, which is already narrowed to SetLanguages and
+	// would hide languages that have no catalog.
+	mygo.App.SetLanguages(append([]string{"en"}, i18n.Available()...)...)
+	i18n.UsePreferred(mygo.App.PreferredLanguages())
+	mygo.App.OnLocaleChanged(func(string) { i18n.UsePreferred(mygo.App.PreferredLanguages()) })
 	state := New()
 	mygo.App.SetName("AgentLens")
 	if appVersion != "" && appVersion != "0.0.0" {

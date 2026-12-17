@@ -24,11 +24,11 @@ func analyticsHotspotValue(file store.HotspotFile, metric int) int {
 func analyticsHotspotMetricLabel(metric int) string {
 	switch metric {
 	case 1:
-		return i18n.T("读取")
+		return i18n.T("read_3")
 	case 2:
-		return i18n.T("涉及会话")
+		return i18n.T("sessions_involved")
 	default:
-		return i18n.T("写入与删除")
+		return i18n.T("writes_deletes")
 	}
 }
 
@@ -85,7 +85,7 @@ func (a *App) renderHotspots(c *ui.Context, dash *store.AnalyticsDashboard, sele
 	}
 	metricInk := analyticsHotspotInk(c, *metric)
 	root.Children(func() {
-		ui.Text(c, i18n.T("文件触碰热点")).Bold().FontSize(14).Tooltip(i18n.T("颜色表示相对触碰强度，点击查看会话证据。"))
+		ui.Text(c, i18n.T("file_touch_hotspots")).Bold().FontSize(14).Tooltip(i18n.T("color_shows_relative_touch_intensity_click"))
 		ui.Row(c).Wrap().Gap(12).Children(func() {
 			ui.Row(c).Gap(2).Padding(3).Border(1, t.Border).Radius(t.Radius).Children(func() {
 				for index := range 3 {
@@ -104,11 +104,11 @@ func (a *App) renderHotspots(c *ui.Context, dash *store.AnalyticsDashboard, sele
 					label := fmt.Sprintf("%s · %d", analyticsHotspotMetricLabel(*metric), value)
 					ui.Box(c.Key(fmt.Sprintf("hotspot-legend-%d", level))).Label(label).Tooltip(label).Size(12, 12).Radius(2).Background(analyticsHotspotColor(c, *metric, value, maximum)).Border(1, t.Border)
 				}
-				ui.Textf(c, i18n.T("%d 高"), maximum).FontSize(12).TextColor(t.TextMuted)
+				ui.Textf(c, i18n.T("d_high"), maximum).FontSize(12).TextColor(t.TextMuted)
 			})
 		})
 		if len(files) == 0 {
-			ui.Text(c, i18n.T("当前范围没有文件触碰记录。")).Padding(28, 8).TextColor(t.TextMuted).FontSize(12)
+			ui.Text(c, i18n.T("no_file_touch_records_in_the")).Padding(28, 8).TextColor(t.TextMuted).FontSize(12)
 			return
 		}
 		columns := 4
@@ -121,11 +121,11 @@ func (a *App) renderHotspots(c *ui.Context, dash *store.AnalyticsDashboard, sele
 		if width < 460 {
 			columns = 1
 		}
-		unit := i18n.T("次触碰")
+		unit := i18n.T("touches")
 		if *metric == 1 {
-			unit = i18n.T("次读取")
+			unit = i18n.T("reads")
 		} else if *metric == 2 {
-			unit = i18n.T("个会话")
+			unit = i18n.T("sessions_2")
 		}
 		ui.Grid(c).FillWidth().Columns(columns).Gap(10).Children(func() {
 			for _, file := range files {
@@ -139,7 +139,7 @@ func (a *App) renderHotspots(c *ui.Context, dash *store.AnalyticsDashboard, sele
 				muted := designReadableColor(t.TextMuted, t.Text, background)
 				designFeedback(c, ui.Button(c.Key("hotspot-"+file.ResourceKey), "").FillWidth().MinWidth(0).MinHeight(116).Padding(13).Background(background).Border(1, t.Border).Radius(12)).
 					Label(fmt.Sprintf("%s · %s %d", file.Path, analyticsHotspotMetricLabel(*metric), value)).
-					Tooltip(fmt.Sprintf(i18n.T("%s\n写 %d · 删 %d · 读 %d · %d 个会话"), file.Path, file.TotalWrites, file.TotalDeletes, file.TotalReads, file.SessionsTouched)).
+					Tooltip(fmt.Sprintf(i18n.T("s_write_d_delete_d_read"), file.Path, file.TotalWrites, file.TotalDeletes, file.TotalReads, file.SessionsTouched)).
 					OnClick(func() { a.mu.Lock(); copy := file; a.selectedHotspot = &copy; a.mu.Unlock() }).Children(func() {
 					ui.Column(c).FillWidth().Gap(12).Children(func() {
 						ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
@@ -164,7 +164,7 @@ func (a *App) renderHotspots(c *ui.Context, dash *store.AnalyticsDashboard, sele
 	if selected != nil {
 		open := true
 		modal := auditDialog(c, "hotspot-detail-modal", &open, 570, 0, func() {
-			ui.Text(c, i18n.T("文件触碰详情")).Bold().FontSize(20).Tooltip(i18n.T("所选统计范围内的日志记录"))
+			ui.Text(c, i18n.T("file_touch_details")).Bold().FontSize(20).Tooltip(i18n.T("log_records_in_the_selected_stats"))
 			ui.Column(c).Padding(14).Gap(6).FillWidth().Background(t.Background).Border(1, t.Border).Radius(t.Radius).Children(func() {
 				ui.Text(c, selected.Path).Wrap().Bold().FontSize(13)
 				if selected.ResolvedPath != selected.Path {
@@ -176,7 +176,7 @@ func (a *App) renderHotspots(c *ui.Context, dash *store.AnalyticsDashboard, sele
 				for _, item := range []struct {
 					label, semantic string
 					value           int
-				}{{i18n.T("写入"), "file-write", selected.TotalWrites}, {i18n.T("删除"), "file-delete", selected.TotalDeletes}, {i18n.T("读取"), "file-read", selected.TotalReads}, {i18n.T("涉及会话"), "usage", selected.SessionsTouched}} {
+				}{{i18n.T("write_3"), "file-write", selected.TotalWrites}, {i18n.T("delete_3"), "file-delete", selected.TotalDeletes}, {i18n.T("read_3"), "file-read", selected.TotalReads}, {i18n.T("sessions_involved"), "usage", selected.SessionsTouched}} {
 					color := t.TextMuted
 					if item.value > 0 {
 						color = designSemanticColor(c, item.semantic)
@@ -189,20 +189,20 @@ func (a *App) renderHotspots(c *ui.Context, dash *store.AnalyticsDashboard, sele
 			})
 			ui.Row(c).Wrap().Gap(12).Children(func() {
 				if selected.Sensitive {
-					ui.Text(c, i18n.T("敏感路径")).FontSize(12).TextColor(t.Danger)
+					ui.Text(c, i18n.T("sensitive_paths")).FontSize(12).TextColor(t.Danger)
 				}
 				if selected.OutsideWorkspace {
-					ui.Text(c, i18n.T("工作区外")).FontSize(12).TextColor(t.Warning)
+					ui.Text(c, i18n.T("outside_workspace")).FontSize(12).TextColor(t.Warning)
 				}
 				if selected.AssociatedFailures > 0 {
-					ui.Textf(c, i18n.T("%d 条关联失败"), selected.AssociatedFailures).FontSize(12).TextColor(t.Warning)
+					ui.Textf(c, i18n.T("d_link_failures"), selected.AssociatedFailures).FontSize(12).TextColor(t.Warning)
 				}
 			})
 			ui.Row(c).Wrap().Gap(8).Children(func() {
-				a.analyticsCopy(c, "copy-hotspot-path", i18n.T("复制路径"), selected.Path, i18n.T("路径已复制"))
+				a.analyticsCopy(c, "copy-hotspot-path", i18n.T("copy_path"), selected.Path, i18n.T("path_copied"))
 				ui.Spacer(c)
 				if selected.LatestSessionPath != "" {
-					ui.Button(c.Key("open-hotspot-latest"), fmt.Sprintf(i18n.T("查看最新触碰 · 第 %d 行 →"), selected.LatestLine)).OnClick(func() {
+					ui.Button(c.Key("open-hotspot-latest"), fmt.Sprintf(i18n.T("view_latest_touch_line_d"), selected.LatestLine)).OnClick(func() {
 						a.mu.Lock()
 						a.selectedHotspot = nil
 						a.mu.Unlock()
@@ -210,7 +210,7 @@ func (a *App) renderHotspots(c *ui.Context, dash *store.AnalyticsDashboard, sele
 						a.setView(viewMonitor)
 					})
 				}
-				ui.Button(c.Key("close-hotspot-detail"), i18n.T("关闭")).OnClick(func() { a.mu.Lock(); a.selectedHotspot = nil; a.mu.Unlock() })
+				ui.Button(c.Key("close-hotspot-detail"), i18n.T("close")).OnClick(func() { a.mu.Lock(); a.selectedHotspot = nil; a.mu.Unlock() })
 			})
 		})
 		if modal.Dismissed() {

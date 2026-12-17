@@ -1,5 +1,7 @@
 # AgentLens 发布指南
 
+中文 | [English](RELEASING.en.md)
+
 ## CI 与正式发布
 
 `main-macos.yml` 检查 `main` / `dev` 的 push、Pull Request 和手动运行。它取消已被新提交取代的 CI，检查 gofmt、vet、Go 测试及离线打包测试，并构建 production 可执行文件。CI 不运行 `make release`，不打包产品 ZIP，也不上传 Actions artifact。签名、公证与发布只在推送 `v*` 标签时由 `release.yml` 完成。

@@ -90,7 +90,7 @@ func (a *App) renderTimeline(c *ui.Context) {
 		}
 	}
 	queryValue := query
-	pane := ui.Column(c.Key("monitor-timeline-pane")).Label(i18n.T("会话时间线")).Fill().MinWidth(0).Clip().Background(p.Canvas)
+	pane := ui.Column(c.Key("monitor-timeline-pane")).Label(i18n.T("session_timeline")).Fill().MinWidth(0).Clip().Background(p.Canvas)
 	state := ui.Local(pane, "monitor-timeline-state", func() monitorTimelineState { return monitorTimelineState{collapsed: map[string]bool{}} })
 	if session != nil {
 		state.prepare(session.Summary.Path, selectedID, filter, query, focusedPath, events)
@@ -124,12 +124,12 @@ func (a *App) renderTimeline(c *ui.Context) {
 	pane.Children(func() {
 		if session == nil {
 			if loading {
-				monitorFocusEmpty(c, i18n.T("正在打开会话"), i18n.T("正在读取时间线…"), 240)
+				monitorFocusEmpty(c, i18n.T("opening_session"), i18n.T("reading_timeline"), 240)
 			} else {
-				monitorFocusEmpty(c, i18n.T("打开一个会话"), "", 240)
+				monitorFocusEmpty(c, i18n.T("open_a_session"), "", 240)
 			}
 			if errText != "" {
-				ui.Text(c, errText).Wrap().TextColor(t.Danger).FontSize(11)
+				ui.Text(c, i18n.Text(errText)).Wrap().TextColor(t.Danger).FontSize(11)
 			}
 			return
 		}
@@ -142,24 +142,24 @@ func (a *App) renderTimeline(c *ui.Context) {
 				ui.Text(c, projectLabel(session.Summary.CWD)).Grow(1).MinWidth(0).SingleLine().Bold().FontSize(15)
 				monitorStatus(c, session.Summary.Activity)
 				ui.Text(c, activityLabel(session.Summary.Activity)).SingleLine().FontSize(11).TextColor(p.Muted)
-				monitorQuietButton(c.Key("export-session-audit"), i18n.T("审查报告")).Tooltip(i18n.T("预览、脱敏并导出本会话审查报告")).OnClick(func() { a.openSessionReport() })
+				monitorQuietButton(c.Key("export-session-audit"), i18n.T("review_report")).Tooltip(i18n.T("preview_redact_and_export_this_session")).OnClick(func() { a.openSessionReport() })
 			})
 
 		})
 		ui.Column(c).FillWidth().Padding(2, 12, 6).Gap(5).Children(func() {
 			ui.Row(c).FillWidth().Gap(2).Padding(2).Background(p.Sidebar).Radius(9).Children(func() {
-				for _, item := range []struct{ id, label string }{{"all", i18n.T("全部")}, {"dialogue", i18n.T("对话")}, {"command", i18n.T("命令")}, {"file", i18n.T("文件")}, {"issue", i18n.T("异常")}} {
+				for _, item := range []struct{ id, label string }{{"all", i18n.T("all")}, {"dialogue", i18n.T("conversation")}, {"command", i18n.T("command")}, {"file", i18n.T("file")}, {"issue", i18n.T("anomaly")}} {
 					count := 0
 					for _, event := range events {
 						if matchesEvent(event, item.id, "", focusedPath, session.Signals) {
 							count++
 						}
 					}
-					monitorSegment(c.Key("timeline-filter-"+item.id), fmt.Sprintf("%s %d", item.label, count), filter == item.id).Tooltip("计数范围：已载入事件").OnClick(func() { a.mu.Lock(); a.timelineFilter = item.id; a.timelinePaused = true; a.mu.Unlock() })
+					monitorSegment(c.Key("timeline-filter-"+item.id), fmt.Sprintf("%s %d", item.label, count), filter == item.id).Tooltip(i18n.T("count_scope_loaded_events")).OnClick(func() { a.mu.Lock(); a.timelineFilter = item.id; a.timelinePaused = true; a.mu.Unlock() })
 				}
 			})
 			ui.Row(c).FillWidth().Gap(4).AlignItems(ui.Center).Children(func() {
-				search := ui.SearchField(c.Key("timeline-search"), &queryValue).Label(i18n.T("搜索事件")).Placeholder(i18n.T("搜索事件")).Tooltip(i18n.T("搜索范围：已载入事件；可读取更早记录扩大范围。⌘F")).Grow(1).MinWidth(0).Height(28).FontSize(12)
+				search := ui.SearchField(c.Key("timeline-search"), &queryValue).Label(i18n.T("search_events")).Placeholder(i18n.T("search_events")).Tooltip(i18n.T("search_covers_loaded_events_load_older")).Grow(1).MinWidth(0).Height(28).FontSize(12)
 				if focusSearch {
 					search.Focus()
 					a.mu.Lock()
@@ -177,43 +177,43 @@ func (a *App) renderTimeline(c *ui.Context) {
 				if query == "" && search.Focused() && search.Shortcut(0, ui.KeyEscape) {
 					pane.Focus(ui.FocusOptions{PreventScroll: true})
 				}
-				button := monitorIconButton(c.Key("cluster-explore"), i18n.T("聚合探索"), monitorLayers).OnClick(func() { a.mu.Lock(); a.clusterExplore = !a.clusterExplore; a.mu.Unlock() })
+				button := monitorIconButton(c.Key("cluster-explore"), i18n.T("aggregated_explores"), monitorLayers).OnClick(func() { a.mu.Lock(); a.clusterExplore = !a.clusterExplore; a.mu.Unlock() })
 				if clusterExplore {
 					button.Background(p.Tint).TextColor(p.Accent)
 				}
-				monitorIconButton(c.Key("expand-all-turns"), i18n.T("展开全部任务"), monitorChevronDown).OnClick(func() {
+				monitorIconButton(c.Key("expand-all-turns"), i18n.T("expand_all_turns"), monitorChevronDown).OnClick(func() {
 					a.pauseTimelineFollow()
 					for _, group := range groups {
 						state.collapsed[group.key] = false
 					}
 				})
-				monitorIconButton(c.Key("collapse-all-turns"), i18n.T("收起全部任务"), monitorChevronRight).Tooltip(i18n.T("收起全部任务；筛选中的匹配事件仍保持可见")).OnClick(func() {
+				monitorIconButton(c.Key("collapse-all-turns"), i18n.T("collapse_all_turns"), monitorChevronRight).Tooltip(i18n.T("collapse_all_turns_matching_filtered_events")).OnClick(func() {
 					a.pauseTimelineFollow()
 					for _, group := range groups {
 						state.collapsed[group.key] = true
 					}
 				})
 				if hasOlder {
-					monitorQuietButton(c.Key("load-older"), map[bool]string{true: i18n.T("读取中…"), false: i18n.T("更早记录")}[loadingOlder]).Disabled(loadingOlder).OnClick(a.loadOlder)
+					monitorQuietButton(c.Key("load-older"), map[bool]string{true: i18n.T("reading"), false: i18n.T("older_records")}[loadingOlder]).Disabled(loadingOlder).OnClick(a.loadOlder)
 				}
 			})
 			if focusedPath != "" {
 				focus := ui.Row(c.Key("timeline-path-focus")).FillWidth().Padding(3, 6).Gap(6).Background(p.Tint).Radius(8).AlignItems(ui.Center)
 				designEntrance(c, focus, "timeline-path-focus").Children(func() {
 					monitorIcon(c, monitorTarget, p.Accent)
-					ui.Text(c, focusedPath).Grow(1).MinWidth(0).SingleLine().Font(workbenchMonoFont).FontSize(11).Tooltip(i18n.T("路径聚焦：") + focusedPath)
-					monitorQuietButton(c.Key("clear-path-focus"), i18n.T("清除")).OnClick(func() { a.mu.Lock(); a.focusedPath = ""; a.mu.Unlock() })
+					ui.Text(c, focusedPath).Grow(1).MinWidth(0).SingleLine().Font(workbenchMonoFont).FontSize(11).Tooltip(i18n.T("path_focus") + focusedPath)
+					monitorQuietButton(c.Key("clear-path-focus"), i18n.T("clear")).OnClick(func() { a.mu.Lock(); a.focusedPath = ""; a.mu.Unlock() })
 				})
 			}
 			if narrowed {
 				ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
-					ui.Textf(c, i18n.T("匹配 %d / %d"), matched, len(events)).Grow(1).MinWidth(0).SingleLine().FontSize(11).TextColor(p.Muted).Tooltip(i18n.T("计数范围：已载入事件；显式定位的事件可能不匹配当前筛选"))
-					monitorQuietButton(c.Key("clear-timeline-filters"), i18n.T("清除所有筛选")).Padding(2, 5).TextColor(p.Accent).OnClick(func() { a.mu.Lock(); a.timelineQuery, a.timelineFilter, a.focusedPath = "", "all", ""; a.mu.Unlock() })
+					ui.Textf(c, i18n.T("matched_d_d"), matched, len(events)).Grow(1).MinWidth(0).SingleLine().FontSize(11).TextColor(p.Muted).Tooltip(i18n.T("count_scope_loaded_events_explicitly_located"))
+					monitorQuietButton(c.Key("clear-timeline-filters"), i18n.T("clear_all_filters")).Padding(2, 5).TextColor(p.Accent).OnClick(func() { a.mu.Lock(); a.timelineQuery, a.timelineFilter, a.focusedPath = "", "all", ""; a.mu.Unlock() })
 				})
 			}
 		})
 		ui.Divider(c)
-		reading := ui.Scroll(c.Key("monitor-timeline-scroll")).Role(ui.RoleListBox).Label(i18n.T("时间线阅读区")).Fill().MinWidth(0)
+		reading := ui.Scroll(c.Key("monitor-timeline-scroll")).Role(ui.RoleListBox).Label(i18n.T("timeline_reading_area")).Fill().MinWidth(0)
 		if reading.FocusWithin() && c.KeyDown(ui.KeyTab) {
 			// Keyboard traversal must reveal its target before following new
 			// content. Returning to latest moves focus to the toolbar button.
@@ -224,7 +224,7 @@ func (a *App) renderTimeline(c *ui.Context) {
 				ui.ScrollHorizontal(c).FillWidth().Height(27).Children(func() {
 					for index, turn := range session.Turns {
 						active := selectedTurnID != "" && selectedTurnID == turn.ID
-						accessLabel := fmt.Sprintf(i18n.T("定位任务 T%d"), index+1)
+						accessLabel := fmt.Sprintf(i18n.T("locate_turn_t_d"), index+1)
 						if strings.TrimSpace(turn.Objective) != "" {
 							accessLabel += "：" + turn.Objective
 						}
@@ -281,9 +281,9 @@ func (a *App) renderTimeline(c *ui.Context) {
 				})
 			}
 			if visible == 0 {
-				label := i18n.T("暂无事件")
+				label := i18n.T("no_events_yet")
 				if len(events) > 0 {
-					label = i18n.T("没有匹配事件")
+					label = i18n.T("no_matching_events")
 				}
 				monitorFocusEmpty(c, label, "", 160)
 			}
@@ -298,8 +298,8 @@ func (a *App) renderTimeline(c *ui.Context) {
 			}
 		})
 		a.renderTimelineFollow(c)
-		if errText != "" || (message != "" && message != "已收到实时更新") {
-			ui.Text(c, colorText(errText, message)).FillWidth().SingleLine().Padding(4, 12).FontSize(11).TextColor(colorWhen(errText != "", t.Danger, p.Muted))
+		if errText != "" || (message != "" && message != i18n.T("live_update_received")) {
+			ui.Text(c, i18n.Text(colorText(errText, message))).FillWidth().SingleLine().Padding(4, 12).FontSize(11).TextColor(colorWhen(errText != "", t.Danger, p.Muted))
 		}
 	})
 }
@@ -339,16 +339,16 @@ func monitorGroupTurns(events []bindings.Event, turns []bindings.Turn) []monitor
 func (a *App) monitorTurnHeader(c *ui.Context, group monitorTurnGroup, objective string, visible int, collapsed, narrowed bool, toggle func()) {
 	t := c.Theme()
 	p := designPalette(c)
-	label := i18n.T("初始化记录")
+	label := i18n.T("init_record")
 	if group.number > 0 {
-		label = fmt.Sprintf(i18n.T("任务 %d"), group.number)
+		label = fmt.Sprintf(i18n.T("turn_d"), group.number)
 	} else if group.key != "initial" {
-		label = i18n.T("任务记录")
+		label = i18n.T("turn_record")
 	}
 	tip := label
 	if group.turn != nil {
 		turn := group.turn
-		tip = fmt.Sprintf(i18n.T("%s · %d 工具 · %d 路径"), turn.Objective, turn.Tools, turn.Paths)
+		tip = fmt.Sprintf(i18n.T("s_d_tools_d_paths"), turn.Objective, turn.Tools, turn.Paths)
 		if turn.Model != "" {
 			tip += " · " + turn.Model
 		}
@@ -369,7 +369,7 @@ func (a *App) monitorTurnHeader(c *ui.Context, group monitorTurnGroup, objective
 	if group.turn != nil {
 		failures = max(failures, group.turn.Failed)
 	}
-	monitorQuietButton(c.Key("collapse-turn-"+group.key), "").Label(label+i18n.T("，展开或折叠")).Tooltip(tip).FillWidth().Padding(5, 6).Disabled(narrowed).Radius(7).OnClick(toggle).Children(func() {
+	monitorQuietButton(c.Key("collapse-turn-"+group.key), "").Label(label+i18n.T("expand_or_collapse")).Tooltip(tip).FillWidth().Padding(5, 6).Disabled(narrowed).Radius(7).OnClick(toggle).Children(func() {
 		ui.Column(c).FillWidth().Gap(3).Children(func() {
 			ui.Row(c).FillWidth().Gap(5).AlignItems(ui.Center).Children(func() {
 				icon := monitorChevronDown
@@ -383,13 +383,13 @@ func (a *App) monitorTurnHeader(c *ui.Context, group monitorTurnGroup, objective
 					ui.Text(c, activityLabel(group.turn.Status)).SingleLine().FontSize(11).TextColor(p.Muted)
 				}
 				if failures > 0 {
-					ui.Textf(c, i18n.T("%d 失败"), failures).FontSize(11).TextColor(t.Danger)
+					ui.Textf(c, i18n.T("d_failed"), failures).FontSize(11).TextColor(t.Danger)
 				}
 				if riskLevel != "" {
 					ui.Text(c, strings.ToUpper(riskLevel)).FontSize(11).TextColor(monitorRiskColor(c, riskLevel))
 				}
 				ui.Spacer(c)
-				ui.Textf(c, i18n.T("%d 条"), visible).FontSize(11).TextColor(p.Muted)
+				ui.Textf(c, i18n.T("d_items"), visible).FontSize(11).TextColor(p.Muted)
 			})
 			if group.turn != nil && strings.TrimSpace(group.turn.Objective) != "" && !monitorSameObjective(group.turn.Objective, objective) {
 				ui.Text(c, group.turn.Objective).FillWidth().MinWidth(0).SingleLine().Padding(0, 17).FontSize(12).TextColor(p.Text).Tooltip(group.turn.Objective)
@@ -448,7 +448,7 @@ func (a *App) monitorMessageBody(c *ui.Context, event bindings.Event, presentati
 				})
 			}
 			if len(tool.Paths) == 0 {
-				ui.Text(c, i18n.T("未记录路径")).FontSize(11).TextColor(p.Muted)
+				ui.Text(c, i18n.T("no_path_recorded")).FontSize(11).TextColor(p.Muted)
 			}
 		})
 	}
@@ -469,7 +469,7 @@ func (a *App) monitorMessageBody(c *ui.Context, event bindings.Event, presentati
 	}
 	if tool.Output != "" {
 		ui.Column(c.Key("event-output")).FillWidth().MinWidth(0).Gap(2).Children(func() {
-			ui.Text(c, i18n.T("输出")).FontSize(10).TextColor(p.Muted)
+			ui.Text(c, i18n.T("output")).FontSize(10).TextColor(p.Muted)
 			// Key original error lines remain visible beside a long preview.
 			monitorMessageText(c, tool.Output, true, false, failed, *expanded)
 		})
@@ -487,11 +487,11 @@ func (a *App) monitorMessageBody(c *ui.Context, event bindings.Event, presentati
 }
 
 func monitorMessageToggle(c *ui.Context, expanded *bool, pause func()) {
-	label := i18n.T("展开正文")
+	label := i18n.T("expand_body")
 	if *expanded {
-		label = i18n.T("收起正文")
+		label = i18n.T("collapse_body")
 	}
-	monitorQuietButton(c.Key("message-toggle"), label).Padding(2, 4).Tooltip(i18n.T("仅展开已载入正文；完整证据在右侧详情")).OnClick(func() {
+	monitorQuietButton(c.Key("message-toggle"), label).Padding(2, 4).Tooltip(i18n.T("only_loaded_body_text_is_expanded")).OnClick(func() {
 		pause()
 		*expanded = !*expanded
 	})
@@ -613,17 +613,17 @@ func monitorToolState(tool *bindings.Tool) string {
 func monitorToolStateLabel(state string) string {
 	switch state {
 	case "failed":
-		return i18n.T("失败")
+		return i18n.T("failed")
 	case "succeeded":
-		return i18n.T("成功")
+		return i18n.T("succeeded")
 	case "completed":
-		return i18n.T("已完成")
+		return i18n.T("completed")
 	case "pending", "running":
-		return i18n.T("待结果")
+		return i18n.T("awaiting_result")
 	case "aborted":
-		return i18n.T("中止")
+		return i18n.T("abort")
 	case "", "unknown":
-		return i18n.T("未知")
+		return i18n.T("unknown")
 	default:
 		return state
 	}
@@ -660,11 +660,11 @@ func (a *App) exploreCluster(c *ui.Context, key string, events []bindings.Event,
 	mark := monitorEventOutcomeMark(first)
 	for _, event := range events[1:] {
 		if monitorEventOutcomeMark(event) != mark {
-			mark = monitorOutcomeMark{Label: i18n.T("不同结果"), State: "unknown"}
+			mark = monitorOutcomeMark{Label: i18n.T("different_result"), State: "unknown"}
 			break
 		}
 	}
-	monitorQuietButton(c.Key("cluster-"+key), "").Label(i18n.T("展开或收起只读探索")).Tooltip(i18n.T("聚合展示；展开后保留全部原始事件")).FillWidth().Padding(6, 7).Radius(7).OnClick(func() {
+	monitorQuietButton(c.Key("cluster-"+key), "").Label(i18n.T("expand_or_collapse_read_only_explores")).Tooltip(i18n.T("aggregated_view_expanding_keeps_all_original")).FillWidth().Padding(6, 7).Radius(7).OnClick(func() {
 		a.mu.Lock()
 		if a.expandedClusters == nil {
 			a.expandedClusters = map[string]bool{}
@@ -675,7 +675,7 @@ func (a *App) exploreCluster(c *ui.Context, key string, events []bindings.Event,
 		ui.Column(c).FillWidth().Gap(3).Children(func() {
 			ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
 				monitorIcon(c, monitorLayers, p.Muted)
-				ui.Textf(c, i18n.T("%d 次连续只读探索"), len(events)).Grow(1).MinWidth(0).SingleLine().FontSize(12)
+				ui.Textf(c, i18n.T("d_consecutive_read_only_explores"), len(events)).Grow(1).MinWidth(0).SingleLine().FontSize(12)
 				ui.Text(c, mark.Label).FontSize(10).TextColor(monitorOutcomeMarkColor(c, mark))
 				icon := monitorChevronRight
 				if expanded {

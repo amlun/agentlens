@@ -1,7 +1,6 @@
 package nativeui
 
 import (
-	"github.com/amlun/agentlens/internal/i18n"
 	"time"
 
 	"github.com/amlun/agentlens/internal/bindings"
@@ -84,8 +83,8 @@ func (a *App) applyIndexPush(push bindings.IndexPush) bool {
 	a.status = &status
 	a.invalidateAnalyticsLocked(false)
 	if push.Failed {
-		a.errorText = i18n.T("索引过程未能完成；现有源日志仍保留。")
-		a.analyticsError = i18n.T("索引更新未能完成，可以重新加载已保存的统计。")
+		a.errorText = "索引过程未能完成；现有源日志仍保留。"
+		a.analyticsError = "索引更新未能完成，可以重新加载已保存的统计。"
 	}
 	return !push.Indexing && !push.Failed
 }
