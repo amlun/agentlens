@@ -414,3 +414,39 @@ dialog::backdrop { background: #02100dd9; }
   .lang { margin-left: 0; }
   .lang button { min-width: 36px; padding: 0 8px; }
 }
+
+/* The language switch sits beside the nav, grouped on the right of the brand. */
+.masthead-end {
+  display: flex;
+  align-items: center;
+  gap: clamp(24px, 3vw, 42px);
+}
+.masthead .brand,
+.masthead nav,
+.masthead .lang { flex-shrink: 0; }
+.masthead nav a { white-space: nowrap; }
+
+/* Below this width the switch no longer fits beside the nav on one row:
+   brand and switch share the first row, the section links get their own row. */
+@media (max-width: 720px) {
+  .masthead .wrap {
+    flex-wrap: wrap;
+    padding-block: 6px 2px;
+  }
+  .masthead-end { display: contents; }
+  .masthead .brand { order: 1; }
+  .masthead .lang { order: 2; margin-left: auto; }
+  .masthead nav {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: flex-end;
+    gap: 20px;
+    border-top: 1px solid #afc6b51a;
+  }
+}
+@media (max-width: 720px) and (min-width: 561px) {
+  .masthead nav { gap: 24px; }
+}
+@media (max-width: 369px) {
+  .masthead nav { gap: 16px; }
+}

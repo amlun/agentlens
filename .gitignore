@@ -74,3 +74,4 @@ go.work.sum
 !/docs/cli-migration.en.md
 !/docs/TODO.en.md
 !/docs/evolution-roadmap.en.md
+!/docs/log-formats.en.md
