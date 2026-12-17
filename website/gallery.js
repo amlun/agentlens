@@ -7,7 +7,31 @@ function t(key, fallback) {
   return fallback;
 }
 
+// Keep the original Chinese picture markup as the static fallback.
+function pictureAsset(shot) {
+  const source = [...shot.querySelectorAll("source[data-en-image]")].find(
+    (source) => window.matchMedia(source.media).matches,
+  );
+  return source ? source.srcset : shot.querySelector("img").src;
+}
+
+function syncScreenshotLocale() {
+  const english = window.AgentLensI18n?.getLocale() === "en";
+  for (const node of document.querySelectorAll("[data-en-image]")) {
+    const attribute = node.tagName === "SOURCE" ? "srcset" : "src";
+    node.dataset.zhImage ??= node.getAttribute(attribute);
+    const path = english ? node.dataset.enImage : node.dataset.zhImage;
+    if (node.getAttribute(attribute) !== path) node.setAttribute(attribute, path);
+  }
+  document.querySelectorAll(".shot").forEach((shot) => {
+    shot.href = pictureAsset(shot);
+  });
+}
+
+let activeShot;
+
 function initGallery() {
+  syncScreenshotLocale();
   const tabs = document.querySelector(".tabs");
   const panels = [...document.querySelectorAll(".panel")];
   if (!tabs || !panels.length) return;
@@ -97,22 +121,24 @@ function initGallery() {
       const original = shot.querySelector("img");
       if (!original) return;
       original.addEventListener("load", () => {
-        shot.href = original.currentSrc;
+        shot.href = pictureAsset(shot);
       });
-      if (original.currentSrc) shot.href = original.currentSrc;
+      if (original.currentSrc) shot.href = pictureAsset(shot);
       shot.addEventListener("click", (event) => {
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         if (!original.naturalWidth) return;
         event.preventDefault();
         viewer.querySelector("strong").textContent = shot.dataset.title;
+        activeShot = shot;
         const img = new Image();
         img.alt = original.alt;
-        img.src = original.currentSrc;
+        img.src = pictureAsset(shot);
         canvas.replaceChildren(img);
         setZoom(shot, false);
         viewer.addEventListener(
           "close",
           () => {
+            activeShot = undefined;
             canvas.replaceChildren();
             shot.focus({ preventScroll: true });
           },
@@ -128,10 +154,23 @@ function initGallery() {
       if (event.target === viewer) viewer.close();
     });
     viewer.dataset.ready = "1";
-  } else if (canvas.classList.contains("enlarged")) {
-    resize.textContent = t("site.viewer.fit", "适应窗口");
-  } else if (resize.textContent) {
-    resize.textContent = t("site.viewer.enlarge", "放大细节");
+  } else if (activeShot) {
+    const img = canvas.querySelector("img");
+    img.alt = activeShot.querySelector("img").alt;
+    viewer.querySelector("strong").textContent = activeShot.dataset.title;
+    const asset = new URL(pictureAsset(activeShot), document.baseURI).href;
+    if (img.src !== asset) {
+      const shot = activeShot;
+      img.addEventListener("load", () => {
+        if (activeShot === shot && canvas.contains(img) && canvas.classList.contains("enlarged")) {
+          setZoom(shot, true);
+        }
+      }, { once: true });
+      img.src = asset;
+    }
+    resize.textContent = canvas.classList.contains("enlarged")
+      ? t("site.viewer.fit", "适应窗口")
+      : t("site.viewer.enlarge", "放大细节");
   }
 }
 
