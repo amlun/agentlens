@@ -4,59 +4,173 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>AgentLens — 看清 Agent 做了什么</title>
-    <meta name="description" content="AgentLens 是用 MyGo 构建的原生 macOS 会话审查工作台。只读本机 Codex、Claude Code 和 Cursor 日志，查看会话过程并回查审查依据。" />
+    <meta name="description" content="AgentLens 是用 MyGo 构建的原生 macOS 会话审查工作台。只读本机 Codex、Claude Code 和 Cursor 日志，沿时间线核对文件改动、命令输出和退出码。" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f7f9fb" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#141b23" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#091713" />
     <meta property="og:title" content="AgentLens — 看清 Agent 做了什么" />
     <meta property="og:description" content="原生 macOS 会话审查工作台。日志留在本机，判断回到证据。" />
     <meta property="og:type" content="website" />
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="styles.css" />
+    <script src="gallery.js" defer></script>
   </head>
-  <body>
-    <a class="skip-link" href="#main">跳到主要内容</a>
-    <header class="nav wrap">
-      <a class="brand" href="#top" aria-label="AgentLens 首页"><img src="assets/icon.svg" width="32" height="32" alt="" /><span>AgentLens</span></a>
-      <nav aria-label="主要导航"><a href="#features">功能</a><a href="#privacy">本地与隐私</a><a href="#build">源码构建</a></nav>
-      <a class="nav-cta" href="#download">下载 macOS 版 <span aria-hidden="true">↗</span></a>
+  <body id="top">
+    <a class="skip" href="#main">跳到主要内容</a>
+    <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13" /></symbol>
+      <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v14m-6-6 6 6 6-6M4 21h16" /></symbol>
+      <symbol id="zoom" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5" /><path d="m16 16 5 5m-13-10.5h5m-2.5-2.5v5" /></symbol>
+    </svg>
+
+    <header class="masthead night">
+      <div class="wrap">
+        <a class="brand" href="#top" aria-label="AgentLens 首页">
+          <img src="assets/icon.svg" width="40" height="40" alt="" />AgentLens
+        </a>
+        <nav aria-label="主要导航">
+          <a href="#features">工作台</a>
+          <a href="#privacy"><span>本地与</span>隐私</a>
+          <a href="#build"><span>源码</span>构建</a>
+          <a class="nav-download" href="#download">下载 <svg aria-hidden="true"><use href="#down" /></svg></a>
+        </nav>
+      </div>
     </header>
+
     <main id="main">
-      <section class="hero wrap" id="top">
-        <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> MyGo 原生 UI <span class="dot">·</span> 本地优先 <span class="dot">·</span> 开源</p>
-        <h1>Agent 在做什么，<br /><span>看过记录再判断。</span></h1>
-        <p class="lede">把本机会话日志整理成清晰的时间线。<br class="desktop-break" />跟进请求、命令和文件改动，让每一条判断都能回到证据。</p>
-        <div class="hero-actions"><a class="button primary" href="#download">下载 macOS 版 <span aria-hidden="true">↓</span></a><a class="button secondary" href="https://github.com/amlun/agentlens">查看 GitHub <span aria-hidden="true">↗</span></a></div>
-        <p class="hero-note">支持 Codex、Claude Code、Cursor · 无需 hook · 无需配置 Agent</p>
-        <figure class="hero-screen screen">
-          <picture><source media="(prefers-color-scheme: dark)" srcset="assets/monitor-dark.png" /><img src="assets/monitor-light.png" alt="AgentLens 原生三栏工作台：左侧项目会话库，中间请求与命令时间线，右侧总览、消息详情与提示" width="1440" height="900" fetchpriority="high" decoding="async" /></picture>
-          <figcaption>原生 MyGo 页面 · 示例数据</figcaption>
-        </figure>
+      <section class="hero night" aria-labelledby="title">
+        <div class="wrap">
+          <div class="intro">
+            <p class="eyebrow">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M7 12h.1m4.9 0h.1m4.9 0h.1" /></svg>
+              macOS 原生会话审查工具
+            </p>
+            <h1 id="title">Agent 改完了，<br /><span>测试跑了吗？</span></h1>
+            <p class="lede">在本机回看 Codex、Claude Code 和 Cursor 的会话，沿时间线核对命令和文件改动。</p>
+            <div class="actions">
+              <a class="button primary" href="#download"><svg aria-hidden="true"><use href="#down" /></svg>下载 macOS 版</a>
+              <a class="button" href="https://github.com/amlun/agentlens">GitHub <svg aria-hidden="true"><use href="#arrow" /></svg></a>
+            </div>
+            <p class="requirement">macOS 13+ <span>·</span> Apple Silicon 与 Intel <span>·</span> MIT 开源</p>
+          </div>
+          <figure class="sample">
+            <div class="dial" aria-hidden="true"></div>
+            <a class="shot" href="assets/hero-dark.webp" data-title="Codex 会话时间线" data-x=".32" data-y=".70" aria-label="放大查看 Codex 会话时间线">
+              <picture>
+                <source media="(max-width: 540px), (min-width: 761px) and (max-width: 950px)" srcset="assets/narrow-dark.webp" width="800" height="960" />
+                <img src="assets/hero-dark.webp" alt="atlas 示例：从配置校验请求，到读取和修改 load.go、运行 go test ./internal/config，再到 Agent 回复。" width="1052" height="960" fetchpriority="high" />
+              </picture>
+              <span class="legend">Codex 时间线 · 示例数据 <span><svg aria-hidden="true"><use href="#zoom" /></svg>放大查看</span></span>
+            </a>
+          </figure>
+        </div>
       </section>
-      <section class="facts wrap" aria-label="产品特点"><div><strong>本机</strong><span>解析、索引与规则计算</span></div><div><strong>只读</strong><span>读取本机会话日志</span></div><div><strong>证据</strong><span>从提示回查原始记录</span></div><div><strong>MIT</strong><span>代码公开，独立构建</span></div></section>
-      <section class="features wrap" id="features">
-        <header class="section-head"><p class="eyebrow">工作台</p><h2>从过程到问题，<br />沿着记录往下看。</h2><p>沿时间线查看会话、执行结果和审查提示。</p></header>
-        <article class="chapter">
-          <div class="chapter-copy"><span class="chapter-number">01 / 监控</span><h3>一个工作台，<br />串起完整过程。</h3><p>按项目整理会话，摘要与记录时间保持清晰。日志有新内容，时间线持续更新。</p><ul><li>按对话、命令、文件和异常筛选</li><li>有记录时，区分工具返回与命令退出码</li><li>Cursor 日志未记录的工具结果会保持未知</li></ul><div class="shortcut"><kbd>⌘ B</kbd><span>会话库</span><kbd>⌘ I</kbd><span>检视</span><kbd>⌘ K</kbd><span>搜索</span></div></div>
-          <figure class="screen chapter-screen"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/monitor-dark.png" /><img src="assets/monitor-light.png" alt="按任务关联的摘要时间线与验证通过率、Token、任务统计，均为合成数据" width="1440" height="900" loading="lazy" decoding="async" /></picture></figure>
-        </article>
-        <article class="chapter reverse">
-          <div class="chapter-copy"><span class="chapter-number">02 / 统计与审计</span><h3>看趋势，<br />也看没有解决的问题。</h3><p>按项目和时间范围汇总会话。查看验证覆盖、费用估算、文件触碰热点和规则命中，再回到相关事件核对。</p><ul><li>每日活动与估算费用分开呈现</li><li>按文件汇总日志中的读写操作</li><li>预览、脱敏并导出 Markdown 或 JSON 报告</li></ul><p class="detail-note">费用按日志用量与模型参考价格估算。</p></div>
-          <figure class="screen chapter-screen"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/analytics-dark.png" /><img src="assets/analytics-light.png" alt="原生统计页显示会话指标、每日活动和费用趋势，数据为合成样例" width="1440" height="900" loading="lazy" decoding="async" /></picture></figure>
-        </article>
-        <article class="chapter">
-          <div class="chapter-copy"><span class="chapter-number">03 / 设置与规则</span><h3>规则可调整，<br />提示可回查。</h3><p>重复操作、敏感路径或高影响命令，交给本地规则标出审查提示。每条提示均可回查触发依据。</p><ul><li>启用、编辑或添加自定义审查规则</li><li>浅色、深色和跟随系统外观</li><li>重建或清空派生索引，保留源日志</li></ul></div>
-          <figure class="screen chapter-screen"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/settings-dark.png" /><img src="assets/settings-light.png" alt="原生设置页按类别管理本地审查规则，规则和数据为合成示例" width="1440" height="900" loading="lazy" decoding="async" /></picture></figure>
-        </article>
+
+      <section class="workbench wrap" id="features" aria-labelledby="workbench-title">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">工作台</p>
+            <h2 id="workbench-title">看清 Agent 做了什么。</h2>
+          </div>
+          <div class="tabs" aria-label="工作台截图" role="tablist" hidden></div>
+        </div>
+
+        <section class="panel" id="monitor">
+          <h3>会话检视</h3>
+          <p>选中一条命令，核对日志里的输出和退出码。示例中，配置包的测试用时 0.018 秒，退出码为 0。</p>
+          <a class="shot" href="assets/monitor-light.webp" data-title="会话检视" data-x=".82" data-y=".4" aria-label="放大查看会话检视">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="assets/monitor-dark.webp" />
+              <img src="assets/monitor-light.webp" width="2304" height="1484" loading="lazy" alt="会话检视：中间选中测试命令，右侧显示测试通过，进程退出码为 0。" />
+            </picture>
+            <span class="legend"><span><span class="detail-label">界面局部</span><span class="whole-label">原生界面</span> · 示例数据</span> <span><svg aria-hidden="true"><use href="#zoom" /></svg>放大查看</span></span>
+          </a>
+          <p class="note">工具返回不等于命令成功。Cursor 会话只记录工具请求，缺少执行结果时，AgentLens 会把结果标为未知。</p>
+        </section>
+
+        <section class="panel" id="analytics">
+          <h3>统计与审计</h3>
+          <p>看哪些改动还没通过验证，按项目和时间核对 Token 用量、费用估算和文件热点。</p>
+          <a class="shot" href="assets/analytics-light.webp" data-title="统计与审计" data-x=".40" data-y=".83" aria-label="放大查看统计与审计">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="assets/analytics-dark.webp" />
+              <img src="assets/analytics-light.webp" width="2304" height="1754" loading="lazy" alt="统计与审计：18 个变更会话中有 15 个通过验证，下方是近七天活动和 Token 用量。" />
+            </picture>
+            <span class="legend"><span><span class="detail-label">界面局部</span><span class="whole-label">原生界面</span> · 示例数据</span> <span><svg aria-hidden="true"><use href="#zoom" /></svg>放大查看</span></span>
+          </a>
+          <p class="note">费用按日志中的用量和模型参考价格估算，不代表实际账单。</p>
+        </section>
+
+        <section class="panel" id="settings">
+          <h3>审查规则</h3>
+          <p>标记敏感路径、高影响命令或改动后缺少验证的情况，点开提示就能回到对应记录。</p>
+          <a class="shot" href="assets/settings-light.webp" data-title="审查规则" data-x=".38" data-y=".55" aria-label="放大查看审查规则">
+            <picture>
+              <source media="(prefers-color-scheme: dark)" srcset="assets/settings-dark.webp" />
+              <img src="assets/settings-light.webp" width="2304" height="1484" loading="lazy" alt="设置中的审查规则：分组调整敏感路径、高影响命令、连续重复操作、缺少验证和费用预算。" />
+            </picture>
+            <span class="legend"><span><span class="detail-label">界面局部</span><span class="whole-label">原生界面</span> · 示例数据</span> <span><svg aria-hidden="true"><use href="#zoom" /></svg>放大查看</span></span>
+          </a>
+          <p class="note">可以编辑、停用或添加自己的规则。审查提示只供核对，不代替你的判断。</p>
+        </section>
       </section>
-      <section class="evidence wrap" aria-labelledby="evidence-title"><div><p class="eyebrow">判断有依据</p><h2 id="evidence-title">从工具调用，<br />追踪到命令结果。</h2><p>按调用 ID、Cell ID 或进程 Session ID 关联记录，关联不明的结果单独展示。</p></div><ol><li><span>01</span><div><h3>工具请求</h3><p>Agent 发起调用，尚无执行结果。</p></div></li><li><span>02</span><div><h3>工具返回</h3><p>调用结束与命令结果分层展示。</p></div></li><li><span>03</span><div><h3>命令退出码</h3><p>退出码 0、非 0 和未知状态明确区分。</p></div></li><li><span>04</span><div><h3>文件触碰与规则提示</h3><p>查看日志中的文件操作和规则匹配依据。</p></div></li></ol></section>
-      <section class="privacy" id="privacy"><div class="wrap privacy-inner"><div><p class="eyebrow">本地与隐私</p><h2>日志留在本机，<br />Agent 照常运行。</h2><p>读取本机 Codex、Claude Code 和 Cursor 日志，在本机完成解析、索引与规则计算。</p><p class="privacy-note">分享报告前，可预览内容并选择脱敏导出。</p></div><div class="privacy-details"><h3>本机处理</h3><p>只读日志 · 本地 SQLite 索引 · 审查提示 · 报告导出</p><h3>报告分享</h3><p>Markdown · JSON · 脱敏预览</p><a href="https://github.com/amlun/agentlens#功能">查看项目功能 <span aria-hidden="true">↗</span></a></div></div></section>
-      <section class="build wrap" id="build"><div><p class="eyebrow">源码构建</p><h2>一个 Go 工程，<br />原生 macOS 界面。</h2><p>桌面页面使用 MyGo 原生 Go 控件，解析与索引运行在同一进程。</p><p class="detail-note">需要 Go 1.27.3 或更新版本；macOS 本地构建。</p></div><div class="code-block"><div class="code-header"><span>Terminal</span><span>从源码运行</span></div><pre><code>git clone https://github.com/amlun/agentlens.git
+
+      <section class="privacy" id="privacy" aria-labelledby="privacy-title">
+        <div class="wrap split">
+          <div>
+            <p class="eyebrow">本地与隐私</p>
+            <h2 id="privacy-title">日志留在 Mac 上。</h2>
+            <a class="text-link" href="https://github.com/amlun/agentlens#功能">查看项目功能 <svg aria-hidden="true"><use href="#arrow" /></svg></a>
+          </div>
+          <dl>
+            <div><dt>只读日志</dt><dd>直接读取本机会话记录，不需要安装 hook，也不用改 Agent 配置。</dd></div>
+            <div><dt>本机分析</dt><dd>解析、SQLite 索引和规则计算都在本机完成。清空索引不会删除源日志。</dd></div>
+            <div><dt>分享报告</dt><dd>分享前先预览，选择脱敏后再导出 Markdown 或 JSON。</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <div class="night">
+        <div class="wrap split install">
+          <section id="download" aria-labelledby="download-title">
+            <p class="eyebrow">下载安装</p>
+            <h2 id="download-title">下载 AgentLens。</h2>
+            <p>需要 macOS 13 或更高版本。打开对应的磁盘映像，将 AgentLens 拖入“应用程序”。</p>
+            <div class="actions">
+              <a class="button primary" href="https://github.com/amlun/agentlens/releases/latest/download/AgentLens-darwin-arm64.dmg">Apple Silicon <svg aria-hidden="true"><use href="#down" /></svg></a>
+              <a class="button" href="https://github.com/amlun/agentlens/releases/latest/download/AgentLens-darwin-amd64.dmg">Intel Mac <svg aria-hidden="true"><use href="#down" /></svg></a>
+            </div>
+            <a class="text-link" href="https://github.com/amlun/agentlens/releases">所有版本与 SHA256 校验 <svg aria-hidden="true"><use href="#arrow" /></svg></a>
+          </section>
+          <section id="build" aria-labelledby="build-title">
+            <p class="eyebrow">源码构建</p>
+            <h2 id="build-title">自己构建。</h2>
+            <p>使用 Go 1.27.3+ 在 Mac 上构建 MyGo 原生界面。</p>
+            <pre><code>git clone https://github.com/amlun/agentlens.git
 cd agentlens
 make check
-make run</code></pre><a href="https://github.com/amlun/agentlens#从源码构建">完整构建说明 <span aria-hidden="true">↗</span></a></div></section>
-      <section class="download wrap" id="download"><div><p class="eyebrow">开始使用</p><h2>让记录变得可读。</h2><p>选择你的 Mac 架构，下载磁盘映像，将 AgentLens 拖到“应用程序”。</p><p class="detail-note">需要 macOS 13 及以上。版本详情见发布页。</p></div><div class="download-actions"><a class="button primary" href="https://github.com/amlun/agentlens/releases/latest/download/AgentLens-darwin-arm64.dmg">Apple Silicon <span>DMG ↓</span></a><a class="button secondary" href="https://github.com/amlun/agentlens/releases/latest/download/AgentLens-darwin-amd64.dmg">Intel Mac <span>DMG ↓</span></a><a class="release-link" href="https://github.com/amlun/agentlens/releases">所有版本与 SHA256 校验 <span aria-hidden="true">↗</span></a></div></section>
+make run</code></pre>
+            <a class="text-link" href="https://github.com/amlun/agentlens#从源码构建">完整构建说明 <svg aria-hidden="true"><use href="#arrow" /></svg></a>
+          </section>
+        </div>
+      </div>
     </main>
-    <footer class="wrap"><a class="brand" href="#top"><img src="assets/icon.svg" width="26" height="26" alt="" /><span>AgentLens</span></a><p>本地会话审查工作台</p><a href="https://github.com/amlun/agentlens">GitHub</a><a href="https://github.com/amlun/agentlens/blob/main/LICENSE">MIT License</a></footer>
+    <div class="night">
+        <footer class="wrap">
+          <a class="brand" href="#top"><img src="assets/icon.svg" width="32" height="32" alt="" />AgentLens</a>
+          <a href="https://github.com/amlun/agentlens">GitHub</a>
+          <a href="https://github.com/amlun/agentlens/blob/main/LICENSE">MIT License</a>
+        </footer>
+    </div>
+
+    <dialog aria-labelledby="viewer-title">
+      <div class="toolbar">
+        <strong id="viewer-title"></strong>
+        <button type="button" class="resize"></button>
+        <button type="button" class="close" aria-label="关闭截图" autofocus>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5" /></svg>
+        </button>
+      </div>
+      <div class="canvas" tabindex="0" role="region" aria-label="截图内容"></div>
+    </dialog>
   </body>
 </html>
