@@ -16,13 +16,14 @@
       (function () {
         try {
           var saved = localStorage.getItem("agentlens.lang");
-          var langs = (navigator.languages || [navigator.language || ""]).join(",");
-          var locale =
-            saved === "zh" || saved === "en"
-              ? saved
-              : /(^|,)\s*zh\b/i.test(langs)
-                ? "zh"
-                : "en";
+          var tags = Array.prototype.slice.call(navigator.languages || []).concat([navigator.language || ""]);
+          var detected = "en";
+          for (var i = 0; i < tags.length; i++) {
+            var tag = String(tags[i] || "").toLowerCase();
+            if (tag === "zh" || tag.indexOf("zh-") === 0 || tag.indexOf("zh_") === 0) { detected = "zh"; break; }
+            if (tag === "en" || tag.indexOf("en-") === 0 || tag.indexOf("en_") === 0) { detected = "en"; break; }
+          }
+          var locale = saved === "zh" || saved === "en" ? saved : detected;
           document.documentElement.lang = locale === "zh" ? "zh-CN" : "en";
           document.documentElement.dataset.locale = locale;
         } catch (e) {

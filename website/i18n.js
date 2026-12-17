@@ -4,12 +4,22 @@
   let locale = "en";
   let readyPromise;
 
-  function browserPrefersChinese() {
-    const languages = [
-      ...(navigator.languages || []),
-      navigator.language || "",
-    ];
-    return languages.some((lang) => /^zh\b/i.test(String(lang)));
+  // Same matching as Sweep's website: first supported tag in preference order.
+  function matchTag(tag) {
+    if (!tag) return null;
+    const lower = String(tag).toLowerCase();
+    if (lower === "zh" || lower.startsWith("zh-") || lower.startsWith("zh_")) return "zh";
+    if (lower === "en" || lower.startsWith("en-") || lower.startsWith("en_")) return "en";
+    return null;
+  }
+
+  function detectLocale() {
+    const tags = [...(navigator.languages || []), navigator.language || ""];
+    for (const tag of tags) {
+      const matched = matchTag(tag);
+      if (matched) return matched;
+    }
+    return "en";
   }
 
   function resolveLocale() {
@@ -19,7 +29,7 @@
     } catch (_) {
       /* ignore storage failures */
     }
-    return browserPrefersChinese() ? "zh" : "en";
+    return detectLocale();
   }
 
   function htmlLang(code) {
