@@ -12,10 +12,30 @@
     <meta property="og:type" content="website" />
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="styles.css" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("agentlens.lang");
+          var langs = (navigator.languages || [navigator.language || ""]).join(",");
+          var locale =
+            saved === "zh" || saved === "en"
+              ? saved
+              : /(^|,)\s*zh\b/i.test(langs)
+                ? "zh"
+                : "en";
+          document.documentElement.lang = locale === "zh" ? "zh-CN" : "en";
+          document.documentElement.dataset.locale = locale;
+        } catch (e) {
+          document.documentElement.lang = "en";
+          document.documentElement.dataset.locale = "en";
+        }
+      })();
+    </script>
+    <script src="i18n.js" defer></script>
     <script src="gallery.js" defer></script>
   </head>
   <body id="top">
-    <a class="skip" href="#main">跳到主要内容</a>
+    <a class="skip" href="#main" data-i18n="site.skip">跳到主要内容</a>
     <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
       <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13" /></symbol>
       <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v14m-6-6 6 6 6-6M4 21h16" /></symbol>
@@ -24,14 +44,18 @@
 
     <header class="masthead night">
       <div class="wrap">
-        <a class="brand" href="#top" aria-label="AgentLens 首页">
+        <a class="brand" href="#top" data-i18n-attr="aria-label:site.brand.home" aria-label="AgentLens 首页">
           <img src="assets/icon.svg" width="40" height="40" alt="" />AgentLens
         </a>
-        <nav aria-label="主要导航">
-          <a href="#features">工作台</a>
-          <a href="#privacy"><span>本地与</span>隐私</a>
-          <a href="#build"><span>源码</span>构建</a>
-          <a class="nav-download" href="#download">下载 <svg aria-hidden="true"><use href="#down" /></svg></a>
+        <nav data-i18n-attr="aria-label:site.nav.label" aria-label="主要导航">
+          <a href="#features" data-i18n="site.nav.workbench">工作台</a>
+          <a href="#privacy"><span class="nav-lead" data-i18n="site.nav.privacyLead">本地与</span><span data-i18n="site.nav.privacy">隐私</span></a>
+          <a href="#build"><span class="nav-lead" data-i18n="site.nav.buildLead">源码</span><span data-i18n="site.nav.build">构建</span></a>
+          <a class="nav-download" href="#download"><span data-i18n="site.nav.download">下载</span> <svg aria-hidden="true"><use href="#down" /></svg></a>
+          <div class="lang" role="group" data-i18n-attr="aria-label:site.lang.label" aria-label="语言">
+            <button type="button" data-lang="zh" aria-pressed="true" data-i18n="site.lang.zh">中文</button>
+            <button type="button" data-lang="en" aria-pressed="false" data-i18n="site.lang.en">EN</button>
+          </div>
         </nav>
       </div>
     </header>
@@ -42,24 +66,24 @@
           <div class="intro">
             <p class="eyebrow">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M7 12h.1m4.9 0h.1m4.9 0h.1" /></svg>
-              macOS 原生会话审查工具
+              <span data-i18n="site.hero.eyebrow">macOS 原生会话审查工具</span>
             </p>
-            <h1 id="title">Agent 改完了，<br /><span>测试跑了吗？</span></h1>
-            <p class="lede">在本机回看 Codex、Claude Code 和 Cursor 的会话，沿时间线核对命令和文件改动。</p>
+            <h1 id="title"><span data-i18n="site.hero.titleLine1">Agent 改完了，</span><br /><span data-i18n="site.hero.titleLine2">测试跑了吗？</span></h1>
+            <p class="lede" data-i18n="site.hero.lede">在本机回看 Codex、Claude Code 和 Cursor 的会话，沿时间线核对命令和文件改动。</p>
             <div class="actions">
-              <a class="button primary" href="#download"><svg aria-hidden="true"><use href="#down" /></svg>下载 macOS 版</a>
+              <a class="button primary" href="#download"><svg aria-hidden="true"><use href="#down" /></svg><span data-i18n="site.hero.download">下载 macOS 版</span></a>
               <a class="button" href="https://github.com/amlun/agentlens">GitHub <svg aria-hidden="true"><use href="#arrow" /></svg></a>
             </div>
-            <p class="requirement">macOS 13+ <span>·</span> Apple Silicon 与 Intel <span>·</span> MIT 开源</p>
+            <p class="requirement" data-i18n="site.hero.requirement">macOS 13+ · Apple Silicon 与 Intel · MIT 开源</p>
           </div>
           <figure class="sample">
             <div class="dial" aria-hidden="true"></div>
-            <a class="shot" href="assets/hero-dark.webp" data-title="Codex 会话时间线" data-x=".32" data-y=".70" aria-label="放大查看 Codex 会话时间线">
+            <a class="shot" href="assets/hero-dark.webp" data-title="Codex 会话时间线" data-x=".32" data-y=".70" data-i18n-attr="aria-label:site.hero.shotAria,data-title:site.hero.shotTitle" aria-label="放大查看 Codex 会话时间线">
               <picture>
                 <source media="(max-width: 540px), (min-width: 761px) and (max-width: 950px)" srcset="assets/narrow-dark.webp" width="800" height="960" />
-                <img src="assets/hero-dark.webp" alt="atlas 示例：从配置校验请求，到读取和修改 load.go、运行 go test ./internal/config，再到 Agent 回复。" width="1052" height="960" fetchpriority="high" />
+                <img src="assets/hero-dark.webp" data-i18n-attr="alt:site.hero.shotAlt" alt="atlas 示例：从配置校验请求，到读取和修改 load.go、运行 go test ./internal/config，再到 Agent 回复。" width="1052" height="960" fetchpriority="high" />
               </picture>
-              <span class="legend">Codex 时间线 · 示例数据 <span><svg aria-hidden="true"><use href="#zoom" /></svg>放大查看</span></span>
+              <span class="legend"><span data-i18n="site.hero.legend">Codex 时间线 · 示例数据</span> <span><svg aria-hidden="true"><use href="#zoom" /></svg><span data-i18n="site.zoom">放大查看</span></span></span>
             </a>
           </figure>
         </div>
@@ -68,63 +92,63 @@
       <section class="workbench wrap" id="features" aria-labelledby="workbench-title">
         <div class="section-head">
           <div>
-            <p class="eyebrow">工作台</p>
-            <h2 id="workbench-title">看清 Agent 做了什么。</h2>
+            <p class="eyebrow" data-i18n="site.workbench.eyebrow">工作台</p>
+            <h2 id="workbench-title" data-i18n="site.workbench.title">看清 Agent 做了什么。</h2>
           </div>
-          <div class="tabs" aria-label="工作台截图" role="tablist" hidden></div>
+          <div class="tabs" data-i18n-attr="aria-label:site.workbench.tabsLabel" aria-label="工作台截图" role="tablist" hidden></div>
         </div>
 
         <section class="panel" id="monitor">
-          <h3>会话检视</h3>
-          <p>选中一条命令，核对日志里的输出和退出码。示例中，配置包的测试用时 0.018 秒，退出码为 0。</p>
-          <a class="shot" href="assets/monitor-light.webp" data-title="会话检视" data-x=".82" data-y=".4" aria-label="放大查看会话检视">
+          <h3 data-i18n="site.monitor.title">会话检视</h3>
+          <p data-i18n="site.monitor.body">选中一条命令，核对日志里的输出和退出码。示例中，配置包的测试用时 0.018 秒，退出码为 0。</p>
+          <a class="shot" href="assets/monitor-light.webp" data-title="会话检视" data-x=".82" data-y=".4" data-i18n-attr="aria-label:site.monitor.shotAria,data-title:site.monitor.title" aria-label="放大查看会话检视">
             <picture>
               <source media="(prefers-color-scheme: dark)" srcset="assets/monitor-dark.webp" />
-              <img src="assets/monitor-light.webp" width="2304" height="1484" loading="lazy" alt="会话检视：中间选中测试命令，右侧显示测试通过，进程退出码为 0。" />
+              <img src="assets/monitor-light.webp" width="2304" height="1484" loading="lazy" data-i18n-attr="alt:site.monitor.shotAlt" alt="会话检视：中间选中测试命令，右侧显示测试通过，进程退出码为 0。" />
             </picture>
-            <span class="legend"><span><span class="detail-label">界面局部</span><span class="whole-label">原生界面</span> · 示例数据</span> <span><svg aria-hidden="true"><use href="#zoom" /></svg>放大查看</span></span>
+            <span class="legend"><span><span class="detail-label" data-i18n="site.legend.detail">界面局部</span><span class="whole-label" data-i18n="site.legend.whole">原生界面</span> · <span data-i18n="site.legend.sample">示例数据</span></span> <span><svg aria-hidden="true"><use href="#zoom" /></svg><span data-i18n="site.zoom">放大查看</span></span></span>
           </a>
-          <p class="note">工具返回不等于命令成功。Cursor 会话只记录工具请求，缺少执行结果时，AgentLens 会把结果标为未知。</p>
+          <p class="note" data-i18n="site.monitor.note">工具返回不等于命令成功。Cursor 会话只记录工具请求，缺少执行结果时，AgentLens 会把结果标为未知。</p>
         </section>
 
         <section class="panel" id="analytics">
-          <h3>统计与审计</h3>
-          <p>看哪些改动还没通过验证，按项目和时间核对 Token 用量、费用估算和文件热点。</p>
-          <a class="shot" href="assets/analytics-light.webp" data-title="统计与审计" data-x=".40" data-y=".83" aria-label="放大查看统计与审计">
+          <h3 data-i18n="site.analytics.title">统计与审计</h3>
+          <p data-i18n="site.analytics.body">看哪些改动还没通过验证，按项目和时间核对 Token 用量、费用估算和文件热点。</p>
+          <a class="shot" href="assets/analytics-light.webp" data-title="统计与审计" data-x=".40" data-y=".83" data-i18n-attr="aria-label:site.analytics.shotAria,data-title:site.analytics.title" aria-label="放大查看统计与审计">
             <picture>
               <source media="(prefers-color-scheme: dark)" srcset="assets/analytics-dark.webp" />
-              <img src="assets/analytics-light.webp" width="2304" height="1754" loading="lazy" alt="统计与审计：18 个变更会话中有 15 个通过验证，下方是近七天活动和 Token 用量。" />
+              <img src="assets/analytics-light.webp" width="2304" height="1754" loading="lazy" data-i18n-attr="alt:site.analytics.shotAlt" alt="统计与审计：18 个变更会话中有 15 个通过验证，下方是近七天活动和 Token 用量。" />
             </picture>
-            <span class="legend"><span><span class="detail-label">界面局部</span><span class="whole-label">原生界面</span> · 示例数据</span> <span><svg aria-hidden="true"><use href="#zoom" /></svg>放大查看</span></span>
+            <span class="legend"><span><span class="detail-label" data-i18n="site.legend.detail">界面局部</span><span class="whole-label" data-i18n="site.legend.whole">原生界面</span> · <span data-i18n="site.legend.sample">示例数据</span></span> <span><svg aria-hidden="true"><use href="#zoom" /></svg><span data-i18n="site.zoom">放大查看</span></span></span>
           </a>
-          <p class="note">费用按日志中的用量和模型参考价格估算，不代表实际账单。</p>
+          <p class="note" data-i18n="site.analytics.note">费用按日志中的用量和模型参考价格估算，不代表实际账单。</p>
         </section>
 
         <section class="panel" id="settings">
-          <h3>审查规则</h3>
-          <p>标记敏感路径、高影响命令或改动后缺少验证的情况，点开提示就能回到对应记录。</p>
-          <a class="shot" href="assets/settings-light.webp" data-title="审查规则" data-x=".38" data-y=".55" aria-label="放大查看审查规则">
+          <h3 data-i18n="site.settings.title">审查规则</h3>
+          <p data-i18n="site.settings.body">标记敏感路径、高影响命令或改动后缺少验证的情况，点开提示就能回到对应记录。</p>
+          <a class="shot" href="assets/settings-light.webp" data-title="审查规则" data-x=".38" data-y=".55" data-i18n-attr="aria-label:site.settings.shotAria,data-title:site.settings.title" aria-label="放大查看审查规则">
             <picture>
               <source media="(prefers-color-scheme: dark)" srcset="assets/settings-dark.webp" />
-              <img src="assets/settings-light.webp" width="2304" height="1484" loading="lazy" alt="设置中的审查规则：分组调整敏感路径、高影响命令、连续重复操作、缺少验证和费用预算。" />
+              <img src="assets/settings-light.webp" width="2304" height="1484" loading="lazy" data-i18n-attr="alt:site.settings.shotAlt" alt="设置中的审查规则：分组调整敏感路径、高影响命令、连续重复操作、缺少验证和费用预算。" />
             </picture>
-            <span class="legend"><span><span class="detail-label">界面局部</span><span class="whole-label">原生界面</span> · 示例数据</span> <span><svg aria-hidden="true"><use href="#zoom" /></svg>放大查看</span></span>
+            <span class="legend"><span><span class="detail-label" data-i18n="site.legend.detail">界面局部</span><span class="whole-label" data-i18n="site.legend.whole">原生界面</span> · <span data-i18n="site.legend.sample">示例数据</span></span> <span><svg aria-hidden="true"><use href="#zoom" /></svg><span data-i18n="site.zoom">放大查看</span></span></span>
           </a>
-          <p class="note">可以编辑、停用或添加自己的规则。审查提示只供核对，不代替你的判断。</p>
+          <p class="note" data-i18n="site.settings.note">可以编辑、停用或添加自己的规则。审查提示只供核对，不代替你的判断。</p>
         </section>
       </section>
 
       <section class="privacy" id="privacy" aria-labelledby="privacy-title">
         <div class="wrap split">
           <div>
-            <p class="eyebrow">本地与隐私</p>
-            <h2 id="privacy-title">日志留在 Mac 上。</h2>
-            <a class="text-link" href="https://github.com/amlun/agentlens#功能">查看项目功能 <svg aria-hidden="true"><use href="#arrow" /></svg></a>
+            <p class="eyebrow" data-i18n="site.privacy.eyebrow">本地与隐私</p>
+            <h2 id="privacy-title" data-i18n="site.privacy.title">日志留在 Mac 上。</h2>
+            <a class="text-link" href="https://github.com/amlun/agentlens#功能" data-i18n-attr="href:site.privacy.featuresUrl"><span data-i18n="site.privacy.features">查看项目功能</span> <svg aria-hidden="true"><use href="#arrow" /></svg></a>
           </div>
           <dl>
-            <div><dt>只读日志</dt><dd>直接读取本机会话记录，不需要安装 hook，也不用改 Agent 配置。</dd></div>
-            <div><dt>本机分析</dt><dd>解析、SQLite 索引和规则计算都在本机完成。清空索引不会删除源日志。</dd></div>
-            <div><dt>分享报告</dt><dd>分享前先预览，选择脱敏后再导出 Markdown 或 JSON。</dd></div>
+            <div><dt data-i18n="site.privacy.readOnly.title">只读日志</dt><dd data-i18n="site.privacy.readOnly.body">直接读取本机会话记录，不需要安装 hook，也不用改 Agent 配置。</dd></div>
+            <div><dt data-i18n="site.privacy.local.title">本机分析</dt><dd data-i18n="site.privacy.local.body">解析、SQLite 索引和规则计算都在本机完成。清空索引不会删除源日志。</dd></div>
+            <div><dt data-i18n="site.privacy.share.title">分享报告</dt><dd data-i18n="site.privacy.share.body">分享前先预览，选择脱敏后再导出 Markdown 或 JSON。</dd></div>
           </dl>
         </div>
       </section>
@@ -132,24 +156,24 @@
       <div class="night">
         <div class="wrap split install">
           <section id="download" aria-labelledby="download-title">
-            <p class="eyebrow">下载安装</p>
-            <h2 id="download-title">下载 AgentLens。</h2>
-            <p>需要 macOS 13 或更高版本。打开对应的磁盘映像，将 AgentLens 拖入“应用程序”。</p>
+            <p class="eyebrow" data-i18n="site.download.eyebrow">下载安装</p>
+            <h2 id="download-title" data-i18n="site.download.title">下载 AgentLens。</h2>
+            <p data-i18n="site.download.body">需要 macOS 13 或更高版本。打开对应的磁盘映像，将 AgentLens 拖入“应用程序”。</p>
             <div class="actions">
               <a class="button primary" href="https://github.com/amlun/agentlens/releases/latest/download/AgentLens-darwin-arm64.dmg">Apple Silicon <svg aria-hidden="true"><use href="#down" /></svg></a>
               <a class="button" href="https://github.com/amlun/agentlens/releases/latest/download/AgentLens-darwin-amd64.dmg">Intel Mac <svg aria-hidden="true"><use href="#down" /></svg></a>
             </div>
-            <a class="text-link" href="https://github.com/amlun/agentlens/releases">所有版本与 SHA256 校验 <svg aria-hidden="true"><use href="#arrow" /></svg></a>
+            <a class="text-link" href="https://github.com/amlun/agentlens/releases"><span data-i18n="site.download.allReleases">所有版本与 SHA256 校验</span> <svg aria-hidden="true"><use href="#arrow" /></svg></a>
           </section>
           <section id="build" aria-labelledby="build-title">
-            <p class="eyebrow">源码构建</p>
-            <h2 id="build-title">自己构建。</h2>
-            <p>使用 Go 1.27.3+ 在 Mac 上构建 MyGo 原生界面。</p>
+            <p class="eyebrow" data-i18n="site.build.eyebrow">源码构建</p>
+            <h2 id="build-title" data-i18n="site.build.title">自己构建。</h2>
+            <p data-i18n="site.build.body">使用 Go 1.27.3+ 在 Mac 上构建 MyGo 原生界面。</p>
             <pre><code>git clone https://github.com/amlun/agentlens.git
 cd agentlens
 make check
 make run</code></pre>
-            <a class="text-link" href="https://github.com/amlun/agentlens#从源码构建">完整构建说明 <svg aria-hidden="true"><use href="#arrow" /></svg></a>
+            <a class="text-link" href="https://github.com/amlun/agentlens#从源码构建" data-i18n-attr="href:site.build.guideUrl"><span data-i18n="site.build.guide">完整构建说明</span> <svg aria-hidden="true"><use href="#arrow" /></svg></a>
           </section>
         </div>
       </div>
@@ -166,11 +190,11 @@ make run</code></pre>
       <div class="toolbar">
         <strong id="viewer-title"></strong>
         <button type="button" class="resize"></button>
-        <button type="button" class="close" aria-label="关闭截图" autofocus>
+        <button type="button" class="close" data-i18n-attr="aria-label:site.viewer.close" aria-label="关闭截图" autofocus>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5" /></svg>
         </button>
       </div>
-      <div class="canvas" tabindex="0" role="region" aria-label="截图内容"></div>
+      <div class="canvas" tabindex="0" role="region" data-i18n-attr="aria-label:site.viewer.canvas" aria-label="截图内容"></div>
     </dialog>
   </body>
 </html>
