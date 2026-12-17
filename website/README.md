@@ -1,6 +1,6 @@
 # AgentLens 官网
 
-官网使用 HTML/CSS 静态页面，独立于 MyGo 桌面应用，部署在 Vercel。
+官网使用静态 HTML/CSS 和原生 JavaScript，独立于 MyGo 桌面应用，部署在 Vercel。
 
 ## 部署
 
@@ -22,21 +22,27 @@ make website-package
 python3 scripts/package-website.py --output /tmp/AgentLens-website.zip
 ```
 
-ZIP 包含页面、样式、图标、浅深色原生截图和 `vercel.json`，不包含开发说明与测试代码。页面支持系统浅深色、移动端布局、键盘焦点、跳转主内容和减少动态效果偏好。
+ZIP 包含页面、样式、截图查看器、图标、浅深色原生截图和 `vercel.json`，不包含开发说明与测试代码。页面支持系统浅深色、移动端布局、键盘焦点、跳转主内容和减少动态效果偏好。
 
 ## 产品截图与隐私
 
-`assets/monitor-{light,dark}.png`、`analytics-{light,dark}.png` 和 `settings-{light,dark}.png` 由实际 MyGo 页面通过 headless tester 渲染。数据由 `internal/nativeui/style_test.go` 的 `screenshotApp` 构造，使用 `/demo/` 示例路径。
+官网使用 2× 无损 WebP。仅使用 `internal/nativeui/style_test.go` 中 `screenshotApp()` 的合成数据，不连接 bindings、不读取用户会话。首屏是一次 Codex 配置校验任务，监控页展示同一次测试的命令、输出和退出码；这不是 Cursor 的示例。禁止把原始日志、索引或截图脚本放进网站目录。
 
-重新生成截图：
+更新素材时，在独立的本地 Go test overlay 中用 MyGo `ui.NewTester`、`SetScale(2)` 和 `Advance(time.Second)` 渲染。按以下逻辑尺寸输出 PNG，再用 `cwebp -lossless -z 7 -exact input.png -o output.webp` 转码：
 
-```sh
-AGENTLENS_SCREENSHOT_DIR="$PWD/website/assets" go test ./internal/nativeui -run '^TestExportNativeScreenshots$' -count=1
-```
+- `hero-dark`、`narrow-dark`：深色时间线原生面板（`renderTimeline`），526×480、400×480。
+- `monitor-{light,dark}`：1152×742，左右区块间的会话栏、时间线宽度分别为 244 和 494，选择测试命令并展示消息详情。
+- `analytics-{light,dark}`：1152×877，近 7 天统计；`settings-{light,dark}`：1152×742，审查规则。
 
-截图沿用“光学检视台”原生主题：暖雾白／深石墨与信号青绿。导出测试推进有限动画时钟后才保存，确保每日活动图不是零高度的入场首帧。品牌图标来自 `assets/brand/agentlens-icon.svg`。
+手机上只展示工作台截图的重点区域，完整截图始终可打开。更新图片后核对 `styles.css` 中的窗口尺寸、放大定位和图注数字。旧版 PNG 与 `TestExportNativeScreenshots` 仍供仓库文档和旧链接使用，不会刷新网站的 WebP。
 
-截图须使用合成数据，并在页面标注示例数据。
+## 本地验收
+
+在仓库根目录运行 `make website-check` 和 `make website-package`。用 `python3 -m http.server 8020 --bind 127.0.0.1 --directory website` 预览：
+
+1. 桌面和窄屏分别检查浅、深色；所有导航、下载和源码链接可达，没有页面横向滚动。
+2. 左右方向键、Home、End 切换工作台；按 Tab、Enter 打开截图，切换全图和细节，Esc 关闭后焦点回到原图。
+3. 禁用 JavaScript 时，三张工作台截图都可浏览，点击仍能打开图片原文件。
 
 ## 下载入口
 
