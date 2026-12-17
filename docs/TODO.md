@@ -1,10 +1,14 @@
 # AgentLens TODO
 
-按 [演进路线图](evolution-roadmap.md) 维护，更新于 2026-12-10。完成或调整范围时同步修改本文件。
+中文 | [English](TODO.en.md)
+
+按 [演进路线图](evolution-roadmap.md) 维护，更新于 2026-12-17。完成或调整范围时同步修改本文件。
 
 状态：`[ ]` 未完成，`[-]` 进行中，`[x]` 已验证完成，`[!]` 来源限制或待决策，`[~]` 已取消。取消不表示原缺陷已修复。
 
 ## 当前事项
+
+- [x] 补齐英文界面与导出中的组合文案、附件占位、审查报告和五份文档翻译；保留中文源数据与脱敏语义，中英文合成回归通过；完整测试仅排除两项已记录的紧凑列表布局失败，详见验证记录。
 
 - [x] 修正 Codex Script failed 与 session_id / CommandExecution process_id 退出证据关联；保留 PID 复用歧义、缺失退出码和空输出为 unknown，不改 Claude Code / Cursor 规则。
 
@@ -79,3 +83,5 @@
 - 2026-12-11 Codex 退出判定：合成回归覆盖 Script failed 优先、邻块零码隔离、session_id / process_id 延迟关联、PID 复用与歧义、截断和纯文本轮询、缺失退出证据、空输出、Unknown process id 及 wait 完成；adapter/model/correlate 测试通过。解析器版本 17 使旧索引重算。容器缺少 make；直接执行等价的 gofmt 检查、go vet ./...、41 项 Python 测试、scripts Go 测试、bash -n 和生产构建均通过。随后用本机真实 Codex 会话核对了判定结果；Claude Code / Cursor 判定规则不变。
 
 - 2026-12-11 Codex 剩余退出关联修复：`go test ./internal/adapter/ ./internal/model/ ./internal/correlate/ -count=1` 通过；`make` 不可用，直接运行等价 gofmt 检查、`go vet ./...`、41 项 Python 测试、scripts Go 测试、`bash -n` 和生产构建均通过，`git diff --check` 通过。仅在本机重解析所列 7 个真实会话的 8 个目标调用，结果均符合预期（1 个 exit 1 失败、7 个 exit 0 成功）；仅输出文件名、行号、状态和退出码，未保存会话内容或加入 fixture。
+
+- 2026-12-17 英文漏译修复：指定 i18n/guardrails/attention/audit/adapter 测试通过；中英文 headless UI、组合文案、脱敏及切换语言后 ZIP 快照回归通过。完整 `go test ./... -count=1` 复现两项已记录布局失败（`TestCompactListOutcomeRailAndPassiveRegions`、`TestCompactListLongSummaryRecoveryAndConnections`）；报告标题断言改为当前语言后，`go test ./... -skip '^(TestCompactListOutcomeRailAndPassiveRegions|TestCompactListLongSummaryRecoveryAndConnections)$' -count=1` 全部通过。容器无 make，直接运行其等价 gofmt 检查、`go vet ./...`、41 项 Python 测试、scripts Go 测试、`bash -n` 和生产构建均通过；本地链接、文档标题/状态、catalog key/新增格式占位和 `git diff --check` 通过。原有中文 catalog 文案不变，`website/` 与 `internal/testdata/` 相对 HEAD 无改动；未执行 macOS 原生 GUI 验收，未提交、推送或合并。

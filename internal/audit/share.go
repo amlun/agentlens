@@ -17,6 +17,7 @@ import (
 	"github.com/amlun/agentlens/internal/adapter"
 	"github.com/amlun/agentlens/internal/analyze"
 	"github.com/amlun/agentlens/internal/guardrails"
+	"github.com/amlun/agentlens/internal/i18n"
 	"github.com/amlun/agentlens/internal/model"
 	"github.com/amlun/agentlens/internal/session"
 	"github.com/amlun/agentlens/internal/store"
@@ -37,14 +38,16 @@ func BuildSessionReport(s model.Session, summary session.Summary, digest analyze
 	payload["coverage"] = map[string]any{
 		"status": store.SessionIndexStatus(s), "records": s.Coverage.Records, "ignored": s.Coverage.Ignored, "unknown": s.Coverage.Unknown,
 		"unknownTypes": nonNil(s.Coverage.UnknownTypes), "warnings": nonNil(s.Warnings),
-		"countingNote": "records 为非空源记录数；unknown/ignored 按记录、内容块或投影计数",
+		"countingNote": i18n.T("audit_records_counts_nonempty_source_records_unknown_ignored_count_records_content"),
 	}
 	manifest := decodeObject(marshal(sessionManifest(s, reviews)))
 	if redact {
 		payload = redactShareValue(payload, "").(map[string]any)
 		manifest = redactShareValue(manifest, "").(map[string]any)
-		report.Title = "AgentLens 任务证据报告"
+		report.Title = i18n.T("audit_agentlens_task_evidence_report")
 	}
+	localizeShareValue(payload)
+	localizeShareValue(manifest)
 	report.Redacted = redact
 	if redact {
 		report.Markdown = redactedMarkdown(report, payload)
@@ -61,11 +64,13 @@ func BuildProjectReport(dash store.AnalyticsDashboard, redact bool) Report {
 	payload["turnReviews"] = []any{}
 	manifest := map[string]any{
 		"aggregateOnly": true, "format": "index", "turns": []any{},
-		"note": "数据来源：本机索引聚合",
+		"note": i18n.T("audit_source_local_index_aggregates"),
 	}
 	if redact {
 		payload = redactShareValue(payload, "").(map[string]any)
 	}
+	localizeShareValue(payload)
+	localizeShareValue(manifest)
 	report.Redacted = redact
 	if redact {
 		report.Markdown = redactedMarkdown(report, payload)
@@ -146,21 +151,21 @@ func redactShareValue(value any, key string) any {
 		}
 		switch key {
 		case "objective":
-			return "[已省略提示词]"
+			return i18n.T("audit_prompt_omitted")
 		case "command", "actionCmd":
-			return "[已省略命令]"
+			return i18n.T("audit_command_omitted")
 		case "output":
-			return "[已省略工具输出]"
+			return i18n.T("audit_tool_output_omitted")
 		case "path", "cwd", "resolvedPath", "resourceKey", "project", "projectFilter", "sessionPath", "latestSessionPath", "verifiedSessionPath", "unresolvedSessionPath", "targets":
-			return "[已省略路径]"
+			return i18n.T("audit_path_omitted")
 		case "title":
 			switch value {
 			case "验证", "文件修改", "失败与恢复", "工具结果", "日志解析":
 				return value
 			}
-			return "[已省略诊断原文]"
+			return i18n.T("audit_original_diagnostics_omitted")
 		case "whyItMatters", "prediction", "trigger", "suggestion", "message", "pricingNote", "warnings":
-			return "[已省略诊断原文]"
+			return i18n.T("audit_original_diagnostics_omitted")
 		case "unknownTypes":
 			return opaqueID(value)
 		case "agent", "format":
@@ -171,7 +176,7 @@ func redactShareValue(value any, key string) any {
 				return "unknown"
 			}
 		case "version":
-			return "[版本原文已省略]"
+			return i18n.T("audit_original_version_omitted")
 		case "id", "ruleId", "turnId", "eventId", "sessionId", "latestEventId", "evidenceIds":
 			return opaqueID(value)
 		case "toolName":
@@ -179,10 +184,10 @@ func redactShareValue(value any, key string) any {
 			case "shell", "bash", "exec", "exec_command", "write_stdin", "wait", "read", "readfile", "read_file", "write", "edit", "multiedit", "file_change", "apply_patch", "grep", "glob", "web.search", "web.run":
 				return value
 			default:
-				return "其他工具"
+				return i18n.T("audit_other_tool")
 			}
 		case "record":
-			return "[源记录类型已省略]"
+			return i18n.T("audit_source_record_type_omitted")
 		}
 		return value
 	default:
@@ -190,43 +195,74 @@ func redactShareValue(value any, key string) any {
 	}
 }
 
+// localizeShareValue runs after redaction so the canonical title allowlist and
+// omission policy remain independent of the UI language. Source fields and
+// machine-readable status/identity fields are deliberately left untouched.
+func localizeShareValue(value any) {
+	switch value := value.(type) {
+	case map[string]any:
+		for name, item := range value {
+			if text, ok := item.(string); ok {
+				switch name {
+				case "title", "summary", "detail", "whyItMatters", "prediction", "trigger", "suggestion", "message", "pricingNote":
+					value[name] = i18n.Text(text)
+				}
+			} else {
+				localizeShareValue(item)
+			}
+		}
+	case []any:
+		for _, item := range value {
+			localizeShareValue(item)
+		}
+	}
+}
+
+func localizedOmittedCategories() []string {
+	out := make([]string, len(omittedCategories))
+	for index, source := range omittedCategories {
+		out[index] = i18n.Text(source)
+	}
+	return out
+}
+
 func reviewMarkdown(value any) string {
 	var md strings.Builder
-	md.WriteString("\n### 任务审查\n\n")
+	md.WriteString(i18n.T("audit_task_reviews"))
 	reviews, _ := value.([]any)
 	if len(reviews) == 0 {
-		md.WriteString("没有可归属的任务。\n")
+		md.WriteString(i18n.T("audit_no_attributable_tasks"))
 	}
 	for index, item := range reviews {
 		review, _ := item.(map[string]any)
-		fmt.Fprintf(&md, "#### T%d · %v\n\n- 状态：%v\n- 目标：%s\n- 结论：%s\n- 消息数：%v\n", index+1, review["turnId"], review["status"], cell(fmt.Sprint(review["objective"])), cell(fmt.Sprint(review["summary"])), review["messageCount"])
+		fmt.Fprintf(&md, i18n.T("audit_t_d_v_status_v_objective_s_conclusion_s_messages"), index+1, review["turnId"], review["status"], cell(fmt.Sprint(review["objective"])), cell(fmt.Sprint(review["summary"])), review["messageCount"])
 		checks, _ := review["checks"].([]any)
 		for _, item := range checks {
 			check, _ := item.(map[string]any)
-			fmt.Fprintf(&md, "- 检查：%s · %v — %s\n", cell(fmt.Sprint(check["title"])), check["status"], cell(fmt.Sprint(check["detail"])))
+			fmt.Fprintf(&md, i18n.T("audit_check_s_v_s"), cell(fmt.Sprint(check["title"])), check["status"], cell(fmt.Sprint(check["detail"])))
 			refs, _ := check["evidence"].([]any)
 			for _, item := range refs {
 				ref, _ := item.(map[string]any)
-				fmt.Fprintf(&md, "  - 证据：%v · #L%v\n", ref["eventId"], ref["line"])
+				fmt.Fprintf(&md, i18n.T("audit_evidence_v_l_v"), ref["eventId"], ref["line"])
 			}
 		}
-		fmt.Fprintf(&md, "- 文件 / 验证 / 调用总数：%v / %v / %v（明细有上限，完整计数见 JSON）\n\n", review["fileCount"], review["verificationCount"], review["operationCount"])
+		fmt.Fprintf(&md, i18n.T("audit_total_files_verifications_operations_v_v_v_details_are_capped"), review["fileCount"], review["verificationCount"], review["operationCount"])
 	}
 	return md.String()
 }
 
 func redactedMarkdown(report Report, payload map[string]any) string {
 	var md strings.Builder
-	fmt.Fprintf(&md, "## %s\n\n已脱敏：省略提示词、命令、工具输出和代码正文、路径和敏感文件名、诊断原文。标识使用匿名引用；状态、退出码、计数和来源行保留。\n\n", report.Title)
+	fmt.Fprintf(&md, i18n.T("audit_s_redacted_prompts_commands_tool_output_and_code_bodies_paths"), report.Title)
 	if report.Scope == "session" {
 		verification, _ := payload["verification"].(map[string]any)
-		fmt.Fprintf(&md, "- 修改文件：%v\n- 验证运行 / 通过：%v / %v\n- 未恢复失败：%v\n", verification["filesModified"], verification["verifyRuns"], verification["verifyPassed"], verification["unresolvedFailures"])
+		fmt.Fprintf(&md, i18n.T("audit_files_modified_v_verification_runs_passed_v_v_unresolved_failures"), verification["filesModified"], verification["verifyRuns"], verification["verifyPassed"], verification["unresolvedFailures"])
 		md.WriteString(reviewMarkdown(payload["turnReviews"]))
-		md.WriteString("\n" + sessionFooter + "\n")
+		md.WriteString("\n" + i18n.T("audit_source_local_session_logs_risk_alerts_are_generated_by_local") + "\n")
 	} else {
 		dashboard, _ := payload["dashboard"].(map[string]any)
-		fmt.Fprintf(&md, "- 会话总数：%v\n- 已完整解析 / 部分 / 失败：%v / %v / %v\n- 未恢复失败：%v\n\n数据来源：本机索引聚合。验证闭环率仅统计完整解析的变更会话。\n", dashboard["totalSessions"], dashboard["readySessions"], dashboard["partialSessions"], dashboard["failedSessions"], dashboard["unresolvedFailures"])
-		md.WriteString("\n" + projectFooter + "\n")
+		fmt.Fprintf(&md, i18n.T("audit_total_sessions_v_fully_parsed_partial_failed_v_v_v"), dashboard["totalSessions"], dashboard["readySessions"], dashboard["partialSessions"], dashboard["failedSessions"], dashboard["unresolvedFailures"])
+		md.WriteString("\n" + i18n.T("audit_source_local_sqlite_index_costs_use_reference_rates_and_risk") + "\n")
 	}
 	return md.String()
 }
@@ -332,17 +368,18 @@ func sessionManifest(s model.Session, reviews []analyze.TurnReview) map[string]a
 	return map[string]any{
 		"aggregateOnly": false, "format": s.Agent,
 		"coverage": map[string]any{"records": s.Coverage.Records, "ignored": s.Coverage.Ignored, "unknown": s.Coverage.Unknown, "unknownTypes": nonNil(s.Coverage.UnknownTypes), "warnings": nonNil(s.Warnings)},
-		"turns":    turns, "note": "包含来源引用与日志摘要；原始日志已省略。unknown 为未识别项次数",
+		"turns":    turns, "note": i18n.T("audit_includes_source_references_and_log_digests_raw_logs_are_omitted"),
 	}
 }
 
 func finishShareReport(report Report, payload, manifest map[string]any) Report {
+	report.Language = string(i18n.Current())
 	for _, target := range []map[string]any{payload, manifest} {
 		target["schemaVersion"], target["parserVersion"] = ShareSchemaVersion, adapter.ParserVersion
 		target["title"], target["generatedAt"], target["scope"], target["redacted"] = report.Title, report.GeneratedAt, report.Scope, report.Redacted
 		target["redaction"] = map[string]any{"enabled": report.Redacted, "omittedCategories": []string{}}
 		if report.Redacted {
-			target["redaction"].(map[string]any)["omittedCategories"] = append([]string(nil), omittedCategories...)
+			target["redaction"].(map[string]any)["omittedCategories"] = localizedOmittedCategories()
 		}
 	}
 	report.JSON = marshal(payload)
@@ -358,7 +395,7 @@ func finishShareReport(report Report, payload, manifest map[string]any) Report {
 }
 
 var shareHTML = template.Must(template.New("report").Parse(`<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{.Title}}</title><style>body{margin:0 auto;padding:24px;max-width:960px;font:16px/1.6 system-ui,sans-serif;color:#1b332e;background:#f2f7f4}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}</style></head><body><h1>{{.Title}}</h1><p>{{.GeneratedAt}}</p><pre>{{.Markdown}}</pre></body></html>`))
+<html lang="{{.Language}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{.Title}}</title><style>body{margin:0 auto;padding:24px;max-width:960px;font:16px/1.6 system-ui,sans-serif;color:#1b332e;background:#f2f7f4}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}</style></head><body><h1>{{.Title}}</h1><p>{{.GeneratedAt}}</p><pre>{{.Markdown}}</pre></body></html>`))
 
 func renderShareHTML(report Report) string {
 	var buf bytes.Buffer

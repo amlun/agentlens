@@ -261,7 +261,7 @@ func inspectorOverviewUsage(c *ui.Context, session *bindings.SessionView) {
 		ui.Textf(c, i18n.T("cache_write_d_reasoning_d_not"), usage.CacheWrite, usage.Reasoning).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 	}
 	if usage.Basis != "" {
-		ui.Text(c, i18n.T("usage_basis_2")+usage.Basis).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+		ui.Text(c, i18n.T("usage_basis_2")+i18n.Text(usage.Basis)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 	}
 	cost := "—"
 	if session.Risk.Cost.PricingNote != "" || session.Risk.Cost.TotalUSD != 0 {
@@ -269,7 +269,7 @@ func inspectorOverviewUsage(c *ui.Context, session *bindings.SessionView) {
 	}
 	ui.Text(c, i18n.T("estimated_cost_3")+cost).FillWidth().Wrap().FontSize(13).TextColor(p.Text)
 	if session.Risk.Cost.PricingNote != "" {
-		ui.Text(c, session.Risk.Cost.PricingNote).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+		ui.Text(c, i18n.Text(session.Risk.Cost.PricingNote)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 	}
 }
 
@@ -389,7 +389,7 @@ func (a *App) inspectorOverviewFailures(c *ui.Context, session *bindings.Session
 				ui.Text(c, failure.ToolName).FillWidth().Wrap().Font(workbenchMonoFont).FontSize(11).TextColor(p.Muted)
 			}
 			if failure.Evidence != "" {
-				a.inspectorCodeEvidence(c, i18n.T("failure_evidence"), failure.Evidence)
+				a.inspectorCodeEvidence(c, i18n.T("failure_evidence"), i18n.Text(failure.Evidence))
 			}
 			if failure.EventID != "" {
 				monitorQuietButton(c.Key("overview-failure-jump-"+failure.EventID), fmt.Sprintf(i18n.T("locate_failure_evidence_line_d"), failure.Line)).Padding(2, 0).Radius(3).TextColor(p.Accent).OnClick(func() { a.jumpToEvent(failure.EventID) })

@@ -291,7 +291,7 @@ func (a *App) ruleRow(c *ui.Context, rule guardrails.Rule, busy bool) {
 				}
 				meta := ""
 				if rule.ThresholdUnit != "" {
-					meta = fmt.Sprintf(i18n.T("threshold_s_s"), strconv.FormatFloat(rule.Threshold, 'f', -1, 64), rule.ThresholdUnit)
+					meta = fmt.Sprintf(i18n.T("threshold_s_s"), strconv.FormatFloat(rule.Threshold, 'f', -1, 64), i18n.Text(rule.ThresholdUnit))
 					if rule.ThresholdUnit == "USD" {
 						meta += i18n.T("estimate")
 					}

@@ -15,7 +15,7 @@ func (a *App) ruleEditorModal(c *ui.Context, editor *ruleEditorState) {
 	busy := a.editorBusy()
 	modal := auditDialog(c, "rule-editor-modal", &open, 600, 670, func() {
 		ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Center).Children(func() {
-			title := i18n.T("adjust_rules") + editor.Draft.Name
+			title := i18n.T("adjust_rules") + i18n.Text(editor.Draft.Name)
 			if editor.Creating {
 				title = i18n.T("add_custom_rule")
 			}
@@ -76,7 +76,7 @@ func (a *App) ruleEditorModal(c *ui.Context, editor *ruleEditorState) {
 				}
 				if editor.Draft.ThresholdUnit != "" {
 					threshold := editor.ThresholdInput
-					settingsEditorField(c, i18n.T("trigger_threshold_2")+editor.Draft.ThresholdUnit, func() {
+					settingsEditorField(c, i18n.T("trigger_threshold_2")+i18n.Text(editor.Draft.ThresholdUnit), func() {
 						if ui.TextInput(c.Key("rule-editor-threshold"), &threshold).Label(i18n.T("trigger_threshold")).Placeholder("0").FillWidth().Changed() {
 							parsed, err := strconv.ParseFloat(strings.TrimSpace(threshold), 64)
 							a.mu.Lock()

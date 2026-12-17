@@ -231,7 +231,7 @@ func (a *App) messageInspectorAssociations(c *ui.Context, session *bindings.Sess
 				}
 				ui.Text(c, label).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 				if failure.Evidence != "" {
-					ui.Text(c, failure.Evidence).FillWidth().Wrap().FontSize(11).TextColor(p.Text)
+					ui.Text(c, i18n.Text(failure.Evidence)).FillWidth().Wrap().FontSize(11).TextColor(p.Text)
 				}
 				if failure.ResolvedByEventID != "" {
 					monitorQuietButton(c.Key("event-recovery-"+failure.EventID), fmt.Sprintf(i18n.T("later_passed_line_d"), failure.ResolvedLine)).OnClick(func() { a.jumpToEvent(failure.ResolvedByEventID) })
@@ -273,8 +273,5 @@ func colorWhenString(condition bool, yes, no string) string {
 // display. Other message text is log content and is shown as recorded.
 // The original text passed for copying stays unchanged.
 func displayEventText(text string) string {
-	if strings.HasPrefix(strings.TrimSpace(text), "[") {
-		return i18n.Text(text)
-	}
-	return text
+	return i18n.MessageText(text)
 }

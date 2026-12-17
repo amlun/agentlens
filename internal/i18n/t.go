@@ -2,6 +2,7 @@ package i18n
 
 import (
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -59,6 +60,15 @@ func translate(r *registry, lang, s string, depth int) (string, bool) {
 	if depth >= maxDepth {
 		return "", false
 	}
+	// Notifications retain the agent name and Chinese body in storage.
+	for _, agent := range []string{"Codex", "Claude Code", "Cursor"} {
+		prefix := agent + " · "
+		if strings.HasPrefix(s, prefix) {
+			if body, ok := translate(r, lang, strings.TrimPrefix(s, prefix), depth+1); ok {
+				return prefix + body, true
+			}
+		}
+	}
 	for _, p := range r.prefixes {
 		if len(s) > len(p.source) && strings.HasPrefix(s, p.source) {
 			rest := s[len(p.source):]
@@ -66,6 +76,9 @@ func translate(r *registry, lang, s string, depth int) (string, bool) {
 				return lookup(r, lang, p.key) + out, true
 			}
 			if out, ok := translateMoreSuffix(r, lang, rest, depth+1); ok {
+				return lookup(r, lang, p.key) + out, true
+			}
+			if out, ok := translateList(r, lang, rest, depth+1); ok {
 				return lookup(r, lang, p.key) + out, true
 			}
 			// The remainder is user or log content: keep it as written.
@@ -187,7 +200,7 @@ func translateList(r *registry, lang, v string, depth int) (string, bool) {
 		if strings.Contains(v, j.source) {
 			parts := strings.Split(v, j.source)
 			out := make([]string, len(parts))
-			matched := false
+			matched := j.source == "、"
 			for i, part := range parts {
 				if tr, ok := translate(r, lang, part, depth); ok {
 					out[i] = tr
@@ -260,4 +273,14 @@ func translateMoreSuffix(r *registry, lang, s string, depth int) (string, bool) 
 		}
 	}
 	return strings.Join(parts, sep) + fmt.Sprintf(lookup(r, lang, "and_d_more"), n), true
+}
+
+var placeholderRE = regexp.MustCompile(`\[[^\[\]\r\n]*\]`)
+
+// MessageText translates only known adapter placeholders embedded in messages.
+// Surrounding user/log prose, whitespace, and unknown bracketed text stay intact.
+func MessageText(s string) string {
+	return placeholderRE.ReplaceAllStringFunc(s, func(part string) string {
+		return Text(part)
+	})
 }

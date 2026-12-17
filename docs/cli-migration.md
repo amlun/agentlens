@@ -1,5 +1,7 @@
 # CLI 原型退役
 
+中文 | [English](cli-migration.en.md)
+
 AgentLens 只保留 MyGo 桌面应用。原有 `list`、`inspect`、`replay`、`watch` 和 `--help` 入口不再支持；带参数启动会退出并提示使用桌面应用。开发时运行 `make run` 或 `make dev`。
 
 | 原命令 | 桌面端对应操作 |

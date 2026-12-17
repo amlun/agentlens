@@ -226,7 +226,7 @@ func (a *App) renderTimeline(c *ui.Context) {
 						active := selectedTurnID != "" && selectedTurnID == turn.ID
 						accessLabel := fmt.Sprintf(i18n.T("locate_turn_t_d"), index+1)
 						if strings.TrimSpace(turn.Objective) != "" {
-							accessLabel += "：" + turn.Objective
+							accessLabel += i18n.T("label_separator") + turn.Objective
 						}
 						current := ui.CurrentNone
 						if active {
@@ -430,7 +430,7 @@ func (a *App) monitorMessageBody(c *ui.Context, event bindings.Event, presentati
 			return
 		}
 		compact := presentation.Format == "notice"
-		monitorMessageText(c.Key("event-body"), event.Text, false, compact, presentation.Format == "warning", *expanded)
+		monitorMessageText(c.Key("event-body"), displayEventText(event.Text), false, compact, presentation.Format == "warning", *expanded)
 		_, long := monitorMessageSummary(event.Text)
 		if long {
 			monitorMessageToggle(c, expanded, a.pauseTimelineFollow)
@@ -465,7 +465,7 @@ func (a *App) monitorMessageBody(c *ui.Context, event bindings.Event, presentati
 	}
 	failed := monitorToolState(tool) == "failed"
 	if tool.StateEvidence != "" && failed {
-		ui.Text(c, tool.StateEvidence).FillWidth().MinWidth(0).Wrap().FontSize(11).TextColor(c.Theme().Danger)
+		ui.Text(c, i18n.Text(tool.StateEvidence)).FillWidth().MinWidth(0).Wrap().FontSize(11).TextColor(c.Theme().Danger)
 	}
 	if tool.Output != "" {
 		ui.Column(c.Key("event-output")).FillWidth().MinWidth(0).Gap(2).Children(func() {
@@ -477,7 +477,7 @@ func (a *App) monitorMessageBody(c *ui.Context, event bindings.Event, presentati
 		long = long || outputLong
 	}
 	if event.Text != "" {
-		monitorMessageText(c, event.Text, false, false, failed, *expanded)
+		monitorMessageText(c, displayEventText(event.Text), false, false, failed, *expanded)
 		_, textLong := monitorMessageSummary(event.Text)
 		long = long || textLong
 	}

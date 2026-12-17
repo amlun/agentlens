@@ -51,7 +51,7 @@ func (a *App) renderTurnInspector(c *ui.Context, session *bindings.SessionView) 
 					})
 				})
 				if failure.Evidence != "" {
-					ui.Text(c, failure.Evidence).FillWidth().Wrap().Font(workbenchMonoFont).FontSize(11).TextColor(p.Muted)
+					ui.Text(c, i18n.Text(failure.Evidence)).FillWidth().Wrap().Font(workbenchMonoFont).FontSize(11).TextColor(p.Muted)
 				}
 				if failure.Resolved && failure.ResolvedByEventID != "" {
 					monitorQuietButton(c.Key("failure-resolved-"+failure.EventID), fmt.Sprintf(i18n.T("later_passed_line_d"), failure.ResolvedLine)).TextColor(t.Success).OnClick(func() { a.jumpToEvent(failure.ResolvedByEventID) })
@@ -168,7 +168,9 @@ func (a *App) renderRiskInspector(c *ui.Context, session *bindings.SessionView) 
 			}
 			if risk.Cost.PricingNote != "" {
 				inspectorCardDivider(c)
-				inspectorDisclosureRow(c, "risk-pricing-note", "info", i18n.T("cost_basis"), "", p.Muted, func() { ui.Text(c, risk.Cost.PricingNote).FillWidth().Wrap().FontSize(11).TextColor(p.Muted) })
+				inspectorDisclosureRow(c, "risk-pricing-note", "info", i18n.T("cost_basis"), "", p.Muted, func() {
+					ui.Text(c, i18n.Text(risk.Cost.PricingNote)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+				})
 			}
 		})
 		forecasts := append([]guardrails.Forecast(nil), risk.Forecasts...)
