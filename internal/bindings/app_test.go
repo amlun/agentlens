@@ -14,6 +14,7 @@ import (
 	"github.com/amlun/agentlens/internal/analyze"
 	"github.com/amlun/agentlens/internal/audit"
 	"github.com/amlun/agentlens/internal/guardrails"
+	"github.com/amlun/agentlens/internal/i18n"
 	"github.com/amlun/agentlens/internal/model"
 	"github.com/amlun/agentlens/internal/session"
 	"github.com/amlun/agentlens/internal/store"
@@ -1054,7 +1055,7 @@ func TestAuditReports(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if report.Scope != "session" || !report.Redacted || !strings.Contains(report.Markdown, "任务审查") || report.HTML == "" || report.Manifest == "" {
+	if report.Scope != "session" || !report.Redacted || !strings.Contains(report.Markdown, i18n.T("audit_task_reviews")) || report.HTML == "" || report.Manifest == "" {
 		t.Fatal("session report is missing the redacted review or share formats")
 	}
 	if _, err := audit.BuildShareArchive(report); err != nil {

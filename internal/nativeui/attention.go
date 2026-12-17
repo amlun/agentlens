@@ -3,6 +3,7 @@ package nativeui
 import (
 	"context"
 	"errors"
+	"github.com/amlun/agentlens/internal/i18n"
 	"path/filepath"
 	"time"
 
@@ -76,7 +77,7 @@ func (a *App) startAttention() {
 				if n.RuleID != "" && !attentionRuleEnabled(currentRules, n.RuleID) {
 					continue
 				}
-				err = mygo.NewNotification(mygo.NotificationOptions{ID: n.ID, Title: "AgentLens", Body: n.Body}).ShowContext(ctx)
+				err = mygo.NewNotification(mygo.NotificationOptions{ID: n.ID, Title: "AgentLens", Body: i18n.Text(n.Body)}).ShowContext(ctx)
 				if errors.Is(err, mygo.ErrNotificationsDenied) {
 					if a.notificationPermission != nil {
 						a.notificationPermission.resolve(notificationPermissionDenied)
@@ -132,36 +133,36 @@ func (a *App) renderAttentionSettings(c *ui.Context) {
 	a.mu.RUnlock()
 	if observer == nil {
 		if message != "" {
-			ui.Text(c, message).Wrap()
+			ui.Text(c, i18n.Text(message)).Wrap()
 		}
 		return
 	}
 	p := observer.Preferences()
-	auditSection(c, "attention", "事中提醒", "", func() {
-		auditRow(c, "attention-enabled", "rules", "发送事中提醒", "关闭窗口后仍继续观察。", designPalette(c).Accent, true, func() {
+	auditSection(c, "attention", i18n.T("in_progress_alerts"), "", func() {
+		auditRow(c, "attention-enabled", "rules", i18n.T("send_in_progress_alerts"), i18n.T("keeps_watching_after_the_window_is"), designPalette(c).Accent, true, func() {
 			enabled := p.Enabled
-			if ui.Switch(c.Key("attention-enabled"), &enabled).Label("发送事中提醒").Changed() {
+			if ui.Switch(c.Key("attention-enabled"), &enabled).Label(i18n.T("send_in_progress_alerts")).Changed() {
 				if err := observer.UpdatePreferences(func(p *attention.AttentionPreferences) { p.Enabled = enabled }); err != nil {
 					a.setAttentionError("提醒设置保存失败。")
 				}
 			}
 		})
-		auditRow(c, "attention-end", "rules", "任务结束时也提醒", "默认只提醒需要核查的结束；开启后也提醒已验证的正常结束。", designPalette(c).Accent, false, func() {
+		auditRow(c, "attention-end", "rules", i18n.T("also_notify_when_a_turn_ends"), i18n.T("by_default_only_endings_that_need"), designPalette(c).Accent, false, func() {
 			enabled := p.NotifyEnd
-			if ui.Switch(c.Key("attention-end"), &enabled).Label("任务结束时也提醒").Changed() {
+			if ui.Switch(c.Key("attention-end"), &enabled).Label(i18n.T("also_notify_when_a_turn_ends")).Changed() {
 				if err := observer.UpdatePreferences(func(p *attention.AttentionPreferences) { p.NotifyEnd = enabled }); err != nil {
 					a.setAttentionError("提醒设置保存失败。")
 				}
 			}
 		})
 		if p.Denied {
-			ui.Text(c, "系统已拒绝通知权限。请在 macOS 系统设置中允许 AgentLens 通知，然后在这里确认。").Wrap()
-			ui.Button(c.Key("attention-permission-restored"), "已在系统设置允许通知").OnClick(func() {
+			ui.Text(c, i18n.T("system_denied_notification_permission_allow_agentlens")).Wrap()
+			ui.Button(c.Key("attention-permission-restored"), i18n.T("notifications_allowed_in_system_settings")).OnClick(func() {
 				a.refreshNotificationPermission()
 			})
 		}
 		if message != "" {
-			ui.Text(c, message).Wrap()
+			ui.Text(c, i18n.Text(message)).Wrap()
 		}
 	})
 }

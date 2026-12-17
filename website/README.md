@@ -8,6 +8,13 @@
 
 源码仓库：[github.com/amlun/agentlens](https://github.com/amlun/agentlens)。
 
+
+## 多语言
+
+页面文案使用稳定 key，目录在 `i18n/locales/{zh,en}.json`，运行时由 `i18n.js` 根据浏览器语言选择中文或英文；不支持的语言回退到英文。页眉提供显式语言切换，选择会写入 `localStorage`（`agentlens.lang`）。
+
+当前产品截图仍是中文界面。在有英文截图素材之前，网站继续使用现有 WebP，不因语言切换更换图片。
+
 ## 打包
 
 从仓库根目录运行：

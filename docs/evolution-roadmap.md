@@ -1,5 +1,7 @@
 # AgentLens 演进规划
 
+中文 | [English](evolution-roadmap.en.md)
+
 ## 产品定位
 
 AgentLens 是本地 AI 编程任务的证据审查台。它帮助用户在一个会话中回答：Agent 做了什么、证据在哪里、结果是否经过验证。产品以原生 MyGo 桌面应用为主，默认只读本地日志，不上传会话。

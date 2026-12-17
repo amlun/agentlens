@@ -1,6 +1,8 @@
 package nativeui
 
-import "github.com/amlun/agentlens/internal/store"
+import (
+	"github.com/amlun/agentlens/internal/store"
+)
 
 func (a *App) beginIndexMaintenance() (uint64, bool) {
 	a.mu.Lock()

@@ -2,6 +2,7 @@ package nativeui
 
 import (
 	"fmt"
+	"github.com/amlun/agentlens/internal/i18n"
 	"sort"
 	"strings"
 
@@ -23,21 +24,21 @@ func (a *App) renderAnalytics(c *ui.Context) {
 	}
 	a.mu.RUnlock()
 	modules := []auditPageModule{
-		{"概览与趋势", "验证、成本与活动", "chart"}, {"文件热点", "触碰分布与影响", "file"}, {"规则命中", "聚合线索与证据", "rules"},
+		{i18n.T("overview_trends"), i18n.T("verification_cost_activity"), "chart"}, {i18n.T("file_hotspots"), i18n.T("touch_distribution_impact"), "file"}, {i18n.T("rule_hits"), i18n.T("aggregated_clues_evidence"), "rules"},
 	}
 	heading := modules[0].label
 	if page >= 0 && page < len(modules) {
 		heading = modules[page].label
 	}
-	auditPageFrame(c, "统计与审计", heading, fmt.Sprint(page), func() {
+	auditPageFrame(c, i18n.T("stats_audit"), heading, fmt.Sprint(page), func() {
 		ui.Row(c).MinWidth(0).Wrap().Gap(8).AlignItems(ui.Center).Justify(ui.End).Children(func() {
 			projectValue := project
 			if projectValue == "" {
-				projectValue = "全部项目"
+				projectValue = i18n.T("all_projects")
 			}
-			options := append([]string{"全部项目"}, analyticsProjectOptions(dash)...)
-			if ui.Select(c.Key("analytics-project"), &projectValue, options).Label("统计项目").Width(180).MinWidth(0).Height(28).FontSize(12).Changed() {
-				if projectValue == "全部项目" {
+			options := append([]string{i18n.T("all_projects")}, analyticsProjectOptions(dash)...)
+			if ui.Select(c.Key("analytics-project"), &projectValue, options).Label(i18n.T("stats_projects")).Width(180).MinWidth(0).Height(28).FontSize(12).Changed() {
+				if projectValue == i18n.T("all_projects") {
 					projectValue = ""
 				}
 				a.mu.Lock()
@@ -47,9 +48,9 @@ func (a *App) renderAnalytics(c *ui.Context) {
 			}
 			ui.Row(c).Gap(2).Padding(2).Background(p.Rim.Alpha(.45).Over(p.Canvas)).Radius(9).Children(func() {
 				for _, period := range []int{7, 30, 0} {
-					label := "全部时间"
+					label := i18n.T("all_time")
 					if period > 0 {
-						label = fmt.Sprintf("近 %d 天", period)
+						label = fmt.Sprintf(i18n.T("last_d_days"), period)
 					}
 					monitorSegment(c.Key(fmt.Sprintf("analytics-period-%d", period)), label, days == period).Label(label).Width(72).OnClick(func() {
 						a.mu.Lock()
@@ -59,8 +60,8 @@ func (a *App) renderAnalytics(c *ui.Context) {
 					})
 				}
 			})
-			monitorIconButton(c.Key("refresh-analytics"), "刷新", monitorRefresh).Disabled(loading).OnClick(a.loadAnalytics)
-			ui.Button(c.Key("project-report"), "预览审查报告").Height(28).FontSize(12).Disabled(dash == nil || dash.TotalSessions == 0 || loading).OnClick(a.openProjectReport)
+			monitorIconButton(c.Key("refresh-analytics"), i18n.T("refresh"), monitorRefresh).Disabled(loading).OnClick(a.loadAnalytics)
+			ui.Button(c.Key("project-report"), i18n.T("preview_review_report")).Height(28).FontSize(12).Disabled(dash == nil || dash.TotalSessions == 0 || loading).OnClick(a.openProjectReport)
 		})
 	}, func() {
 		auditPageModules(c, "analytics-page-", modules, page, func(next int) {
@@ -69,13 +70,13 @@ func (a *App) renderAnalytics(c *ui.Context) {
 			a.mu.Unlock()
 		})
 		if loading {
-			ui.Text(c, "正在更新统计…").Padding(0, 6).FontSize(11).TextColor(p.Muted)
+			ui.Text(c, i18n.T("updating_stats")).Padding(0, 6).FontSize(11).TextColor(p.Muted)
 		}
 	}, func() {
 		if errText != "" {
-			settingsCard(c, "统计未能载入", "可以重新读取本机索引。", func() {
-				ui.Text(c, errText).Wrap().TextColor(t.Danger)
-				ui.Button(c.Key("retry-analytics"), "重新加载").OnClick(a.loadAnalytics)
+			settingsCard(c, i18n.T("stats_failed_to_load"), i18n.T("you_can_reload_the_local_index"), func() {
+				ui.Text(c, i18n.Text(errText)).Wrap().TextColor(t.Danger)
+				ui.Button(c.Key("retry-analytics"), i18n.T("reload")).OnClick(a.loadAnalytics)
 			})
 			return
 		}
@@ -84,20 +85,20 @@ func (a *App) renderAnalytics(c *ui.Context) {
 				if loading {
 					ui.Spinner(c)
 				}
-				ui.Text(c, "正在准备本机统计数据…").TextColor(p.Muted)
+				ui.Text(c, i18n.T("preparing_local_stats")).TextColor(p.Muted)
 			})
 			return
 		}
 		if dash.TotalSessions == 0 {
-			settingsCard(c, "当前范围内暂无会话", "", func() {
+			settingsCard(c, i18n.T("no_sessions_in_the_current_range"), "", func() {
 				ui.Row(c).Wrap().Gap(8).Children(func() {
-					ui.Button(c.Key("analytics-all-projects"), "查看全部项目和时间").OnClick(func() {
+					ui.Button(c.Key("analytics-all-projects"), i18n.T("view_all_projects_and_times")).OnClick(func() {
 						a.mu.Lock()
 						a.analyticsProject, a.analyticsDays = "", 0
 						a.mu.Unlock()
 						a.loadAnalytics()
 					})
-					auditTextButton(c, "analytics-index-settings", "前往索引维护 →").OnClick(func() {
+					auditTextButton(c, "analytics-index-settings", i18n.T("go_to_index_maintenance")).OnClick(func() {
 						a.mu.Lock()
 						a.settingsPage = settingsIndex
 						a.mu.Unlock()
@@ -153,11 +154,11 @@ func (a *App) renderAnalyticsOverview(c *ui.Context, dash *store.AnalyticsDashbo
 	}
 	ui.Column(c).FillWidth().Gap(18).Children(func() {
 		ui.Grid(c).FillWidth().Columns(columns).Gap(12).Children(func() {
-			verified, verifiedNote, ratio := "—", "暂无变更会话", float32(-1)
+			verified, verifiedNote, ratio := "—", i18n.T("no_sessions_with_changes"), float32(-1)
 			if dash.MutatingSessions > 0 {
 				ratio = float32(dash.VerifiedSessions) / float32(dash.MutatingSessions)
 				verified = fmt.Sprintf("%.0f%%", ratio*100)
-				verifiedNote = fmt.Sprintf("%d / %d 个变更会话", dash.VerifiedSessions, dash.MutatingSessions)
+				verifiedNote = fmt.Sprintf(i18n.T("d_d_sessions_with_changes"), dash.VerifiedSessions, dash.MutatingSessions)
 			}
 			var onVerified func()
 			if dash.VerifiedSessionPath != "" {
@@ -178,12 +179,12 @@ func (a *App) renderAnalyticsOverview(c *ui.Context, dash *store.AnalyticsDashbo
 			case ratio == 0:
 				verificationColor = t.Danger
 			}
-			analyticsCardWith(c, "验证闭环率", "check", verified, verifiedNote, verificationColor, onVerified, func() {
+			analyticsCardWith(c, i18n.T("verification_loop_rate"), "check", verified, verifiedNote, verificationColor, onVerified, func() {
 				if ratio >= 0 {
 					inspectorProgress(c, "analytics-verify", ratio, verificationColor)
 				}
 			})
-			analyticsCard(c, "估算成本", analyticsUSD(dash.EstimatedCostUSD), "参考费率估算", designSemanticColor(c, "usage"), nil)
+			analyticsCard(c, i18n.T("estimated_cost"), analyticsUSD(dash.EstimatedCostUSD), i18n.T("estimate_from_reference_rates"), designSemanticColor(c, "usage"), nil)
 			var onRisk func()
 			if dash.P0Sessions+dash.P1Sessions > 0 {
 				onRisk = func() {
@@ -196,7 +197,7 @@ func (a *App) renderAnalyticsOverview(c *ui.Context, dash *store.AnalyticsDashbo
 					a.mu.Unlock()
 				}
 			}
-			analyticsCard(c, "最高风险会话", fmt.Sprintf("P0 %d · P1 %d", dash.P0Sessions, dash.P1Sessions), "按会话最高规则级别", colorWhen(dash.P0Sessions > 0, t.Danger, colorWhen(dash.P1Sessions > 0, p.Amber, p.Muted)), onRisk)
+			analyticsCard(c, i18n.T("highest_risk_sessions"), fmt.Sprintf("P0 %d · P1 %d", dash.P0Sessions, dash.P1Sessions), i18n.T("by_highest_rule_level_in_the"), colorWhen(dash.P0Sessions > 0, t.Danger, colorWhen(dash.P1Sessions > 0, p.Amber, p.Muted)), onRisk)
 			var onFailure func()
 			if dash.UnresolvedSessionPath != "" {
 				onFailure = func() {
@@ -207,7 +208,7 @@ func (a *App) renderAnalyticsOverview(c *ui.Context, dash *store.AnalyticsDashbo
 					a.mu.Unlock()
 				}
 			}
-			analyticsCard(c, "未恢复失败", inspectorGroupDigits(fmt.Sprint(dash.UnresolvedFailures)), "失败后未见同类通过", colorWhen(dash.UnresolvedFailures > 0, p.Amber, p.Muted), onFailure)
+			analyticsCard(c, i18n.T("unresolved_failures"), inspectorGroupDigits(fmt.Sprint(dash.UnresolvedFailures)), i18n.T("no_similar_pass_after_failure"), colorWhen(dash.UnresolvedFailures > 0, p.Amber, p.Muted), onFailure)
 		})
 		a.renderDailyActivity(c, dash)
 		ui.Grid(c.Key("analytics-data-notes")).FillWidth().Columns(map[bool]int{true: 2, false: 1}[width >= 720]).Gap(12).Children(func() {
@@ -232,19 +233,19 @@ func analyticsTokenCard(c *ui.Context, dash *store.AnalyticsDashboard) {
 		label string
 		value int64
 		color ui.Color
-	}{{"新输入", fresh, readColor}, {"缓存输入", cached, readColor.Alpha(.42).Over(p.Card)}, {"输出", output, designSemanticColor(c, "usage")}}
-	auditCard(c, "tokens").Label("Token 用量").Padding(16).Gap(14).Children(func() {
+	}{{i18n.T("new_input"), fresh, readColor}, {i18n.T("cache_input"), cached, readColor.Alpha(.42).Over(p.Card)}, {i18n.T("output"), output, designSemanticColor(c, "usage")}}
+	auditCard(c, "tokens").Label(i18n.T("token_usage")).Padding(16).Gap(14).Children(func() {
 		ui.Row(c).FillWidth().MinWidth(0).Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, "Token 用量").Grow(1).MinWidth(0).SingleLine().FontWeight(600).FontSize(13).TextColor(p.Text)
+			ui.Text(c, i18n.T("token_usage")).Grow(1).MinWidth(0).SingleLine().FontWeight(600).FontSize(13).TextColor(p.Text)
 			if input > 0 {
-				inspectorPill(c, "analytics-cache-hit", fmt.Sprintf("缓存命中 %.0f%%", dash.CacheHitRatio*100), "", readColor)
+				inspectorPill(c, "analytics-cache-hit", fmt.Sprintf(i18n.T("cache_hit_0f"), dash.CacheHitRatio*100), "", readColor)
 			}
 		})
 		ui.Column(c).FillWidth().Gap(2).Children(func() {
 			ui.Text(c.Key("analytics-token-total"), analyticsDigits(total)).SingleLine().FontWeight(650).FontSize(24).TextColor(p.Text)
-			ui.Text(c, "输入 + 输出").FontSize(11).TextColor(p.Muted)
+			ui.Text(c, i18n.T("input_output")).FontSize(11).TextColor(p.Muted)
 		})
-		ui.Row(c.Key("analytics-token-bar")).Label("Token 构成").FillWidth().Height(8).Radius(4).Clip().Gap(2).Background(p.Rim).Children(func() {
+		ui.Row(c.Key("analytics-token-bar")).Label(i18n.T("token_breakdown")).FillWidth().Height(8).Radius(4).Clip().Gap(2).Background(p.Rim).Children(func() {
 			if total == 0 {
 				return
 			}
@@ -275,13 +276,13 @@ func analyticsTokenCard(c *ui.Context, dash *store.AnalyticsDashboard) {
 // definition to one plain sentence.
 func analyticsBasisCard(c *ui.Context, dash *store.AnalyticsDashboard) {
 	p := designPalette(c)
-	auditCard(c, "basis").Label("统计口径").Children(func() {
-		ui.Text(c, "统计口径").Padding(16, 16, 6).SingleLine().FontWeight(600).FontSize(13).TextColor(p.Text)
+	auditCard(c, "basis").Label(i18n.T("counting_basis")).Children(func() {
+		ui.Text(c, i18n.T("counting_basis")).Padding(16, 16, 6).SingleLine().FontWeight(600).FontSize(13).TextColor(p.Text)
 		for _, fact := range []struct{ label, value string }{
-			{"统计会话", analyticsDigits(int64(dash.TotalSessions))},
-			{"有变更会话", analyticsDigits(int64(dash.MutatingSessions))},
-			{"验证闭环会话", analyticsDigits(int64(dash.VerifiedSessions))},
-			{"缓存节省（估算）", analyticsUSD(dash.CacheSavedUSD)},
+			{i18n.T("stats_sessions"), analyticsDigits(int64(dash.TotalSessions))},
+			{i18n.T("sessions_with_changes"), analyticsDigits(int64(dash.MutatingSessions))},
+			{i18n.T("verification_loop_sessions"), analyticsDigits(int64(dash.VerifiedSessions))},
+			{i18n.T("cache_savings_estimated"), analyticsUSD(dash.CacheSavedUSD)},
 		} {
 			ui.Row(c).FillWidth().MinWidth(0).Padding(5, 16).Gap(10).AlignItems(ui.Center).Children(func() {
 				ui.Text(c, fact.label).Grow(1).MinWidth(0).SingleLine().FontSize(12).TextColor(p.Muted)
@@ -291,9 +292,9 @@ func analyticsBasisCard(c *ui.Context, dash *store.AnalyticsDashboard) {
 		ui.Box(c).FillWidth().Height(1).Margin(8, 0, 0).Background(p.Rim)
 		ui.Column(c).FillWidth().Padding(12, 16, 16).Gap(10).Children(func() {
 			for _, term := range []struct{ name, text string }{
-				{"验证闭环", "有变更且验证通过，之后没有新变更或未恢复失败。"},
-				{"估算成本", "按参考模型费率估算。"},
-				{"时间范围", "按最近日志更新时间筛选，统计整个会话。"},
+				{i18n.T("verification_loop"), i18n.T("there_were_changes_and_verification_passed")},
+				{i18n.T("estimated_cost"), i18n.T("estimated_from_reference_model_rates_2")},
+				{i18n.T("time_range"), i18n.T("filter_by_latest_log_update_time")},
 			} {
 				ui.Row(c).FillWidth().MinWidth(0).Gap(10).AlignItems(ui.Start).Children(func() {
 					ui.Text(c, term.name).Width(56).Shrink(0).SingleLine().FontWeight(600).FontSize(11).TextColor(p.Text)
@@ -310,13 +311,13 @@ func analyticsCard(c *ui.Context, label, value, note string, color ui.Color, onC
 
 func analyticsCardGlyph(label string) string {
 	switch label {
-	case "验证闭环率":
+	case i18n.T("verification_loop_rate"):
 		return "check"
-	case "估算成本":
+	case i18n.T("estimated_cost"):
 		return "layers"
-	case "最高风险会话":
+	case i18n.T("highest_risk_sessions"):
 		return "findings"
-	case "未恢复失败":
+	case i18n.T("unresolved_failures"):
 		return "warning"
 	}
 	return "chart"
@@ -355,7 +356,7 @@ func shortSessionTitleFrom(id, objective string) string {
 	if len(id) > 10 {
 		id = id[len(id)-10:]
 	}
-	return "会话 " + id
+	return i18n.T("session_2") + id
 }
 
 func analyticsUSD(value float64) string {

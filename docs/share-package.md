@@ -1,5 +1,7 @@
 # 任务证据分享包
 
+中文 | [English](share-package.en.md)
+
 分享包复用 `analyze.ComputeTurnReviews`，一个 Turn 对应一个任务。预览和导出使用同一份报告快照，不重新计算任务状态。
 
 ## 文件

@@ -2,6 +2,7 @@ package nativeui
 
 import (
 	"fmt"
+	"github.com/amlun/agentlens/internal/i18n"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -95,7 +96,7 @@ func latestSessionTime(sessions []bindings.SessionSummary) time.Time {
 
 func projectLabel(cwd string) string {
 	if cwd == "" {
-		return "未知项目"
+		return i18n.T("unknown_project")
 	}
 	label := filepath.Base(strings.TrimRight(cwd, `/\`))
 	if label == "." || label == string(filepath.Separator) || label == "" {
@@ -120,44 +121,44 @@ func shortSessionTitle(session bindings.SessionSummary) string {
 	if shortID == "" {
 		shortID = filepath.Base(session.Path)
 	}
-	return "会话 · " + shortID
+	return i18n.T("session_3") + shortID
 }
 
 func relativeWrite(value string, now time.Time) string {
 	updated := parseTime(value)
 	if updated.IsZero() {
-		return "时间未知"
+		return i18n.T("time_unknown")
 	}
 	minutes := int(now.Sub(updated).Minutes())
 	if minutes < 1 {
-		return "刚刚写入"
+		return i18n.T("just_written")
 	}
 	if minutes < 60 {
-		return fmt.Sprintf("%d 分钟前", minutes)
+		return fmt.Sprintf(i18n.T("d_minutes_ago"), minutes)
 	}
 	hours := minutes / 60
 	if hours < 36 {
-		return fmt.Sprintf("%d 小时前", hours)
+		return fmt.Sprintf(i18n.T("d_hours_ago"), hours)
 	}
 	days := hours / 24
 	if days == 1 {
-		return "昨天"
+		return i18n.T("yesterday")
 	}
-	return fmt.Sprintf("%d 天前", days)
+	return fmt.Sprintf(i18n.T("d_days_ago"), days)
 }
 
 func activityLabel(activity string) string {
 	switch activity {
 	case "started", "running":
-		return "进行中 · 日志状态"
+		return i18n.T("in_progress_log_status")
 	case "ended", "completed":
-		return "已结束"
+		return i18n.T("ended")
 	case "failed":
-		return "失败"
+		return i18n.T("failed")
 	case "aborted":
-		return "已中止"
+		return i18n.T("aborted")
 	default:
-		return "状态未知"
+		return i18n.T("status_unknown")
 	}
 }
 

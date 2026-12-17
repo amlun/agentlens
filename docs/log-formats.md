@@ -1,5 +1,7 @@
 # 日志格式与解析边界
 
+中文 | [English](log-formats.en.md)
+
 本文描述 AgentLens 当前解析器的行为，不是各产品的官方日志协议。日志格式可能变化；未确认的记录不推断为成功。合成样本位于 `internal/adapter/testdata/synthetic/`，没有真实会话内容。
 
 ## 格式支持

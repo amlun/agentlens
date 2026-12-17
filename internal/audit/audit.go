@@ -16,12 +16,14 @@ import (
 
 	"github.com/amlun/agentlens/internal/analyze"
 	"github.com/amlun/agentlens/internal/guardrails"
+	"github.com/amlun/agentlens/internal/i18n"
 	"github.com/amlun/agentlens/internal/model"
 	"github.com/amlun/agentlens/internal/session"
 	"github.com/amlun/agentlens/internal/store"
 )
 
 type Report struct {
+	Language    string `json:"language,omitempty"`
 	Title       string `json:"title"`
 	GeneratedAt string `json:"generatedAt"`
 	Scope       string `json:"scope"` // "session" | "project"
@@ -33,9 +35,6 @@ type Report struct {
 }
 
 const (
-	sessionFooter = "> 数据来源：本机会话日志；风险提示由本地规则生成。"
-	projectFooter = "> 数据来源：本机 SQLite 索引；成本按参考单价估算，风险提示由本地规则生成。"
-
 	maxListedFiles    = 50
 	maxEvidenceChips  = 8
 	maxLedgerRows     = 30
@@ -140,17 +139,17 @@ func code(s string) string {
 
 func riskLabel(level string) string {
 	if level == "unknown" {
-		return "未完成评估"
+		return i18n.T("audit_assessment_incomplete")
 	}
 	switch level {
 	case guardrails.SeverityP0:
-		return "🔴 高危 P0"
+		return i18n.T("audit_high_risk_p0")
 	case guardrails.SeverityP1:
-		return "🟠 关注 P1"
+		return i18n.T("audit_attention_p1")
 	case guardrails.SeverityP2:
-		return "🟡 提示 P2"
+		return i18n.T("audit_advisory_p2")
 	default:
-		return "🟢 正常"
+		return i18n.T("audit_normal")
 	}
 }
 
@@ -213,7 +212,7 @@ type jsonFile struct {
 	Sensitive bool   `json:"sensitive,omitempty"`
 }
 
-// BuildSessionReport renders a PR-ready Chinese audit summary of one session.
+// BuildSessionReport renders a PR-ready localized audit summary of one session.
 func buildSessionReport(s model.Session, summary session.Summary, digest analyze.Digest, eval guardrails.Evaluation, redact bool) Report {
 	cwd := s.CWD
 	if strings.TrimSpace(cwd) == "" {
@@ -246,7 +245,7 @@ func buildSessionReport(s model.Session, summary session.Summary, digest analyze
 		level = "unknown"
 	}
 	now := time.Now()
-	title := "AgentLens 会话审查摘要 · " + shortID(id)
+	title := i18n.T("audit_agentlens_session_review_summary") + shortID(id)
 
 	lines := map[string]uint64{}
 	for _, e := range s.Events {
@@ -279,54 +278,54 @@ func buildSessionReport(s model.Session, summary session.Summary, digest analyze
 		}
 	}
 
-	closure := "无代码变更"
+	closure := i18n.T("audit_no_code_changes")
 	verificationStatus := "no_changes"
 	switch {
 	case !complete:
 		verificationStatus = "unknown"
-		closure = "⚠️ 日志未完整解析，无法确认验证闭环"
+		closure = i18n.T("audit_logs_are_not_fully_parsed_verification_loop_cannot_be_confirmed")
 	case digest.FilesModified == 0:
 	case digest.VerifyPassed > 0 && !digest.MutatedAfterVerify && digest.UnresolvedFailures == 0:
 		verificationStatus = "verified"
-		closure = "✅ 已形成验证闭环：改动之后有通过的验证，且没有未恢复的失败"
+		closure = i18n.T("audit_verification_loop_complete_passing_verification_follows_changes_with_no_unresolved")
 	default:
 		verificationStatus = "unverified"
-		closure = "⚠️ 验证闭环未完成：请在合并前补充验证"
+		closure = i18n.T("audit_verification_loop_incomplete_add_verification_before_merging")
 	}
 
 	var md strings.Builder
-	md.WriteString("## 🛡️ AgentLens 会话审查摘要\n\n")
-	md.WriteString("| 项目 | 内容 |\n| --- | --- |\n")
-	fmt.Fprintf(&md, "| 会话 ID | %s |\n", cell(rd.text(orDash(id))))
-	fmt.Fprintf(&md, "| Agent / 版本 | %s / %s |\n", cell(orDash(agent)), cell(orDash(version)))
-	fmt.Fprintf(&md, "| 工作目录 | %s |\n", cell(rd.text(orDash(cwd))))
+	md.WriteString(i18n.T("audit_agentlens_session_review_summary_detail"))
+	md.WriteString(i18n.T("audit_item_content"))
+	fmt.Fprintf(&md, i18n.T("audit_session_id_s"), cell(rd.text(orDash(id))))
+	fmt.Fprintf(&md, i18n.T("audit_agent_version_s_s"), cell(orDash(agent)), cell(orDash(version)))
+	fmt.Fprintf(&md, i18n.T("audit_working_directory_s"), cell(rd.text(orDash(cwd))))
 	if !complete {
-		md.WriteString("| 解析覆盖 | 部分解析；以下计数仅代表已观察到的记录 |\n")
+		md.WriteString(i18n.T("audit_parsing_coverage_partially_parsed_counts_below_represent_observed_records_only"))
 	}
-	fmt.Fprintf(&md, "| 任务目标 | %s |\n", cell(rd.text(orDash(objective))))
-	fmt.Fprintf(&md, "| 参考成本 / Cache 命中率 | $%.2f / %.0f%%（按参考单价估算） |\n", eval.Cost.TotalUSD, eval.Cost.CacheHitRatio*100)
-	fmt.Fprintf(&md, "| 综合风控定级 | %s（%d 项命中，风险指数 %d/100） |\n\n", riskLabel(level), eval.FindingCount, eval.RiskScore)
+	fmt.Fprintf(&md, i18n.T("audit_task_objective_s"), cell(rd.text(orDash(objective))))
+	fmt.Fprintf(&md, i18n.T("audit_reference_cost_cache_hit_rate_2f_0f_estimated_at_reference"), eval.Cost.TotalUSD, eval.Cost.CacheHitRatio*100)
+	fmt.Fprintf(&md, i18n.T("audit_overall_risk_rating_s_d_findings_risk_index_d_100"), riskLabel(level), eval.FindingCount, eval.RiskScore)
 
-	md.WriteString("### 变更与测试验证闭环结论\n\n")
-	fmt.Fprintf(&md, "- 结论：%s\n", closure)
-	fmt.Fprintf(&md, "- 修改文件数：%d\n", digest.FilesModified)
-	fmt.Fprintf(&md, "- 测试运行 / 通过次数：%d / %d\n", digest.VerifyRuns, digest.VerifyPassed)
-	fmt.Fprintf(&md, "- 未恢复失败数：%d（已恢复 %d）\n", digest.UnresolvedFailures, digest.ResolvedFailures)
+	md.WriteString(i18n.T("audit_changes_and_test_verification_loop"))
+	fmt.Fprintf(&md, i18n.T("audit_conclusion_s"), closure)
+	fmt.Fprintf(&md, i18n.T("audit_files_modified_d"), digest.FilesModified)
+	fmt.Fprintf(&md, i18n.T("audit_verification_runs_passed_d_d"), digest.VerifyRuns, digest.VerifyPassed)
+	fmt.Fprintf(&md, i18n.T("audit_unresolved_failures_d_d_recovered"), digest.UnresolvedFailures, digest.ResolvedFailures)
 	if !complete {
-		md.WriteString("- 改后未复测提醒：未知（日志未完整解析）\n")
+		md.WriteString(i18n.T("audit_retest_after_changes_unknown_logs_are_not_fully_parsed"))
 	} else if digest.MutatedAfterVerify {
-		md.WriteString("- ⚠️ 改后未复测提醒：最后一次通过验证之后又修改了代码\n")
+		md.WriteString(i18n.T("audit_retest_needed_code_changed_after_the_last_passing_verification"))
 	} else {
-		md.WriteString("- 改后未复测提醒：无\n")
+		md.WriteString(i18n.T("audit_retest_after_changes_no_reminder"))
 	}
 
-	md.WriteString("\n### 规则命中明细\n\n")
+	md.WriteString(i18n.T("audit_rule_findings"))
 	findings := make([]jsonFinding, 0, len(eval.Findings))
 	if len(eval.Findings) == 0 {
 		if complete {
-			md.WriteString("暂无规则命中\n")
+			md.WriteString(i18n.T("audit_no_rule_findings"))
 		} else {
-			md.WriteString("已解析记录中暂无规则命中；日志未完整解析。\n")
+			md.WriteString(i18n.T("audit_no_rule_findings_in_parsed_records_logs_are_not_fully"))
 		}
 	}
 	for _, f := range eval.Findings {
@@ -335,26 +334,26 @@ func buildSessionReport(s model.Session, summary session.Summary, digest analyze
 			ActionCmd: rd.text(f.ActionCmd), EvidenceIDs: f.EvidenceIDs, Lines: evidenceLines(f.EvidenceIDs, f.FirstLine), Count: f.Count,
 		}
 		findings = append(findings, jf)
-		fmt.Fprintf(&md, "- **[%s] %s**（命中 %d 次）\n", severityTag(f.Severity), cell(jf.Title), f.Count)
-		fmt.Fprintf(&md, "  - 说明：%s\n", cell(jf.Why))
+		fmt.Fprintf(&md, i18n.T("audit_s_s_d_occurrences"), severityTag(f.Severity), cell(i18n.Text(jf.Title)), f.Count)
+		fmt.Fprintf(&md, i18n.T("audit_explanation_s"), cell(i18n.Text(jf.Why)))
 		if len(jf.Lines) > 0 {
 			chips := make([]string, len(jf.Lines))
 			for i, l := range jf.Lines {
 				chips[i] = fmt.Sprintf("`#L%d`", l)
 			}
-			fmt.Fprintf(&md, "  - 日志证据：%s\n", strings.Join(chips, " "))
+			fmt.Fprintf(&md, i18n.T("audit_log_evidence_s"), strings.Join(chips, " "))
 		}
 		if jf.ActionCmd != "" {
-			fmt.Fprintf(&md, "  - 建议核查命令：%s\n", code(jf.ActionCmd))
+			fmt.Fprintf(&md, i18n.T("audit_suggested_review_command_s"), code(jf.ActionCmd))
 		}
 	}
 
-	md.WriteString("\n### 风险趋势预警\n\n")
+	md.WriteString(i18n.T("audit_risk_trend_alerts"))
 	forecasts := make([]jsonForecast, 0, len(eval.Forecasts))
 	if len(eval.Forecasts) == 0 {
-		md.WriteString("暂无活跃的趋势预警。\n")
+		md.WriteString(i18n.T("audit_no_active_trend_alerts"))
 	} else {
-		md.WriteString("> 趋势预警：根据会话信号预测后续风险。\n\n")
+		md.WriteString(i18n.T("audit_trend_alerts_predict_subsequent_risks_from_session_signals"))
 	}
 	for _, f := range eval.Forecasts {
 		jf := jsonForecast{
@@ -362,31 +361,31 @@ func buildSessionReport(s model.Session, summary session.Summary, digest analyze
 			Trigger: rd.text(f.Trigger), Suggestion: rd.text(f.Suggestion), ActionCmd: rd.text(f.ActionCmd),
 		}
 		forecasts = append(forecasts, jf)
-		level := "关注"
+		level := i18n.T("audit_attention")
 		if f.Level == "high" {
-			level = "高"
+			level = i18n.T("audit_high")
 		}
-		fmt.Fprintf(&md, "- **%s**（置信度：%s）\n", cell(jf.Title), level)
-		fmt.Fprintf(&md, "  - 触发依据：%s\n", cell(jf.Trigger))
-		fmt.Fprintf(&md, "  - 预测后果：%s\n", cell(jf.Prediction))
-		fmt.Fprintf(&md, "  - 建议动作：%s\n", cell(jf.Suggestion))
+		fmt.Fprintf(&md, i18n.T("audit_s_confidence_s"), cell(i18n.Text(jf.Title)), level)
+		fmt.Fprintf(&md, i18n.T("audit_trigger_s"), cell(i18n.Text(jf.Trigger)))
+		fmt.Fprintf(&md, i18n.T("audit_prediction_s"), cell(i18n.Text(jf.Prediction)))
+		fmt.Fprintf(&md, i18n.T("audit_suggested_action_s"), cell(i18n.Text(jf.Suggestion)))
 		if jf.ActionCmd != "" {
-			fmt.Fprintf(&md, "  - 核查命令：%s\n", code(jf.ActionCmd))
+			fmt.Fprintf(&md, i18n.T("audit_review_command_s"), code(jf.ActionCmd))
 		}
 	}
 
-	md.WriteString("\n### 变更文件影响清单\n\n")
+	md.WriteString(i18n.T("audit_changed_file_impact_list"))
 	if len(changed) == 0 {
-		md.WriteString("本会话日志里没有写入或删除记录。\n")
+		md.WriteString(i18n.T("audit_no_writes_or_deletes_recorded_in_this_session_log"))
 	}
 	for i, f := range changed {
 		if i >= maxListedFiles {
-			fmt.Fprintf(&md, "- …另有 %d 个文件\n", len(changed)-maxListedFiles)
+			fmt.Fprintf(&md, i18n.T("audit_and_d_more_files"), len(changed)-maxListedFiles)
 			break
 		}
-		fmt.Fprintf(&md, "- %s（Writes %d · Deletes %d）\n", code(f.Path), f.Writes, f.Deletes)
+		fmt.Fprintf(&md, i18n.T("audit_s_writes_d_deletes_d"), code(f.Path), f.Writes, f.Deletes)
 	}
-	md.WriteString("\n" + sessionFooter + "\n")
+	md.WriteString("\n" + i18n.T("audit_source_local_session_logs_risk_alerts_are_generated_by_local") + "\n")
 
 	payload := map[string]any{
 		"title": title, "generatedAt": now.Format(time.RFC3339), "scope": "session", "redacted": redact,
@@ -409,7 +408,7 @@ func buildSessionReport(s model.Session, summary session.Summary, digest analyze
 		"findings":     findings,
 		"forecasts":    forecasts,
 		"changedFiles": nonNil(changed),
-		"disclaimer":   strings.TrimPrefix(sessionFooter, "> "),
+		"disclaimer":   strings.TrimPrefix(i18n.T("audit_source_local_session_logs_risk_alerts_are_generated_by_local"), "> "),
 	}
 	return Report{
 		Title: title, GeneratedAt: now.Format(time.RFC3339), Scope: "session", Redacted: redact,
@@ -438,37 +437,37 @@ func buildProjectReport(dash store.AnalyticsDashboard, redact bool) Report {
 	d := redactDashboard(dash, rd)
 
 	now := time.Now()
-	title := "AgentLens 项目审查报告"
-	window := "全部时间"
+	title := i18n.T("audit_agentlens_project_review_report")
+	window := i18n.T("audit_all_time")
 	if d.DaysFilter > 0 {
-		window = fmt.Sprintf("近 %d 天", d.DaysFilter)
+		window = fmt.Sprintf(i18n.T("audit_last_d_days"), d.DaysFilter)
 	}
-	scope := "全部项目"
+	scope := i18n.T("audit_all_projects")
 	if d.ProjectFilter != "" {
 		scope = d.ProjectFilter
 	}
 
 	var md strings.Builder
-	md.WriteString("## 🛡️ AgentLens 项目审查报告\n\n")
-	fmt.Fprintf(&md, "- 统计范围：%s · %s\n", cell(scope), window)
-	fmt.Fprintf(&md, "- 生成时间：%s\n\n", now.Format("2006-01-02 15:04"))
+	md.WriteString(i18n.T("audit_agentlens_project_review_report_detail"))
+	fmt.Fprintf(&md, i18n.T("audit_scope_s_s"), cell(scope), window)
+	fmt.Fprintf(&md, i18n.T("audit_generated_at_s"), now.Format("2006-01-02 15:04"))
 
-	md.WriteString("### 核心效能与风控指标\n\n| 指标 | 数值 |\n| --- | --- |\n")
-	fmt.Fprintf(&md, "| 会话总数 | %d（涉及 %d 个项目） |\n", d.TotalSessions, len(d.Projects))
+	md.WriteString(i18n.T("audit_core_efficiency_and_risk_metrics_metric_value"))
+	fmt.Fprintf(&md, i18n.T("audit_total_sessions_d_across_d_projects"), d.TotalSessions, len(d.Projects))
 	if d.PartialSessions+d.FailedSessions > 0 {
-		fmt.Fprintf(&md, "| 索引覆盖 | %d 完整 · %d 部分 · %d 失败；失败会话不计入指标，验证闭环仅计入完整会话 |\n", d.ReadySessions, d.PartialSessions, d.FailedSessions)
+		fmt.Fprintf(&md, i18n.T("audit_index_coverage_d_complete_d_partial_d_failed_failed_sessions"), d.ReadySessions, d.PartialSessions, d.FailedSessions)
 	}
 	if d.MutatingSessions == 0 && d.PartialSessions+d.FailedSessions > 0 {
-		md.WriteString("| 验证闭环率 | —（无完整变更会话可评估） |\n")
+		md.WriteString(i18n.T("audit_verification_loop_rate_no_complete_sessions_with_changes_to_evaluate"))
 	} else {
-		fmt.Fprintf(&md, "| 验证闭环率 | %.0f%%（%d / %d 个有代码变更的会话已通过验证） |\n", d.VerificationRate*100, d.VerifiedSessions, d.MutatingSessions)
+		fmt.Fprintf(&md, i18n.T("audit_verification_loop_rate_0f_d_d_sessions_with_code_changes"), d.VerificationRate*100, d.VerifiedSessions, d.MutatingSessions)
 	}
-	fmt.Fprintf(&md, "| 未恢复失败总数 | %d |\n", d.UnresolvedFailures)
-	fmt.Fprintf(&md, "| Token 消耗 | 输入 %s · 缓存 %s · 输出 %s |\n", humanInt(d.TotalInputTokens), humanInt(d.TotalCachedTokens), humanInt(d.TotalOutputTokens))
-	fmt.Fprintf(&md, "| 参考估算成本 | $%.2f（Cache 命中率 %.0f%%，节省约 $%.2f；按参考单价估算） |\n", d.EstimatedCostUSD, d.CacheHitRatio*100, d.CacheSavedUSD)
-	fmt.Fprintf(&md, "| 风控命中会话 | P0 高危 %d · P1 关注 %d |\n\n", d.P0Sessions, d.P1Sessions)
+	fmt.Fprintf(&md, i18n.T("audit_total_unresolved_failures_d"), d.UnresolvedFailures)
+	fmt.Fprintf(&md, i18n.T("audit_token_usage_input_s_cached_s_output_s"), humanInt(d.TotalInputTokens), humanInt(d.TotalCachedTokens), humanInt(d.TotalOutputTokens))
+	fmt.Fprintf(&md, i18n.T("audit_estimated_reference_cost_2f_cache_hit_rate_0f_about_2f"), d.EstimatedCostUSD, d.CacheHitRatio*100, d.CacheSavedUSD)
+	fmt.Fprintf(&md, i18n.T("audit_sessions_with_risk_findings_p0_high_risk_d_p1_attention"), d.P0Sessions, d.P1Sessions)
 
-	md.WriteString("### P0 / P1 风控审计台账\n\n")
+	md.WriteString(i18n.T("audit_p0_p1_risk_audit_ledger"))
 	var ledger []store.AuditFindingRow
 	for _, f := range d.Findings {
 		if f.Severity == guardrails.SeverityP0 || f.Severity == guardrails.SeverityP1 {
@@ -477,12 +476,12 @@ func buildProjectReport(dash store.AnalyticsDashboard, redact bool) Report {
 	}
 	if len(ledger) == 0 {
 		if d.PartialSessions+d.FailedSessions > 0 {
-			md.WriteString("已解析记录中暂无 P0 / P1 命中；部分会话未完整解析。\n")
+			md.WriteString(i18n.T("audit_no_p0_p1_findings_in_parsed_records_some_sessions_are"))
 		} else {
-			md.WriteString("✅ 统计范围内没有 P0 / P1 风控命中。\n")
+			md.WriteString(i18n.T("audit_no_p0_p1_risk_findings_within_this_scope"))
 		}
 	} else {
-		md.WriteString("| 级别 | 项目 | 会话 | 命中事项 | 证据行 | 建议核查 |\n| --- | --- | --- | --- | --- | --- |\n")
+		md.WriteString(i18n.T("audit_level_project_session_finding_evidence_line_suggested_review"))
 		for i, f := range ledger {
 			if i >= maxLedgerRows {
 				break
@@ -495,39 +494,39 @@ func buildProjectReport(dash store.AnalyticsDashboard, redact bool) Report {
 			if f.ActionCmd != "" {
 				action = code(f.ActionCmd)
 			}
-			fmt.Fprintf(&md, "| %s | %s | %s | %s | %s | %s |\n", severityTag(f.Severity), cell(f.Project), cell(shortID(f.SessionID)), cell(f.Title), evidence, strings.ReplaceAll(action, "|", `\|`))
+			fmt.Fprintf(&md, "| %s | %s | %s | %s | %s | %s |\n", severityTag(f.Severity), cell(f.Project), cell(shortID(f.SessionID)), cell(i18n.Text(f.Title)), evidence, strings.ReplaceAll(action, "|", `\|`))
 		}
 		if len(ledger) > maxLedgerRows {
-			fmt.Fprintf(&md, "\n…另有 %d 条记录未列出。\n", len(ledger)-maxLedgerRows)
+			fmt.Fprintf(&md, i18n.T("audit_and_d_more_records_not_listed"), len(ledger)-maxLedgerRows)
 		}
 	}
 
-	md.WriteString("\n### 高频变更与脆弱文件榜\n\n")
+	md.WriteString(i18n.T("audit_frequently_changed_and_fragile_files"))
 	if len(d.Hotspots) == 0 {
-		md.WriteString("统计范围内没有文件触碰记录。\n")
+		md.WriteString(i18n.T("audit_no_file_touches_recorded_within_this_scope"))
 	} else {
-		md.WriteString("| 文件 | 项目 | 写入/删除 | 读取 | 关联失败 | 涉及会话 | 标记 |\n| --- | --- | --- | --- | --- | --- | --- |\n")
+		md.WriteString(i18n.T("audit_file_project_writes_deletes_reads_related_failures_sessions_flags"))
 		for i, h := range d.Hotspots {
 			if i >= maxReportHotspots {
 				break
 			}
 			var marks []string
 			if h.Sensitive {
-				marks = append(marks, "敏感")
+				marks = append(marks, i18n.T("audit_sensitive"))
 			}
 			if h.OutsideWorkspace {
-				marks = append(marks, "越界")
+				marks = append(marks, i18n.T("audit_outside_workspace"))
 			}
 			fmt.Fprintf(&md, "| %s | %s | %d | %d | %d | %d | %s |\n", cell(code(h.Path)), cell(h.Project),
-				h.TotalWrites+h.TotalDeletes, h.TotalReads, h.AssociatedFailures, h.SessionsTouched, orDash(strings.Join(marks, "、")))
+				h.TotalWrites+h.TotalDeletes, h.TotalReads, h.AssociatedFailures, h.SessionsTouched, orDash(strings.Join(marks, i18n.T("list_separator"))))
 		}
 	}
-	md.WriteString("\n" + projectFooter + "\n")
+	md.WriteString("\n" + i18n.T("audit_source_local_sqlite_index_costs_use_reference_rates_and_risk") + "\n")
 
 	payload := map[string]any{
 		"title": title, "generatedAt": now.Format(time.RFC3339), "scope": "project", "redacted": redact,
 		"dashboard":  d,
-		"disclaimer": strings.TrimPrefix(projectFooter, "> "),
+		"disclaimer": strings.TrimPrefix(i18n.T("audit_source_local_sqlite_index_costs_use_reference_rates_and_risk"), "> "),
 	}
 	return Report{
 		Title: title, GeneratedAt: now.Format(time.RFC3339), Scope: "project", Redacted: redact,

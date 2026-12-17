@@ -4,6 +4,8 @@
 
 <p align="center"><strong>看清 Agent 做了什么。</strong></p>
 
+<p align="center">中文 | <a href="README.en.md">English</a></p>
+
 <p align="center">
   <a href="https://github.com/amlun/agentlens/releases/latest"><img src="https://img.shields.io/github/v/release/amlun/agentlens?label=Release&color=188438" alt="Release"></a>
   <a href="https://github.com/amlun/agentlens/actions/workflows/main-macos.yml"><img src="https://github.com/amlun/agentlens/actions/workflows/main-macos.yml/badge.svg" alt="CI"></a>

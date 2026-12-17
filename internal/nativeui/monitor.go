@@ -2,6 +2,7 @@ package nativeui
 
 import (
 	"fmt"
+	"github.com/amlun/agentlens/internal/i18n"
 	"strings"
 	"time"
 
@@ -297,15 +298,15 @@ func eventTime(value string) time.Time { return parseTime(value) }
 func categoryLabel(category string) string {
 	switch category {
 	case "explore":
-		return "探索"
+		return i18n.T("explore")
 	case "mutate":
-		return "变更"
+		return i18n.T("changes")
 	case "verify":
-		return "验证"
+		return i18n.T("verification")
 	case "git":
 		return "Git"
 	case "other":
-		return "其他"
+		return i18n.T("other")
 	default:
 		return category
 	}
@@ -316,7 +317,7 @@ func phaseSummary(phases bindings.PhaseCounts) string {
 	for _, part := range []struct {
 		label string
 		count int
-	}{{"探索", phases.Explore}, {"变更", phases.Mutate}, {"验证", phases.Verify}, {"Git", phases.Git}, {"其他", phases.Other}} {
+	}{{i18n.T("explore"), phases.Explore}, {i18n.T("changes"), phases.Mutate}, {i18n.T("verification"), phases.Verify}, {"Git", phases.Git}, {i18n.T("other"), phases.Other}} {
 		if part.count > 0 {
 			parts = append(parts, fmt.Sprintf("%s %d", part.label, part.count))
 		}

@@ -2,6 +2,7 @@ package nativeui
 
 import (
 	"fmt"
+	"github.com/amlun/agentlens/internal/i18n"
 	"sort"
 	"strings"
 
@@ -16,18 +17,18 @@ func (a *App) renderTurnInspector(c *ui.Context, session *bindings.SessionView) 
 	digest := session.Digest
 	processPanel := ui.Column(c.Key("process-inspector")).FillWidth().MinWidth(0).Gap(12)
 	designEntrance(c, processPanel, "process-inspector").Children(func() {
-		ui.Text(c, "执行概览").Bold().FontSize(13)
-		monitorProperty(c, "变更文件", fmt.Sprint(digest.FilesModified))
-		monitorProperty(c, "验证通过", fmt.Sprintf("%d/%d", digest.VerifyPassed, digest.VerifyRuns))
-		monitorProperty(c, "未恢复失败", fmt.Sprint(digest.UnresolvedFailures))
-		monitorProperty(c, "已恢复失败", fmt.Sprint(digest.ResolvedFailures))
+		ui.Text(c, i18n.T("execution_overview")).Bold().FontSize(13)
+		monitorProperty(c, i18n.T("changed_files"), fmt.Sprint(digest.FilesModified))
+		monitorProperty(c, i18n.T("verification_passed"), fmt.Sprintf("%d/%d", digest.VerifyPassed, digest.VerifyRuns))
+		monitorProperty(c, i18n.T("unresolved_failures"), fmt.Sprint(digest.UnresolvedFailures))
+		monitorProperty(c, i18n.T("recovered_failures"), fmt.Sprint(digest.ResolvedFailures))
 		if session.Summary.IndexStatus == "partial" || session.Summary.IndexStatus == "failed" {
-			ui.Text(c, "部分解析 · 计数仅基于已识别的日志证据").FillWidth().Wrap().FontSize(11).TextColor(t.Warning)
+			ui.Text(c, i18n.T("partial_parse_counts_are_based_only")).FillWidth().Wrap().FontSize(11).TextColor(t.Warning)
 		}
 		ui.Divider(c)
-		ui.Textf(c, "失败与恢复 · %d", len(digest.Failures)).Bold().FontSize(12)
+		ui.Textf(c, i18n.T("failures_recovery_d"), len(digest.Failures)).Bold().FontSize(12)
 		if len(digest.Failures) == 0 {
-			ui.Text(c, "未见失败").FontSize(11).TextColor(p.Muted)
+			ui.Text(c, i18n.T("no_failures_seen")).FontSize(11).TextColor(p.Muted)
 		}
 		for _, failure := range digest.Failures {
 			ui.Column(c.Key("failure-row-"+failure.EventID)).FillWidth().Gap(6).Padding(10).Background(p.Card).Border(1, p.Rim).BorderStartWidth(3).BorderColor(colorWhen(failure.Resolved, t.Success, t.Danger)).Radius(12).Children(func() {
@@ -35,9 +36,9 @@ func (a *App) renderTurnInspector(c *ui.Context, session *bindings.SessionView) 
 				if label == "" {
 					label = failure.ToolName
 				}
-				state := "未观察到后续通过"
+				state := i18n.T("no_later_pass_observed")
 				if failure.Resolved {
-					state = "已恢复"
+					state = i18n.T("recovered")
 				}
 				monitorQuietButton(c.Key("failure-jump-"+failure.EventID), "").FillWidth().Padding(2).OnClick(func() { a.jumpToEvent(failure.EventID) }).Children(func() {
 					ui.Column(c).FillWidth().Gap(5).Children(func() {
@@ -50,23 +51,23 @@ func (a *App) renderTurnInspector(c *ui.Context, session *bindings.SessionView) 
 					})
 				})
 				if failure.Evidence != "" {
-					ui.Text(c, failure.Evidence).FillWidth().Wrap().Font(workbenchMonoFont).FontSize(11).TextColor(p.Muted)
+					ui.Text(c, i18n.Text(failure.Evidence)).FillWidth().Wrap().Font(workbenchMonoFont).FontSize(11).TextColor(p.Muted)
 				}
 				if failure.Resolved && failure.ResolvedByEventID != "" {
-					monitorQuietButton(c.Key("failure-resolved-"+failure.EventID), fmt.Sprintf("后来通过 · 第 %d 行", failure.ResolvedLine)).TextColor(t.Success).OnClick(func() { a.jumpToEvent(failure.ResolvedByEventID) })
+					monitorQuietButton(c.Key("failure-resolved-"+failure.EventID), fmt.Sprintf(i18n.T("later_passed_line_d"), failure.ResolvedLine)).TextColor(t.Success).OnClick(func() { a.jumpToEvent(failure.ResolvedByEventID) })
 				}
 			})
 		}
 		if digest.FailuresTruncated {
-			ui.Text(c, "仅列出最近 100 条；顶部计数覆盖完整会话。").FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+			ui.Text(c, i18n.T("only_the_latest_100_items_are")).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 		}
 		ui.Divider(c)
-		ui.Textf(c, "文件影响 · %d", len(digest.Files)).Bold().FontSize(12)
+		ui.Textf(c, i18n.T("file_impact_d"), len(digest.Files)).Bold().FontSize(12)
 		if len(digest.Files) == 0 {
-			ui.Text(c, "日志里没有碰到文件").FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+			ui.Text(c, i18n.T("no_files_were_touched_in_the")).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 		}
 		for _, file := range digest.Files {
-			monitorQuietButton(c.Key("turn-focus-"+file.Path), "").FillWidth().Padding(9, 10).Background(p.Card).Border(1, p.Rim).Radius(12).Tooltip("聚焦此路径：" + file.Path).OnClick(func() {
+			monitorQuietButton(c.Key("turn-focus-"+file.Path), "").FillWidth().Padding(9, 10).Background(p.Card).Border(1, p.Rim).Radius(12).Tooltip(i18n.T("focus_this_path") + file.Path).OnClick(func() {
 				a.mu.Lock()
 				a.focusedPath, a.timelineFilter, a.inspectorTab = file.Path, "file", inspectorEvent
 				a.mu.Unlock()
@@ -77,18 +78,18 @@ func (a *App) renderTurnInspector(c *ui.Context, session *bindings.SessionView) 
 						ui.Text(c, file.Path).Grow(1).MinWidth(0).SingleLine().Font(workbenchMonoFont).FontSize(11)
 						monitorIcon(c, monitorTarget, p.Accent)
 					})
-					ui.Textf(c, "读 %d · 写 %d · 删 %d", file.Reads, file.Writes, file.Deletes).FontSize(11).TextColor(p.Muted)
+					ui.Textf(c, i18n.T("read_d_write_d_delete_d"), file.Reads, file.Writes, file.Deletes).FontSize(11).TextColor(p.Muted)
 					if file.Sensitive {
-						ui.Text(c, "敏感路径 · 规则提示").FontSize(11).TextColor(t.Warning)
+						ui.Text(c, i18n.T("sensitive_paths_rule_alerts")).FontSize(11).TextColor(t.Warning)
 					}
 				})
 			})
 		}
 		if digest.FilesTruncated {
-			ui.Text(c, "仅展示前 80 个文件；完整触碰已纳入统计索引。").FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+			ui.Text(c, i18n.T("only_the_first_80_files_are")).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 		}
 		ui.Divider(c)
-		ui.Textf(c, "任务记录 · %d", len(session.Turns)).Bold().FontSize(12)
+		ui.Textf(c, i18n.T("turn_records_d"), len(session.Turns)).Bold().FontSize(12)
 		a.mu.RLock()
 		selected := a.selectedID
 		detail := a.detail
@@ -103,7 +104,7 @@ func (a *App) renderTurnInspector(c *ui.Context, session *bindings.SessionView) 
 					ui.Textf(c, "T%d", index+1).Bold().FontSize(12)
 					monitorStatus(c, turn.Status)
 					ui.Text(c, activityLabel(turn.Status)).Grow(1).MinWidth(0).SingleLine().FontSize(11).TextColor(p.Muted)
-					ui.Textf(c, "%d 工具", turn.Tools).FontSize(11).TextColor(p.Muted)
+					ui.Textf(c, i18n.T("d_tools"), turn.Tools).FontSize(11).TextColor(p.Muted)
 				})
 				if turn.Objective != "" {
 					ui.Text(c, clip(turn.Objective, 220)).FillWidth().Wrap().FontSize(12)
@@ -112,18 +113,18 @@ func (a *App) renderTurnInspector(c *ui.Context, session *bindings.SessionView) 
 					ui.Text(c, phases).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
 				}
 				if turn.Model != "" {
-					monitorProperty(c, "模型", turn.Model)
+					monitorProperty(c, i18n.T("model"), turn.Model)
 				}
 				if turn.StartedAt != "" {
-					ui.Text(c, "开始 · "+monitorListTimestamp(turn.StartedAt)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted).Tooltip(monitorListTimeTooltip(turn.StartedAt, "任务开始"))
+					ui.Text(c, i18n.T("started")+monitorListTimestamp(turn.StartedAt)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted).Tooltip(monitorListTimeTooltip(turn.StartedAt, i18n.T("turn_started")))
 				}
 				if turn.EndedAt != "" {
-					ui.Text(c, "结束 · "+monitorListTimestamp(turn.EndedAt)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted).Tooltip(monitorListTimeTooltip(turn.EndedAt, "任务结束"))
+					ui.Text(c, i18n.T("ended_2")+monitorListTimestamp(turn.EndedAt)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted).Tooltip(monitorListTimeTooltip(turn.EndedAt, i18n.T("turn_ended")))
 				}
 				if turn.Failed > 0 {
-					ui.Textf(c, "这一轮 %d 次失败", turn.Failed).FontSize(11).TextColor(t.Danger)
+					ui.Textf(c, i18n.T("d_failures_in_this_round"), turn.Failed).FontSize(11).TextColor(t.Danger)
 				}
-				monitorQuietButton(c.Key("turn-first-"+turn.ID), "定位到任务").TextColor(p.Accent).OnClick(func() { a.jumpToTurn(turn.ID) })
+				monitorQuietButton(c.Key("turn-first-"+turn.ID), i18n.T("jump_to_turn")).TextColor(p.Accent).OnClick(func() { a.jumpToTurn(turn.ID) })
 				for index, touch := range turn.Touches {
 					monitorQuietButton(c.Key(fmt.Sprintf("turn-touch-%s-%d", turn.ID, index)), monitorDirection(touch.Direction)+" · "+touch.Path).FillWidth().Font(workbenchMonoFont).FontSize(11).OnClick(func() { a.mu.Lock(); a.focusedPath, a.timelineFilter = touch.Path, "file"; a.mu.Unlock() })
 				}
@@ -150,7 +151,7 @@ func (a *App) renderRiskInspector(c *ui.Context, session *bindings.SessionView) 
 					inspectorPill(c, "risk-level", monitorRiskLabel(risk.RiskLevel), glyph, monitorRiskColor(c, risk.RiskLevel))
 					ui.Box(c).Grow(1)
 					if risk.FindingCount > 0 {
-						ui.Textf(c, "%d 条 · %d/100", risk.FindingCount, risk.RiskScore).Shrink(0).SingleLine().Font(workbenchMonoFont).FontSize(11).TextColor(p.Muted).Tooltip("规则命中总数与风险分")
+						ui.Textf(c, i18n.T("d_items_d_100"), risk.FindingCount, risk.RiskScore).Shrink(0).SingleLine().Font(workbenchMonoFont).FontSize(11).TextColor(p.Muted).Tooltip(i18n.T("total_rule_hits_and_risk_score"))
 					}
 				})
 				if risk.FindingCount > 0 {
@@ -158,43 +159,45 @@ func (a *App) renderRiskInspector(c *ui.Context, session *bindings.SessionView) 
 				}
 			})
 			inspectorCardDivider(c)
-			inspectorKeyValue(c, "cost", "估算费用", fmt.Sprintf("$%.4f", risk.Cost.TotalUSD), p.Text)
+			inspectorKeyValue(c, "cost", i18n.T("estimated_cost_2"), fmt.Sprintf("$%.4f", risk.Cost.TotalUSD), p.Text)
 			if risk.Cost.BudgetUSD > 0 {
-				inspectorKeyValue(c, "budget", "预算", fmt.Sprintf("$%.2f", risk.Cost.BudgetUSD), p.Text)
+				inspectorKeyValue(c, "budget", i18n.T("budget"), fmt.Sprintf("$%.2f", risk.Cost.BudgetUSD), p.Text)
 			}
 			if risk.Cost.CacheSavedUSD > 0 {
-				inspectorKeyValue(c, "cache-saved", "缓存节省", fmt.Sprintf("约 $%.4f", risk.Cost.CacheSavedUSD), p.Text)
+				inspectorKeyValue(c, "cache-saved", i18n.T("cache_savings"), fmt.Sprintf(i18n.T("about_4f"), risk.Cost.CacheSavedUSD), p.Text)
 			}
 			if risk.Cost.PricingNote != "" {
 				inspectorCardDivider(c)
-				inspectorDisclosureRow(c, "risk-pricing-note", "info", "费用口径", "", p.Muted, func() { ui.Text(c, risk.Cost.PricingNote).FillWidth().Wrap().FontSize(11).TextColor(p.Muted) })
+				inspectorDisclosureRow(c, "risk-pricing-note", "info", i18n.T("cost_basis"), "", p.Muted, func() {
+					ui.Text(c, i18n.Text(risk.Cost.PricingNote)).FillWidth().Wrap().FontSize(11).TextColor(p.Muted)
+				})
 			}
 		})
 		forecasts := append([]guardrails.Forecast(nil), risk.Forecasts...)
 		sort.SliceStable(forecasts, func(i, j int) bool { return forecasts[i].Level == "high" && forecasts[j].Level != "high" })
 		if len(forecasts) > 0 {
-			inspectorCaption(c, fmt.Sprintf("趋势与推断 · %d", len(forecasts)), "")
+			inspectorCaption(c, fmt.Sprintf(i18n.T("trends_inferences_d"), len(forecasts)), "")
 		}
 		for _, forecast := range forecasts {
 			inspectorAccentCard(c, "forecast-row-"+forecast.ID, t.Warning, func() {
-				label := "推断 · 需要核查"
+				label := i18n.T("inference_needs_review")
 				if forecast.Level == "high" {
-					label = "优先核查 · 启发式推断"
+					label = i18n.T("review_first_heuristic_inference")
 				}
 				inspectorPill(c, "forecast-level", label, "warning", t.Warning)
-				ui.Text(c, forecast.Title).FillWidth().Wrap().FontWeight(600).FontSize(13).TextColor(p.Text)
+				ui.Text(c, i18n.Text(forecast.Title)).FillWidth().Wrap().FontWeight(600).FontSize(13).TextColor(p.Text)
 				if forecast.Prediction != "" {
-					ui.Text(c, "可能影响："+forecast.Prediction).FillWidth().Wrap().FontSize(12).LineHeight(1.5).TextColor(p.Muted)
+					ui.Text(c, i18n.T("possible_impact")+i18n.Text(forecast.Prediction)).FillWidth().Wrap().FontSize(12).LineHeight(1.5).TextColor(p.Muted)
 				}
 				if forecast.Suggestion != "" {
-					ui.Text(c, "建议："+forecast.Suggestion).FillWidth().Wrap().FontSize(12).LineHeight(1.5).TextColor(p.Text)
+					ui.Text(c, i18n.T("suggestion")+i18n.Text(forecast.Suggestion)).FillWidth().Wrap().FontSize(12).LineHeight(1.5).TextColor(p.Text)
 				}
 				if forecast.ActionCmd != "" {
-					a.copyRow(c, "仅复制", forecast.ActionCmd)
+					a.copyRow(c, i18n.T("copy_only"), forecast.ActionCmd)
 				}
 				ui.Row(c).FillWidth().Wrap().Gap(4).Children(func() {
 					for _, evidenceID := range forecast.EvidenceIDs {
-						monitorQuietButton(c.Key("forecast-evidence-"+forecast.ID+"-"+evidenceID), "查看关联证据").Padding(3, 6).Radius(6).TextColor(p.Accent).OnClick(func() { a.jumpToEvent(evidenceID) })
+						monitorQuietButton(c.Key("forecast-evidence-"+forecast.ID+"-"+evidenceID), i18n.T("view_linked_evidence")).Padding(3, 6).Radius(6).TextColor(p.Accent).OnClick(func() { a.jumpToEvent(evidenceID) })
 					}
 				})
 			})
@@ -202,31 +205,31 @@ func (a *App) renderRiskInspector(c *ui.Context, session *bindings.SessionView) 
 		findings := append([]guardrails.Finding(nil), risk.Findings...)
 		sort.SliceStable(findings, func(i, j int) bool { return findings[i].Severity < findings[j].Severity })
 		if len(findings) > 0 {
-			inspectorCaption(c, fmt.Sprintf("规则命中 · %d", len(findings)), "")
+			inspectorCaption(c, fmt.Sprintf(i18n.T("rule_hits_d"), len(findings)), "")
 		}
 		ui.Column(c).FillWidth().MinWidth(0).Gap(8).Children(func() {
 			for _, finding := range findings {
 				inspectorAccentCard(c, "finding-row-"+finding.ID, monitorRiskColor(c, finding.Severity), func() {
 					ui.Row(c).FillWidth().MinWidth(0).Gap(8).AlignItems(ui.Center).Children(func() {
 						inspectorPill(c, "finding-severity", strings.ToUpper(finding.Severity), "", monitorRiskColor(c, finding.Severity))
-						ui.Text(c, finding.Title).Grow(1).MinWidth(0).Wrap().FontWeight(600).FontSize(13).TextColor(p.Text)
+						ui.Text(c, i18n.Text(finding.Title)).Grow(1).MinWidth(0).Wrap().FontWeight(600).FontSize(13).TextColor(p.Text)
 						if finding.Count > 1 {
 							ui.Textf(c, "×%d", finding.Count).Shrink(0).Font(workbenchMonoFont).FontSize(11).TextColor(p.Muted)
 						}
 					})
-					ui.Text(c, finding.WhyItMatters).FillWidth().Wrap().FontSize(12).LineHeight(1.5).TextColor(p.Muted)
+					ui.Text(c, i18n.Text(finding.WhyItMatters)).FillWidth().Wrap().FontSize(12).LineHeight(1.5).TextColor(p.Muted)
 					if finding.ActionCmd != "" {
-						a.copyRow(c, "核查命令（仅复制）", finding.ActionCmd)
+						a.copyRow(c, i18n.T("review_command_copy_only"), finding.ActionCmd)
 					}
 					ui.Row(c).FillWidth().Wrap().Gap(4).Children(func() {
 						for _, evidenceID := range finding.EvidenceIDs {
-							monitorQuietButton(c.Key("finding-evidence-"+finding.ID+"-"+evidenceID), "查看证据").Padding(3, 6).Radius(6).TextColor(p.Accent).OnClick(func() { a.jumpToEvent(evidenceID) })
+							monitorQuietButton(c.Key("finding-evidence-"+finding.ID+"-"+evidenceID), i18n.T("view_evidence")).Padding(3, 6).Radius(6).TextColor(p.Accent).OnClick(func() { a.jumpToEvent(evidenceID) })
 						}
 					})
 				})
 			}
 		})
-		inspectorCaption(c, "日志解析覆盖", "")
+		inspectorCaption(c, i18n.T("log_parsing_coverage"), "")
 		inspectorCard(c, "risk-coverage").Children(func() {
 			ui.Box(c).Height(3)
 			inspectorParsingCoverage(c, session)
@@ -252,12 +255,12 @@ func monitorRiskColor(c *ui.Context, level string) ui.Color {
 func monitorRiskLabel(level string) string {
 	switch level {
 	case "p0":
-		return "P0 · 高危"
+		return i18n.T("p0_critical")
 	case "p1":
-		return "P1 · 关注"
+		return i18n.T("p1_watch")
 	case "p2":
-		return "P2 · 提示"
+		return i18n.T("p2_notice")
 	default:
-		return "未命中风险规则"
+		return i18n.T("no_risk_rules_matched")
 	}
 }

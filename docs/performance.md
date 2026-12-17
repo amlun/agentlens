@@ -1,5 +1,7 @@
 # 扫描、读取和索引性能
 
+中文 | [English](performance.en.md)
+
 ## 已实现的路径
 
 - `discover.Sessions` 使用 WalkDir，只有 JSONL 候选才读取 FileInfo；保留嵌套目录和日志符号链接支持。

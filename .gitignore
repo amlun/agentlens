@@ -67,3 +67,11 @@ go.work.sum
 !/docs/cli-migration.md
 !/docs/share-package.md
 !/docs/performance.md
+
+# English versions of the active product documentation.
+!/docs/share-package.en.md
+!/docs/performance.en.md
+!/docs/cli-migration.en.md
+!/docs/TODO.en.md
+!/docs/evolution-roadmap.en.md
+!/docs/log-formats.en.md

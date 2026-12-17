@@ -2,6 +2,7 @@ package nativeui
 
 import (
 	"fmt"
+	"github.com/amlun/agentlens/internal/i18n"
 	"strings"
 
 	"github.com/amlun/agentlens/internal/bindings"
@@ -18,26 +19,26 @@ type commandItem struct {
 
 func (a *App) commandItems(view int, selected string, sessions []bindings.SessionSummary, session *bindings.SessionView) []commandItem {
 	items := []commandItem{
-		{label: "会话监控", hint: "⌘1", query: "监控 会话", group: "快捷操作", run: func() { a.setView(viewMonitor) }},
-		{label: "统计与审计", hint: "⌘2", query: "统计 报告", group: "快捷操作", run: func() { a.setView(viewAnalytics) }},
-		{label: "设置", hint: "⌘3", query: "规则 索引 主题 更新", group: "快捷操作", run: func() { a.setView(viewSettings) }},
-		{label: "刷新会话", query: "本地 扫描 刷新", group: "快捷操作", run: a.loadSessions},
-		{label: "切换会话列表", hint: "⌘B", query: "显示 隐藏 左栏", group: "快捷操作", run: a.toggleSessionsPane},
-		{label: "切换检查器", hint: "⌘I", query: "显示 隐藏 检查器 右栏", group: "快捷操作", run: a.toggleInspectorPane},
-		{label: "专注模式", hint: "⌘⇧F", query: "专注 focus 左右栏", group: "快捷操作", run: a.toggleFocusMode},
-		{label: "切换浅色外观", query: "浅色 外观", group: "外观与应用", run: func() { a.setTheme("light") }},
-		{label: "切换深色外观", query: "深色 外观", group: "外观与应用", run: func() { a.setTheme("dark") }},
-		{label: "跟随系统外观", query: "系统 外观", group: "外观与应用", run: func() { a.setTheme("system") }},
-		{label: "检查应用更新", query: "更新 update", group: "外观与应用", run: a.checkForUpdate},
+		{label: i18n.T("session_monitor"), hint: "⌘1", query: i18n.T("monitor_sessions"), group: i18n.T("quick_actions"), run: func() { a.setView(viewMonitor) }},
+		{label: i18n.T("stats_audit"), hint: "⌘2", query: i18n.T("stats_report"), group: i18n.T("quick_actions"), run: func() { a.setView(viewAnalytics) }},
+		{label: i18n.T("settings"), hint: "⌘3", query: i18n.T("rules_index_theme_updates"), group: i18n.T("quick_actions"), run: func() { a.setView(viewSettings) }},
+		{label: i18n.T("refresh_session"), query: i18n.T("local_scan_refresh"), group: i18n.T("quick_actions"), run: a.loadSessions},
+		{label: i18n.T("toggle_session_list"), hint: "⌘B", query: i18n.T("show_hide_left_pane"), group: i18n.T("quick_actions"), run: a.toggleSessionsPane},
+		{label: i18n.T("toggle_inspector"), hint: "⌘I", query: i18n.T("show_hide_inspector_right_pane"), group: i18n.T("quick_actions"), run: a.toggleInspectorPane},
+		{label: i18n.T("focus_mode"), hint: "⌘⇧F", query: i18n.T("focus_side_panes"), group: i18n.T("quick_actions"), run: a.toggleFocusMode},
+		{label: i18n.T("switch_to_light_appearance"), query: i18n.T("light_appearance"), group: i18n.T("appearance_app"), run: func() { a.setTheme("light") }},
+		{label: i18n.T("switch_to_dark_appearance"), query: i18n.T("dark_appearance"), group: i18n.T("appearance_app"), run: func() { a.setTheme("dark") }},
+		{label: i18n.T("follow_system_appearance"), query: i18n.T("system_appearance"), group: i18n.T("appearance_app"), run: func() { a.setTheme("system") }},
+		{label: i18n.T("check_for_app_updates"), query: i18n.T("update_2"), group: i18n.T("appearance_app"), run: a.checkForUpdate},
 	}
 	if selected != "" {
-		items = append(items, commandItem{label: "会话报告", query: "预览 审查 导出 报告", group: "审查报告", run: a.openSessionReport})
+		items = append(items, commandItem{label: i18n.T("session_report"), query: i18n.T("preview_review_export_report"), group: i18n.T("review_report"), run: a.openSessionReport})
 	}
 	if view == viewAnalytics {
-		items = append(items, commandItem{label: "项目报告", query: "预览 审查 导出 项目报告", group: "审查报告", run: a.openProjectReport})
+		items = append(items, commandItem{label: i18n.T("project_report"), query: i18n.T("preview_review_export_project_report"), group: i18n.T("review_report"), run: a.openProjectReport})
 	}
 	if session != nil {
-		items = append(items, commandItem{label: "搜索事件", hint: "⌘F", query: "搜索 时间线 事件", group: "快捷操作", run: func() {
+		items = append(items, commandItem{label: i18n.T("search_events"), hint: "⌘F", query: i18n.T("search_timeline_events"), group: i18n.T("quick_actions"), run: func() {
 			a.setView(viewMonitor)
 			a.mu.Lock()
 			a.focusTimelineSearch = a.session != nil
@@ -47,17 +48,17 @@ func (a *App) commandItems(view int, selected string, sessions []bindings.Sessio
 			if turn.FirstEventID == "" {
 				continue
 			}
-			items = append(items, commandItem{label: fmt.Sprintf("任务 %d · %s", index+1, turn.Objective), hint: turn.Model, query: turn.ID + " " + turn.Objective, group: "当前会话任务", run: func() { a.openSessionAt(selected, turn.FirstEventID); a.setView(viewMonitor) }})
+			items = append(items, commandItem{label: fmt.Sprintf(i18n.T("turn_d_s"), index+1, turn.Objective), hint: turn.Model, query: turn.ID + " " + turn.Objective, group: i18n.T("current_session_turns"), run: func() { a.openSessionAt(selected, turn.FirstEventID); a.setView(viewMonitor) }})
 		}
 		for _, signal := range session.Signals {
 			if len(signal.Evidence) == 0 {
 				continue
 			}
-			items = append(items, commandItem{label: signal.Message, hint: strings.ToUpper(signal.Level), query: signal.Rule + " " + signal.Message, group: "风险信号定位", run: func() { a.openSessionAt(selected, signal.Evidence[0]); a.setView(viewMonitor) }})
+			items = append(items, commandItem{label: i18n.Text(signal.Message), hint: strings.ToUpper(signal.Level), query: signal.Rule + " " + signal.Message, group: i18n.T("risk_signal_locations"), run: func() { a.openSessionAt(selected, signal.Evidence[0]); a.setView(viewMonitor) }})
 		}
 	}
 	for _, summary := range sessions {
-		items = append(items, commandItem{label: shortSessionTitle(summary), hint: projectLabel(summary.CWD), query: summary.ID + " " + summary.CWD + " " + summary.Objective, group: "切换本地会话", run: func() { a.openSession(summary.Path); a.setView(viewMonitor) }})
+		items = append(items, commandItem{label: shortSessionTitle(summary), hint: projectLabel(summary.CWD), query: summary.ID + " " + summary.CWD + " " + summary.Objective, group: i18n.T("switch_local_session"), run: func() { a.openSession(summary.Path); a.setView(viewMonitor) }})
 	}
 	return items
 }
@@ -114,11 +115,11 @@ func (a *App) commandPalette(c *ui.Context) {
 		}
 		root.Children(func() {
 			ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, "命令面板").Grow(1).Bold().FontSize(20)
-				auditTextButton(c, "close-command-palette", "关闭").Label("Esc 关闭").TextColor(t.TextMuted).OnClick(func() { a.mu.Lock(); a.commandOpen, a.commandQuery = false, ""; a.mu.Unlock() })
+				ui.Text(c, i18n.T("command_palette")).Grow(1).Bold().FontSize(20)
+				auditTextButton(c, "close-command-palette", i18n.T("close")).Label(i18n.T("esc_to_close")).TextColor(t.TextMuted).OnClick(func() { a.mu.Lock(); a.commandOpen, a.commandQuery = false, ""; a.mu.Unlock() })
 			})
 			search := query
-			field := ui.TextInput(c.Key("command-query"), &search).Label("搜索命令").Placeholder("搜索操作、会话、任务或提示").FillWidth().AutoFocus()
+			field := ui.TextInput(c.Key("command-query"), &search).Label(i18n.T("search_commands")).Placeholder(i18n.T("search_actions_sessions_turns_or_notices")).FillWidth().AutoFocus()
 			if field.Changed() {
 				a.mu.Lock()
 				a.commandQuery = search
@@ -130,11 +131,11 @@ func (a *App) commandPalette(c *ui.Context) {
 				a.runCommand(matches[*cursor])
 			}
 			ui.Divider(c)
-			ui.Scroll(c.Key("command-results")).Role(ui.RoleListBox).Label("命令结果").Grow(1).MinHeight(0).FillWidth().Children(func() {
+			ui.Scroll(c.Key("command-results")).Role(ui.RoleListBox).Label(i18n.T("command_result")).Grow(1).MinHeight(0).FillWidth().Children(func() {
 				ui.Column(c).Gap(3).FillWidth().Children(func() {
 					if len(matches) == 0 {
 						ui.Column(c).Padding(28, 12).Gap(7).AlignItems(ui.Center).Children(func() {
-							ui.Text(c, "没有匹配命令").FontSize(12).TextColor(t.TextMuted)
+							ui.Text(c, i18n.T("no_matching_commands")).FontSize(12).TextColor(t.TextMuted)
 						})
 						return
 					}
@@ -170,7 +171,7 @@ func (a *App) commandPalette(c *ui.Context) {
 					}
 				})
 			})
-			ui.Text(c, "↑ ↓ 选择  ·  ↵ 执行  ·  Esc 关闭").FontSize(12).TextColor(t.TextMuted)
+			ui.Text(c, i18n.T("select_run_esc_close")).FontSize(12).TextColor(t.TextMuted)
 		})
 	})
 	if modal.Dismissed() || !open {
@@ -184,35 +185,35 @@ func (a *App) commandPalette(c *ui.Context) {
 // decorative Unicode symbols. These are identities, never status assertions.
 func commandGlyph(item commandItem) string {
 	switch item.label {
-	case "会话监控", "打开会话监控":
+	case i18n.T("session_monitor"), i18n.T("open_session_monitor"):
 		return "monitor"
-	case "统计与审计", "打开统计与审计":
+	case i18n.T("stats_audit"), i18n.T("open_stats_audit"):
 		return "chart"
-	case "设置", "打开设置":
+	case i18n.T("settings"), i18n.T("open_settings"):
 		return "settings"
-	case "刷新会话", "刷新本地会话", "检查应用更新":
+	case i18n.T("refresh_session"), i18n.T("refresh_local_sessions"), i18n.T("check_for_app_updates"):
 		return "refresh"
-	case "切换会话列表":
+	case i18n.T("toggle_session_list"):
 		return "left"
-	case "切换检查器":
+	case i18n.T("toggle_inspector"):
 		return "right"
-	case "专注模式":
+	case i18n.T("focus_mode"):
 		return "target"
-	case "切换浅色外观":
+	case i18n.T("switch_to_light_appearance"):
 		return "sun"
-	case "切换深色外观":
+	case i18n.T("switch_to_dark_appearance"):
 		return "moon"
-	case "跟随系统外观":
+	case i18n.T("follow_system_appearance"):
 		return "system"
 	}
 	switch item.group {
-	case "审查报告":
+	case i18n.T("review_report"):
 		return "file"
-	case "当前会话任务":
+	case i18n.T("current_session_turns"):
 		return "layers"
-	case "风险信号定位":
+	case i18n.T("risk_signal_locations"):
 		return "findings"
-	case "切换本地会话":
+	case i18n.T("switch_local_session"):
 		return "monitor"
 	}
 	return "search"
