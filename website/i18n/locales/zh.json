@@ -68,6 +68,6 @@
   "site.viewer.canvas": "截图内容",
   "site.viewer.fit": "适应窗口",
   "site.viewer.enlarge": "放大细节",
-  "site.privacy.featuresUrl": "https://github.com/amlun/agentlens#功能",
-  "site.build.guideUrl": "https://github.com/amlun/agentlens#从源码构建"
+  "site.privacy.featuresUrl": "https://github.com/amlun/agentlens/blob/main/README.zh.md#功能",
+  "site.build.guideUrl": "https://github.com/amlun/agentlens/blob/main/README.zh.md#从源码构建"
 }
