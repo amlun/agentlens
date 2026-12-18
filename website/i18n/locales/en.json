@@ -68,6 +68,6 @@
   "site.viewer.canvas": "Screenshot content",
   "site.viewer.fit": "Fit to window",
   "site.viewer.enlarge": "Enlarge detail",
-  "site.privacy.featuresUrl": "https://github.com/amlun/agentlens/blob/main/README.en.md#features",
-  "site.build.guideUrl": "https://github.com/amlun/agentlens/blob/main/README.en.md#build-from-source"
+  "site.privacy.featuresUrl": "https://github.com/amlun/agentlens/blob/main/README.md#features",
+  "site.build.guideUrl": "https://github.com/amlun/agentlens/blob/main/README.md#build-from-source"
 }
